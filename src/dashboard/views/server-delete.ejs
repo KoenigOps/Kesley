@@ -1,0 +1,17 @@
+<%# The owner's question before everything of one server is deleted. Nothing has changed yet; only the button does it. %>
+<%- include('partials/header', { side: true, title: 'Delete the data of ' + name }) %>
+<p class="crumbs"><a href="/owner?tab=servers#servers"><%- icon('back') %> Servers</a></p>
+<h1 class="page-title">Delete everything of <%= name %>?</h1>
+<section class="card">
+  <p class="muted small"><code><%= id %></code> · <% if (botIn) { %>the bot is in this server now, and stays in it<% } else if (goneAt) { %>the bot was removed <time data-ts="<%= goneAt %>"></time><% } else { %>the bot is not in this server<% } %></p>
+  <% if (busy) { %><div class="notice"><%- icon('clock') %> It is being deleted right now. With a lot of data that takes a few minutes.</div>
+  <% } else if (first) { %><div class="notice notice-warn"><%- icon('alert') %> <%= first %></div><% } %>
+  <%- include('partials/server-delete-what', { what: what, running: running, keep: keep, botIn: botIn }) %>
+  <p class="muted small"><% if (blocked) { %>That you blocked it stays too, without its name.<% } else if (!botIn) { %>It also goes from your list of servers, unless it is paused.<% } %></p>
+  <form method="post" action="/owner/server/<%= id %>/delete-data" class="chg-actions" data-no-unsaved>
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <button type="submit" class="btn btn-danger-solid"<%= busy || first ? ' disabled' : '' %>><%- icon('trash') %> Delete everything for good</button>
+    <a class="btn btn-ghost" href="/owner?tab=servers#servers">Cancel</a>
+  </form>
+</section>
+<%- include('partials/footer') %>

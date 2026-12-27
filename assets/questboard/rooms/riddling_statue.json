@@ -1,0 +1,83 @@
+{
+  "id": "riddling_statue",
+  "name": "The Riddling Statue",
+  "kind": "puzzle",
+  "picture": "puzzle-door",
+  "slot": "room",
+  "depth": [
+    2,
+    9
+  ],
+  "weight": 2,
+  "text": "A stone statue of a very smug scholar blocks the arch, one finger raised. Its jaw grinds open. “One question,” it says. “I have been saving it.”",
+  "riddles": [
+    {
+      "text": "“I go into the dungeon on your back and come out heavier, if you are lucky. I have a mouth, and you shut it with a string. What am I?”",
+      "answers": [
+        "A backpack",
+        "A goblin",
+        "A cooking pot"
+      ],
+      "right": 0
+    },
+    {
+      "text": "“I have rungs and was never rung. I have feet and not one toe. Lean me against your trouble and climb out of it. What am I?”",
+      "answers": [
+        "A ladder",
+        "A bell tower",
+        "A centipede"
+      ],
+      "right": 0
+    },
+    {
+      "text": "“Every visitor wipes their feet on me, and I am still the first to say welcome. What am I?”",
+      "answers": [
+        "A doormat",
+        "An innkeeper",
+        "A puddle"
+      ],
+      "right": 0
+    },
+    {
+      "text": "“The harder the smith hits me, the less I mind. Everything made on my back leaves home. I stay. What am I?”",
+      "answers": [
+        "An anvil",
+        "A horse",
+        "A drum"
+      ],
+      "right": 0
+    }
+  ],
+  "solved": {
+    "text": "“Correct,” it grinds, visibly put out, and steps aside. On its empty plinth lie the wagers of everyone who got it wrong.",
+    "loot": "small"
+  },
+  "wrong": {
+    "text": "“No,” says the statue, delighted, and flicks your forehead with a stone finger as you pass.",
+    "hit": "light",
+    "floor1": true
+  },
+  "choices": [
+    {
+      "id": "squeeze",
+      "type": "force",
+      "label": "Squeeze past it",
+      "emoji": "💪",
+      "roll": {
+        "skill": "athletics",
+        "dc": 13
+      },
+      "success": {
+        "text": "There is just room behind the plinth. The statue pretends not to notice."
+      },
+      "partial": {
+        "text": "You scrape through. The statue tuts.",
+        "hit": "light"
+      },
+      "failure": {
+        "text": "It leans. Statues are heavy.",
+        "hit": "medium"
+      }
+    }
+  ]
+}

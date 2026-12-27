@@ -1,0 +1,81 @@
+{
+  "id": "stale_corridor",
+  "name": "The Stale Corridor",
+  "kind": "trap",
+  "picture": "corridor-trap",
+  "slot": "room",
+  "depth": [
+    2,
+    9
+  ],
+  "weight": 3,
+  "text": "The air here is thick and sweet, and your torch burns low and green. Dead moths lie in drifts along the walls.",
+  "choices": [
+    {
+      "id": "breath",
+      "type": "skill",
+      "label": "Hold your breath and run",
+      "emoji": "😤",
+      "roll": {
+        "save": "con",
+        "dc": 11
+      },
+      "success": {
+        "text": "You come out the far side with spots before your eyes and nothing worse."
+      },
+      "partial": {
+        "text": "You cough for a while.",
+        "hit": "light"
+      },
+      "failure": {
+        "text": "You wake up on the far side with a headache and no memory of crawling there.",
+        "hit": "medium"
+      }
+    },
+    {
+      "id": "source",
+      "type": "search",
+      "label": "Find where it comes from",
+      "emoji": "🔍",
+      "roll": {
+        "skill": "perception",
+        "dc": 12
+      },
+      "success": {
+        "text": "A cracked pipe. You stuff it with your spare sock and the air clears. Behind the pipe: a workman’s stash.",
+        "loot": "small"
+      },
+      "partial": {
+        "text": "You find the pipe, and a way around it."
+      },
+      "failure": {
+        "text": "You find the pipe with your face.",
+        "hit": "medium"
+      }
+    },
+    {
+      "id": "gust",
+      "type": "skill",
+      "label": "Call up a wind",
+      "emoji": "🌬️",
+      "only": [
+        "wizard"
+      ],
+      "roll": {
+        "skill": "arcana",
+        "dc": 10
+      },
+      "success": {
+        "text": "One word, one gesture, and the corridor smells of rain. The moths blow away from a ring somebody lost.",
+        "loot": "small"
+      },
+      "partial": {
+        "text": "A breeze, at least. Enough."
+      },
+      "failure": {
+        "text": "The wind comes back the other way.",
+        "hit": "light"
+      }
+    }
+  ]
+}

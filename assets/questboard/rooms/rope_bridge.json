@@ -1,0 +1,100 @@
+{
+  "id": "rope_bridge",
+  "name": "The Rope Bridge",
+  "kind": "river",
+  "picture": "river",
+  "slot": "room",
+  "depth": [
+    3,
+    9
+  ],
+  "weight": 3,
+  "text": "A rope bridge sags across black water that roars somewhere far below. Half the planks are missing, and the other half are thinking about it.",
+  "choices": [
+    {
+      "id": "cross",
+      "type": "skill",
+      "label": "Cross carefully",
+      "emoji": "🚶",
+      "roll": {
+        "skill": "acrobatics",
+        "dc": 12
+      },
+      "success": {
+        "text": "Plank by plank, with your eyes on the far side.",
+        "tags": [
+          "river"
+        ]
+      },
+      "partial": {
+        "text": "A plank goes, and a bit of your shin with it.",
+        "hit": "light",
+        "tags": [
+          "river"
+        ]
+      },
+      "failure": {
+        "text": "You go in. The river spits you out downstream, soaked and sore.",
+        "hit": "medium"
+      }
+    },
+    {
+      "id": "mend",
+      "type": "skill",
+      "label": "Mend it as you go",
+      "emoji": "🧵",
+      "roll": {
+        "skill": "survival",
+        "dc": 12
+      },
+      "success": {
+        "text": "A knot here, a plank there. In the old toolbox on the far post somebody left their pay.",
+        "loot": "small",
+        "tags": [
+          "river"
+        ]
+      },
+      "partial": {
+        "text": "It will hold for one. That is all you need.",
+        "tags": [
+          "river"
+        ]
+      },
+      "failure": {
+        "text": "Your best knot comes undone at the worst moment.",
+        "hit": "medium"
+      }
+    },
+    {
+      "id": "line",
+      "type": "skill",
+      "label": "Shoot a line across",
+      "emoji": "🏹",
+      "only": [
+        "ranger"
+      ],
+      "roll": {
+        "attack": 10
+      },
+      "success": {
+        "text": "A second rope, a safe crossing, and time to notice the pouch tied under the far post.",
+        "loot": "medium",
+        "tags": [
+          "river"
+        ]
+      },
+      "partial": {
+        "text": "The line holds. You cross with one hand on it.",
+        "tags": [
+          "river"
+        ]
+      },
+      "failure": {
+        "text": "The arrow is somewhere down there now. You cross the hard way.",
+        "tags": [
+          "river"
+        ]
+      }
+    }
+  ]
+}

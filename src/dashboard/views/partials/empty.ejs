@@ -1,0 +1,8 @@
+<%# Friendly "nothing here yet": include('partials/empty', { icon, title, text, href, button, id }) %>
+<div class="empty-box" <%- typeof id !== 'undefined' && id ? 'data-lf-empty="' + id + '" hidden' : '' %>>
+  <%- include('kesley', { pose: 'thinking', size: 96 }) %>
+  <b><%= title %></b>
+  <% if (typeof text !== 'undefined' && text) { %><p class="muted"><%- text %></p><% } %>
+  <% if (typeof href !== 'undefined' && href) { %><a class="btn btn-small" href="<%= href %>"><%- icon('plus') %> <%= button %></a><% } %>
+  <% if (typeof clear !== 'undefined' && clear) { %><button type="button" class="btn btn-small btn-ghost" data-lf-clear="<%= clear %>">Clear filters</button><% } %>
+</div>

@@ -1,0 +1,15 @@
+<%#
+  Settings that match the home's search box. Without scripts the server fills `found` (?q=…); with scripts the site script
+  fills the same list as you type (from the quick jump index, which this page fetches once). Each row: the setting, where it
+  lives, its short value, and a link that opens its page at the setting (folded sections open).
+%>
+<% var hits = typeof found !== 'undefined' && found ? found : null; %>
+<div class="set-hits" id="set-hits" data-set-hits <%- hits ? '' : 'hidden' %> aria-live="polite">
+  <p class="set-hits-title"><b>Settings</b> <span class="muted small" data-set-count><%= hits ? (hits.length ? hits.length + ' found' : 'none found') : '' %></span></p>
+  <ul class="set-hits-list" data-set-list>
+    <% (hits || []).forEach(function (h) { %>
+      <li><a href="<%= h.href %>"><b><%= h.label %></b><span class="muted small"><%= h.hint %></span></a><% if (h.value) { %><span class="set-val"><%= h.value %></span><% } %></li>
+    <% }) %>
+  </ul>
+  <% if (hits && !hits.length) { %><p class="muted small set-hits-none">No setting matches “<%= q %>”. Try a shorter word, or a word from what the setting does (“log”, “welcome”, “timeout”).</p><% } %>
+</div>

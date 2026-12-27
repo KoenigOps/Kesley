@@ -1,0 +1,19 @@
+/* Temporary voice channels page styles (module.ejs -> pageCss), so style.css stays unchanged. Theme variables only. */
+.field-tvinfo, .field-tvform, .field-tvlist { grid-column: 1 / -1; }
+.tv-banner { padding: 10px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2, var(--panel)); margin-bottom: 10px; font-size: 14px; line-height: 1.45; }
+.tv-banner-warn { border-color: var(--danger, #da373c); }
+.tv-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; align-items: end; }
+@media (max-width: 720px) { .tv-form { grid-template-columns: 1fr; } }
+.tv-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.tv-field label { font-size: 13px; font-weight: 600; color: var(--muted); }
+.tv-field select, .tv-field input { min-height: 44px; width: 100%; }
+.tv-actions { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; }
+.tv-actions button { min-height: 44px; }
+.tv-list { display: flex; flex-direction: column; gap: 10px; }
+.tv-item { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2, var(--panel)); }
+.tv-item-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1 1 220px; }
+.tv-item-title { font-weight: 600; word-break: break-word; }
+.tv-item-meta { font-size: 13px; color: var(--muted); word-break: break-word; }
+.tv-item-warn { font-size: 13px; color: var(--danger, #da373c); }
+.tv-item form { margin: 0; }
+.tv-item button { min-height: 44px; }

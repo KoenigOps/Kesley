@@ -1,0 +1,181 @@
+<%- include('partials/header', { ownSide: true, title: 'Create event · ' + guild.name }) %>
+<%- include('partials/guild-top', { crumb: true }) %>
+<%# Create an event on the website, with a live mock of the post next to the form. The form has the fields of /event create;
+    Create runs the same checks and the same createEvent(). Nothing is posted or saved before Create. The mock comes from
+    the server (render(), like the real post): drawn here on the first load and after the Preview button (no script), and
+    asked for again while typing by /static/eventcreate.js. %>
+<div class="layout">
+  <%- include('partials/sidebar', { current: 'events' }) %>
+  <div class="module-page">
+    <div class="module-head">
+      <h1 class="page-title"><a href="/servers/<%= guild.id %>/m/events" class="crumb-link">Events</a> / Create event</h1>
+      <span class="badge"><%= moduleOn ? 'module is on' : 'module is off' %></span>
+    </div>
+    <p class="muted module-desc">The same as <code>/event create</code>: fill in the form and see the post on the right as it will look in Discord. Nothing is posted or saved until you click <b>Create event</b>.</p>
+    <% if (!moduleOn) { %><div class="notice">The Events module is <b>off</b>, so an event can’t be created yet. <a href="/servers/<%= guild.id %>/m/events">Switch it on</a> first; you can still try the preview.</div><% } %>
+
+    <%- include('partials/ev-tabs', { active: 'create' }) %>
+
+    <%# Start from a template (⭐ your favourites first); a template is the whole setup without the start time %>
+    <section class="panel ev-tpl-pick" aria-labelledby="ec-tpl-title">
+      <% if (tplEditing) { %>
+        <h2 class="panel-title" id="ec-tpl-title">Changing the template “<%= tplEditing.name %>”</h2>
+        <p class="muted small">Change the form and click <b>Save changes to the template</b> (below). The start time and the host aren’t part of a template. You can also create an event from it right away.</p>
+      <% } else { %>
+      <form method="get" action="/servers/<%= guild.id %>/events/new" class="ev-tpl-form">
+        <h2 class="panel-title" id="ec-tpl-title">Start from a template</h2>
+        <div class="row-gap">
+          <label class="sr-only" for="ec-template">Template</label>
+          <select id="ec-template" name="template"<%- templates.length ? '' : ' disabled' %>><option value="">No template</option><% templates.forEach(function (t) { %><option value="<%= t.id %>" <%= fields.template === t.id ? 'selected' : '' %>><%= t.fav ? '⭐ ' : '' %><%= t.name %></option><% }) %></select>
+          <button class="btn btn-ghost btn-small" type="submit"<%- templates.length ? '' : ' disabled' %>>Use</button>
+          <a class="small" href="/servers/<%= guild.id %>/events/templates">Templates (<%= templateCount %>)</a>
+        </div>
+        <p class="muted small"><%= templates.length ? 'Fills in the form below; change what you like before Create.' : 'No templates yet: fill in the form and click Save as template at the bottom.' %></p>
+      </form>
+      <% } %>
+    </section>
+
+    <% if (created) { %>
+    <section class="panel ev-created" role="status">
+      <h2 class="panel-title"><%- icon('check') %> Event #<%= created.id %> “<%= created.title %>” is posted</h2>
+      <p class="tp-actions" style="justify-content: flex-start;">
+        <a class="btn btn-small" href="<%= created.link %>">Open the post in Discord</a>
+        <a class="btn btn-small btn-ghost" href="<%= created.manage %>">Manage this event</a>
+        <a class="btn btn-small btn-ghost" href="/servers/<%= guild.id %>/events">Manage events</a>
+      </p>
+      <p class="muted small">The form below is empty again for the next event.</p>
+    </section>
+    <% } %>
+
+    <div class="ev-create">
+      <section class="panel ev-create-form" id="create-form">
+        <div class="row-between"><h2 class="panel-title">The event</h2><a class="ev-jump small" href="#preview">See the preview ↓</a></div>
+        <form method="post" action="/servers/<%= guild.id %>/events/new" class="gw-form ev-form" data-ev-form data-ev-create="/servers/<%= guild.id %>/events/preview">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <input type="hidden" name="tz" value="" data-ev-tz>
+          <input type="hidden" name="template" value="<%= fields.template || '' %>"><input type="hidden" name="templateId" value="<%= fields.templateId || '' %>">
+          <div class="field"><label for="ec-title">Title</label><input id="ec-title" type="text" name="title" maxlength="100" required value="<%= fields.title %>" placeholder="Squad battles"></div>
+          <div class="field"><label for="ec-desc">Description</label><textarea id="ec-desc" name="description" rows="3" maxlength="1000" placeholder="What is it about?"><%= fields.description %></textarea></div>
+          <div class="fields fields-2">
+            <div class="field"><label for="ec-start">Start</label><input id="ec-start" type="datetime-local" name="startsAt" required value="<%= fields.startsAt %>" data-ms="startsAtMs"><input type="hidden" name="startsAtMs"></div>
+            <div class="field"><label for="ec-length">Length or end time</label><input id="ec-length" type="text" name="length" maxlength="20" value="<%= fields.length %>" placeholder="2h, 90m or 22:00"></div>
+          </div>
+          <p class="muted small" data-ev-zone>Times are read in the server’s time zone (<%= zone %>).</p>
+          <div class="fields fields-2">
+            <div class="field"><label for="ec-where">Where (a place, game or server name)</label><input id="ec-where" type="text" name="where" maxlength="100" value="<%= fields.where %>" placeholder="Our game server"></div>
+            <div class="field"><label for="ec-voice">Or a voice channel</label><select id="ec-voice" name="voice"><option value="">None</option><% voices.forEach(function (c) { %><option value="<%= c.id %>" <%= fields.voice === c.id ? 'selected' : '' %>>🔊 <%= c.name %></option><% }) %></select></div>
+          </div>
+          <div class="fields fields-2">
+            <div class="field"><label for="ec-channel">Post in</label>
+              <select id="ec-channel" name="channel" required><% if (!channels.length) { %><option value="">No channel where I can post</option><% } %><% channels.forEach(function (c) { %><option value="<%= c.id %>" <%= fields.channel === c.id ? 'selected' : '' %>>#<%= c.name %></option><% }) %></select>
+              <span class="muted small">Only channels where I can post. With a cover I also need Attach Files there.</span></div>
+            <div class="field"><label for="ec-max">Max people going (empty = no max)</label><input id="ec-max" type="number" name="max" min="1" max="500" value="<%= fields.max %>"></div>
+          </div>
+
+          <h3 class="gw-sub">Sign-up buttons</h3>
+          <div class="fields fields-2">
+            <div class="field"><label for="ec-preset">Preset</label>
+              <select id="ec-preset" name="preset" data-ev-preset><% presets.forEach(function (p) { %><option value="<%= p.id %>" <%= fields.preset === p.id ? 'selected' : '' %>><%= p.name %><%= p.isDefault ? ' (default)' : '' %></option><% }) %></select></div>
+            <div class="field"><label for="ec-multi">Choices</label>
+              <select id="ec-multi" name="multi"><option value="" <%= !fields.multi ? 'selected' : '' %>>As the preset says</option><option value="one" <%= fields.multi === 'one' ? 'selected' : '' %>>One choice</option><option value="more" <%= fields.multi === 'more' ? 'selected' : '' %>>More than one</option></select></div>
+          </div>
+          <% presets.forEach(function (p) { %>
+          <div class="ev-preset-info" data-preset-info="<%= p.id %>" <%= fields.preset === p.id ? '' : 'hidden' %>>
+            <span class="muted small"><%= p.name %> · <%= p.multi ? 'more than one choice' : 'one choice' %><%= p.attRole ? ' · attendee role @' + p.attRole + (p.attRoleAt === 'start' ? ' (at the start)' : '') : '' %><%= p.keepSignups ? ' · repeats keep sign-ups' : '' %>:</span>
+            <ul class="ev-preset-opts">
+              <% p.options.forEach(function (o) { %><li><b><%= o.label %></b><% if (o.max) { %> · max <%= o.max %><% } %><% if (o.role) { %> · only @<%= o.role %><% } %> · <%= o.attending === 'yes' ? 'takes a spot' : o.attending === 'ping' ? 'pinged only' : 'not attending' %></li><% }) %>
+            </ul>
+          </div>
+          <% }) %>
+          <div class="fields fields-2">
+            <div class="field"><label for="ec-role">Who can sign up</label><select id="ec-role" name="role"><option value="">Everyone</option><% roles.forEach(function (r) { %><option value="<%= r.id %>" <%= fields.role === r.id ? 'selected' : '' %>>@<%= r.name %></option><% }) %></select></div>
+            <div class="field"><label for="ec-close">Close sign-ups before the start</label><input id="ec-close" type="text" name="closeBefore" maxlength="20" value="<%= fields.closeBefore %>" placeholder="<%= closeDefault ? closeDefault + 'm (the server’s default)' : 'off' %>">
+              <span class="muted small">For example 1h or 30m; <code>off</code> = never.<%= closeDefault ? ' Empty = the server’s default (' + closeDefault + ' minutes).' : '' %></span></div>
+          </div>
+
+          <h3 class="gw-sub">More</h3>
+          <div class="fields fields-2">
+            <div class="field"><label for="ec-host">Host</label><input id="ec-host" type="text" name="host" maxlength="80" value="<%= fields.host %>" placeholder="You (<%= userName %>)">
+              <span class="muted small">Empty = you. Or another member: name, @mention or user ID.</span></div>
+            <div class="field"><label for="ec-att">Attendee role (given to everyone with a spot)</label><select id="ec-att" name="attRole" data-picker="role" data-picker-gives>
+              <option value="preset" <%= fields.attRole === 'preset' || fields.attRole === undefined ? 'selected' : '' %>>As the preset says</option><option value="" <%= fields.attRole === '' ? 'selected' : '' %>>None</option>
+              <% attRoles.forEach(function (r) { %><option value="<%= r.id %>" <%= fields.attRole === r.id ? 'selected' : '' %><%- r.problem ? ' disabled' : '' %>>@<%= r.name %><%= r.problem ? ' (I can’t give it)' : '' %></option><% }) %></select>
+              <span class="muted small">Taken away when the event ends, is cancelled or the member signs off. Greyed-out roles: I can’t give them (above my role, managed, or with Administrator, Manage Server or Manage Roles).</span></div>
+          </div>
+          <div class="fields fields-2">
+            <div class="field"><label for="ec-thread">Discussion thread</label><select id="ec-thread" name="thread">
+              <option value="" <%= !fields.thread ? 'selected' : '' %>>As the preset says (server default: <%= threadDefault ? 'on' : 'off' %>)</option><option value="on" <%= fields.thread === 'on' ? 'selected' : '' %>>Start one on the post</option><option value="off" <%= fields.thread === 'off' ? 'selected' : '' %>>No thread</option></select>
+              <span class="muted small">Named after the event; members with a spot are added; archived a day after the end. Needs Create Public Threads and Send Messages in Threads.</span></div>
+            <div class="field"><label for="ec-att-at">Attendee role given</label><select id="ec-att-at" name="attRoleAt"><option value="" <%= !fields.attRoleAt ? 'selected' : '' %>>As the preset says (on sign-up)</option><option value="signup" <%= fields.attRoleAt === 'signup' ? 'selected' : '' %>>On sign-up</option><option value="start" <%= fields.attRoleAt === 'start' ? 'selected' : '' %>>At the start</option></select></div>
+          </div>
+          <div class="fields fields-2"><%# The event's theme; a generated cover when no picture is picked %>
+            <%- include('partials/theme-select', { id: 'ec-theme', name: 'theme', value: fields.theme === undefined ? 'preset' : fields.theme, first: ['preset', 'As the preset says'], label: 'Theme', help: 'The colour of the post, and without a cover picture a cover made from the theme with the title on it. No theme: the server’s colour for the bot’s messages.' }) %>
+          </div>
+
+          <h3 class="gw-sub">Repeat</h3>
+          <div class="fields fields-2">
+            <div class="field"><label for="ec-repeat">Repeat</label><select id="ec-repeat" name="repeat"><option value="">Doesn’t repeat</option><% repeatChoices.forEach(function (c) { %><option value="<%= c.value %>" <%= fields.repeat === c.value ? 'selected' : '' %>><%= c.name %></option><% }) %></select></div>
+            <div class="field"><label for="ec-every">Every … days or weeks (empty = 1)</label><input id="ec-every" type="number" name="repeatEvery" min="1" max="52" value="<%= fields.repeatEvery %>" placeholder="1">
+              <span class="muted small">With Every day or Every week: 3 = every 3 days or weeks.</span></div>
+          </div>
+          <div class="fields fields-2">
+            <div class="field"><label for="ec-end">Stop after (empty = never)</label><input id="ec-end" type="text" name="repeatEnd" maxlength="30" value="<%= fields.repeatEnd %>" placeholder="4 (more times) or 20 dec">
+              <span class="muted small">A number: that many more times. A date: no repeat after that day.</span></div>
+            <div class="field"><span class="row-label">Sign-ups</span><label class="check small" for="ec-keep"><input id="ec-keep" type="checkbox" name="keepSignups" <%= fields.keepSignups === 'on' ? 'checked' : '' %>> Keep sign-ups for the next one</label>
+              <span class="muted small">Off: members sign up again for each repeat. On: they stay signed up (caps and roles checked again; who doesn’t fit waits).</span></div>
+          </div>
+
+          <h3 class="gw-sub">Notifications</h3>
+          <p class="muted small"><%= builtinNote %> These start as the server’s defaults<% if (full) { %> (<a href="/servers/<%= guild.id %>/events/notifications">change the defaults</a>)<% } %>. When: <code>1h</code> or <code>1d</code> before the start, <code>at start</code>, or <code>30m after</code>. In the text, <code>{event}</code>, <code>{time}</code>, <code>{countdown}</code>, <code>{link}</code> and <code>{where}</code> are filled in. Pings: at most 50 members, then “+N more”; a role pings everyone with it; never @everyone.</p>
+          <input type="hidden" name="nSent" value="1">
+          <details class="ev-notify-box"<%- notifyRows.some(function (r) { return r.message; }) ? ' open' : '' %>>
+            <summary>Notifications (<%= notifyRows.filter(function (r) { return r.message; }).length %> of 5)</summary>
+            <% notifyRows.forEach(function (row, k) { %><%- include('partials/ev-notify-row', { k: k, row: row, channels: channels, roles: roles, idp: 'ec-n' }) %><% }) %>
+          </details>
+          <div class="field">
+            <span class="row-label">Cover picture</span>
+            <div class="ev-cover">
+              <span class="tp-actions" style="justify-content: flex-start;">
+                <label class="btn btn-ghost btn-small"><%- icon('upload') %> Upload picture<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" data-pick="cover" hidden></label>
+                <button type="button" class="btn btn-ghost btn-small" data-ev-cover-clear hidden>Remove the picture</button>
+              </span>
+              <input type="hidden" name="cover">
+              <span class="muted small">PNG, JPG, GIF or WEBP, 8 MB. Nothing is uploaded until you click Create; it goes up with the post in Discord. Needs JavaScript.<% if (coverLost) { %> <b>Pick the picture again.</b><% } %></span>
+              <% if (tplNow && tplNow.cover) { %><label class="check small" for="ec-tplcover"><input id="ec-tplcover" type="checkbox" name="tplCover" value="on" <%= fields.tplCover !== 'off' ? 'checked' : '' %>> Use the template’s cover (when no picture is picked here)</label><input type="hidden" name="tplCover" value="off"><% } %>
+            </div>
+          </div>
+
+          <div class="ev-problems" data-ev-problems role="status" aria-live="polite"<%- showProblems && problems.length ? '' : ' hidden' %>>
+            <b>To fix before Create:</b>
+            <ul><% problems.forEach(function (t) { %><li><%= t %></li><% }) %></ul>
+          </div>
+          <div class="save-bar ev-create-bar">
+            <button class="btn btn-ghost" type="submit" name="do" value="preview" formnovalidate data-ev-nojs><%- icon('eye') %> Preview</button>
+            <button class="btn" type="submit" name="do" value="create"<%- moduleOn ? '' : ' disabled' %>><%- icon('check') %> Create event</button>
+          </div>
+          <%# Save as template (everything but the start and the host); the start may stay empty %>
+          <details class="ev-notify-box" id="tpl-save"<%- tplEditing || saveAs ? ' open' : '' %>>
+            <summary><%= tplEditing ? 'Save changes to the template' : 'Save as template' %></summary>
+            <p class="muted small">A template keeps this whole form except the start and the host (the start may be empty). A picture picked here isn’t kept; a template saved from an event (Manage events) keeps that event’s cover.</p>
+            <div class="fields fields-2">
+              <div class="field"><label for="ec-tplname">Template name</label><input id="ec-tplname" type="text" name="templateName" maxlength="60" value="<%= fields.templateName || '' %>" placeholder="Squad battles (Friday)"></div>
+              <div class="field"><span class="row-label">&nbsp;</span><span class="tp-actions" style="justify-content: flex-start;">
+                <% if (tplEditing) { %><button class="btn btn-small" type="submit" name="do" value="template-update" formnovalidate>Save changes to “<%= tplEditing.name %>”</button><% } %>
+                <button class="btn btn-small btn-ghost" type="submit" name="do" value="template" formnovalidate><%= tplEditing ? 'Save as a new template' : 'Save as template' %></button>
+              </span></div>
+            </div>
+          </details>
+        </form>
+      </section>
+
+      <section class="panel ev-preview" id="preview" aria-labelledby="ec-preview-title">
+        <div class="row-between"><h2 class="panel-title" id="ec-preview-title">Preview</h2><span class="muted small" data-ev-mock-status></span></div>
+        <p class="muted small">How the post will look in Discord<span data-ev-mock-zone>, with times in the server’s time zone (<%= zone %>)</span>. The buttons don’t work here.</p>
+        <div class="ev-mock" data-ev-mock><%- previewHtml %></div>
+        <% if (closeNote) { %><p class="muted small"><%= closeNote %></p><% } %>
+      </section>
+    </div>
+  </div>
+</div>
+<script nonce="<%= typeof nonce !== 'undefined' ? nonce : '' %>" src="/static/eventcreate.js"></script>
+<%- include('partials/footer') %>

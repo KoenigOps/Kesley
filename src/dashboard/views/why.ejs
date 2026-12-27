@@ -1,0 +1,94 @@
+<%- include('partials/header', { ownSide: true, title: 'Why isn’t this working?' }) %>
+<%- include('partials/shell-open') %>
+<%# A GET form (nothing is saved, nothing runs while typing) and the answer of src/whycheck.js: problems with one way to fix
+    each, how the feature decides, and what was looked at. %>
+<span hidden data-flash-as-toast></span>
+<h1 class="page-title">Why isn’t this working?</h1>
+<p class="muted">Pick what doesn’t do what you expect. The bot looks at its settings and at its own permissions in this server and says what it finds, with a way to fix each thing.</p>
+
+<form class="card why-form" method="get" action="/servers/<%= guild.id %>/why" data-no-unsaved aria-label="What to check">
+  <label class="why-f"><span>What isn’t working?</span>
+    <select name="feature" required data-plain>
+      <option value="">Pick a feature…</option>
+      <% menu.forEach(function (grp) { if (!grp.items.length) return; %>
+        <optgroup label="<%= grp.label %>">
+          <% grp.items.forEach(function (f) { %><option value="<%= f.id %>" <%= picked === f.id ? 'selected' : '' %>><%= f.label %><%= grp.group === 'other' ? '' : ' (' + f.what + ')' %></option><% }) %>
+        </optgroup>
+      <% }) %>
+    </select>
+  </label>
+  <label class="why-f"><span>In which channel? <span class="muted small">(if it matters; leave empty otherwise)</span></span>
+    <select name="channel" data-picker="channel">
+      <option value="">— none —</option>
+      <% pickChannels.forEach(function (c) { %><option value="<%= c.id %>" <%= channel === c.id ? 'selected' : '' %>>#<%= c.name %></option><% }) %>
+    </select>
+  </label>
+  <div class="chg-actions"><button type="submit" class="btn"><%- icon('flask') %> Check</button></div>
+</form>
+
+<% if (unknown) { %>
+  <div class="card"><div class="empty-box"><%- include('partials/kesley', { pose: 'thinking', size: 96 }) %><b>That feature isn’t on the list</b><p class="muted">Pick one from the list above. Tickets and applications are not checked here yet.</p></div></div>
+<% } else if (failed) { %>
+  <div class="flash flash-error" role="alert">The checks couldn’t run just now. It is written down under <a href="/servers/<%= guild.id %>/errors">Bot errors</a>; try again in a moment.</div>
+<% } else if (result) { %>
+  <section class="card why-result" aria-labelledby="why-title" aria-live="polite">
+    <h2 class="panel-title" id="why-title"><%= result.feature.label %><% if (result.channel) { %> in <%= result.channel.name %><% } %></h2>
+    <% if (!result.sure) { %>
+      <p class="notice"><%- icon('alert') %> The bot’s own member isn’t known in this server right now, so its permissions can’t be checked. What the settings alone tell is below. Try again in a minute.</p>
+    <% } %>
+    <% if (result.problems.length) { %>
+      <p role="status"><b><%= result.problems.length %></b> <%= result.problems.length === 1 ? 'thing stands' : 'things stand' %> in the way:</p>
+      <ol class="why-list">
+        <% result.problems.forEach(function (p) { %>
+          <li class="why-item">
+            <span class="why-ic" aria-hidden="true"><%- icon('alert') %></span>
+            <div class="why-text"><p><%= p.text %></p><% if (p.how) { %><p class="muted small"><%= p.how %></p><% } %></div>
+            <%# The switch is a save: only with Edit on that module %>
+            <% if (p.fix && p.fix.toggle && typeof can === 'function' && !can(p.fix.toggle, 'edit')) { %>
+              <span class="why-fix muted small">Someone with Edit access to this module can switch it on.</span>
+            <% } else if (p.fix && p.fix.toggle) { %>
+              <form method="post" action="/servers/<%= guild.id %>/m/<%= p.fix.toggle %>/toggle" class="why-fix" data-no-unsaved>
+                <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="enabled" value="on"><input type="hidden" name="back" value="<%= self %>">
+                <button type="submit" class="btn btn-small"><%= p.fix.label %></button>
+              </form>
+            <% } else if (p.fix) { %>
+              <span class="why-fix"><a class="btn btn-small" href="<%= p.fix.href %>"><%= p.fix.label %></a><% if (p.fix.note) { %> <span class="muted small"><%= p.fix.note %></span><% } %></span>
+            <% } %>
+          </li>
+        <% }) %>
+      </ol>
+      <p class="muted">Fix these and press <b>Check</b> again.</p>
+    <% } else { %>
+      <div class="why-fine" role="status">
+        <span class="why-ok" aria-hidden="true"><%- icon('check') %></span>
+        <div>
+          <p><b>Everything I can check looks fine here.</b></p>
+          <p class="muted">If it still doesn’t work:</p>
+          <ul class="why-next">
+            <li>Look at <a href="/servers/<%= guild.id %>/errors">Bot errors</a>: when Discord refuses something, the reason is written there.</li>
+            <li>Run <code>/status</code> in Discord: it shows whether the bot is connected and how it is doing.</li>
+            <li>Read “how it decides” below: a wait, a role or a channel rule may be why nothing happened this time.</li>
+            <li>Open <a href="/servers/<%= guild.id %>/m/<%= result.feature.module %>"><%= result.feature.moduleLabel %></a> and use its test button, if it has one<% if (!result.channel) { %>, or pick a channel above and check again<% } %>.</li>
+            <li>Changed something a moment ago? The <a href="/servers/<%= guild.id %>/history">Change history</a> shows what, and can put it back.</li>
+          </ul>
+        </div>
+      </div>
+    <% } %>
+    <% if (result.notes.length) { %>
+      <h3 class="why-sub">How it decides</h3>
+      <ul class="why-notes"><% result.notes.forEach(function (n) { %><li><%= n %></li><% }) %></ul>
+    <% } %>
+    <% if (result.owner.length) { %>
+      <h3 class="why-sub">For the bot’s owner</h3>
+      <ul class="why-notes"><% result.owner.forEach(function (n) { %><li><%= n %></li><% }) %></ul>
+    <% } %>
+    <details class="why-checked"><summary>What was looked at (<%= result.checked.length %>)</summary>
+      <ul><% result.checked.forEach(function (c) { %><li><%= c %></li><% }) %></ul>
+      <p class="muted small">Not looked at: whether Discord itself was slow or down, what members’ own settings are (closed DMs, blocked bot), and anything outside this server.</p>
+    </details>
+  </section>
+<% } else { %>
+  <div class="card"><%- include('partials/empty', { ic: 'flask', title: 'Nothing checked yet', text: 'Pick a feature above and press Check. Not sure which one? Start with the module that should have done something.' }) %></div>
+<% } %>
+<%- include('partials/shell-close') %>
+<%- include('partials/footer') %>

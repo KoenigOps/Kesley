@@ -1,0 +1,28 @@
+<%- include('partials/header', { ownSide: true, title: form.name }) %>
+<%- include('partials/shell-open') %>
+<p class="crumbs"><a href="/servers/<%= guild.id %>/applications">← Application forms</a></p>
+<h1 class="page-title">Edit form</h1>
+<p class="muted">Changes are only stored when you click <b>Save form</b>. Sections with a condition only appear when the applicant picked one of the chosen answers (like “Go to section based on answer” in Google Forms).</p>
+
+<div id="builder" class="builder"></div>
+<%# the "?" helps of two form settings; builder.js moves each into its field (app.js makes the popover) %>
+<div hidden id="builder-helps">
+  <span class="b-help" data-bhelp="interviewPanel"><%- include('partials/qhelp', { H: typeof helpFor === 'function' ? helpFor('interviewPanel') : null, label: 'Interview tickets use panel', hid: 'b_interviewPanel' }) %></span>
+  <span class="b-help" data-bhelp="timeLimit"><%- include('partials/qhelp', { H: typeof helpFor === 'function' ? helpFor('timeLimit') : null, label: 'Time limit to send it', hid: 'b_timeLimit' }) %></span>
+</div>
+
+<form id="save-form" method="post" action="/servers/<%= guild.id %>/applications/<%= form.id %>" class="save-bar">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <input type="hidden" name="formJson" id="form-json">
+  <span id="dirty" class="muted"></span>
+  <a class="btn btn-ghost" href="/servers/<%= guild.id %>/applications">Back</a>
+  <button class="btn" type="submit"><%- icon('check') %> Save form</button>
+</form>
+
+<script nonce="<%= typeof nonce !== 'undefined' ? nonce : '' %>" id="form-data" type="application/json"><%- JSON.stringify(form).replace(/</g, '\\u003c') %></script>
+<script nonce="<%= typeof nonce !== 'undefined' ? nonce : '' %>" id="roles-data" type="application/json"><%- JSON.stringify(roles).replace(/</g, '\\u003c') %></script>
+<script nonce="<%= typeof nonce !== 'undefined' ? nonce : '' %>" id="forums-data" type="application/json"><%- JSON.stringify(typeof forums !== 'undefined' ? forums : []).replace(/</g, '\\u003c') %></script>
+<script nonce="<%= typeof nonce !== 'undefined' ? nonce : '' %>" id="tpanels-data" type="application/json"><%- JSON.stringify({ panels: typeof tpanels !== 'undefined' ? tpanels : [], ticketsOn: typeof ticketsOn !== 'undefined' ? ticketsOn : false }).replace(/</g, '\\u003c') %></script>
+<script nonce="<%= typeof nonce !== 'undefined' ? nonce : '' %>" src="/static/builder.js"></script>
+<%- include('partials/shell-close') %>
+<%- include('partials/footer') %>

@@ -1,0 +1,63 @@
+<%- include('partials/header', { side: true, title: ev.title }) %>
+<%# The public event page. Everyone with the link: title, time, end, cover, description, place, host, counts. Logged-in
+    members of the server also see who signed up. Cancelled and ended events say so. %>
+<div class="gw-public ev-public">
+  <div class="gw-server">
+    <% if (server.icon) { %><img src="<%= server.icon %>" alt=""><% } %>
+    <span class="muted">Event in <b><%= server.name %></b></span>
+  </div>
+  <%# The themed header: an event with its own theme and no cover shows its generated cover (title on a plate); otherwise a
+      band in the event's or the server's theme (none = as before) %>
+  <% if (!band || ev.coverSrc || !band.own) { %><%- include('partials/theme-band', { band: band, title: '' }) %><% } %>
+  <div class="panel gw-card">
+    <% if (ev.coverSrc) { %><img class="gw-image" src="<%= ev.coverSrc %>" alt=""><% } else if (band && band.own) { %><%- include('partials/theme-band', { band: band, title: ev.title }) %><% } %>
+    <% if (ev.state === 'cancelled') { %><p class="notice">This event was <b>cancelled</b>.</p><% } %>
+    <% if (ev.state === 'ended') { %><p class="notice">This event has <b>ended</b>.</p><% } %>
+    <h1 class="page-title"><%= ev.title %></h1>
+    <p class="ev-when">
+      <b><time data-ts="<%= ev.starts_at %>" data-style="long"><%= ev.startText %></time><% if (ev.end) { %> – <time data-ts="<%= ev.end %>" data-style="time"><%= ev.endText %></time><% } %></b>
+      <br><span class="muted small" data-ev-zone>Times are in <%= ev.tz %>.</span>
+    </p>
+    <% if (ev.description) { %><p class="gw-desc"><%= ev.description %></p><% } %>
+    <div class="gw-facts">
+      <div><span class="muted small">Status</span><b><%= ({ upcoming: 'Upcoming', live: 'Happening now', cancelled: 'Cancelled', ended: 'Ended' })[ev.state] %></b></div>
+      <% if (ev.place) { %><div><span class="muted small">Where</span><b><%= ev.place %></b></div><% } %>
+      <div><span class="muted small">Hosted by</span><b><%= ev.host %></b></div>
+      <%# One count per sign-up option (the event's own, or Going / Maybe / Can't), and the waiting lists %>
+      <% if (ev.spots && !ev.builtin) { %><div><span class="muted small">Spots</span><b><%= ev.spots %></b></div><% } %>
+      <% ev.options.forEach(function (o) { %>
+        <div><span class="muted small"><%= o.label %></span><b><%= o.count %><%= o.max ? ' / ' + o.max : '' %></b></div>
+      <% }) %>
+      <% ev.options.forEach(function (o) { if (o.waiting) { %>
+        <div><span class="muted small"><%= ev.builtin ? 'Waiting list' : o.label + ': waiting' %></span><b><%= o.waiting %></b></div>
+      <% } }) %>
+      <% if (ev.roleName) { %><div><span class="muted small">Who can sign up</span><b>@<%= ev.roleName %></b></div><% } %>
+      <% if (ev.repeatText) { %><div><span class="muted small">Repeats</span><b><%= ev.repeatText %></b></div><% } %>
+      <% if (ev.closed && ev.state === 'upcoming') { %><div><span class="muted small">Sign-ups</span><b>Closed</b></div><% } %>
+      <% if (ev.repeat) { %><div><span class="muted small">Repeats</span><b><%= ({ weekly: 'Every week', biweekly: 'Every 2 weeks', monthly: 'Every month' })[ev.repeat] || 'Yes' %></b></div><% } %>
+    </div>
+    <% if (names) { %>
+      <div class="ev-names">
+        <% ev.options.forEach(function (o) { if (o.names) { %>
+          <div><h2 class="ev-h"><%= o.label %></h2><p><%= o.names.length ? o.names.join(', ') : 'Nobody yet.' %></p></div>
+        <% } }) %>
+        <% ev.options.forEach(function (o) { if (o.waitNames && o.waitNames.length) { %>
+          <div><h2 class="ev-h"><%= ev.builtin ? 'Waiting list' : o.label + ': waiting list' %></h2><p><%= o.waitNames.join(', ') %></p></div>
+        <% } }) %>
+      </div>
+    <% } else if (loggedIn) { %>
+      <p class="muted small">Only members of <%= server.name %> see who signed up.</p>
+    <% } else { %>
+      <p class="muted small"><a href="<%= loginUrl %>">Log in with Discord</a> to see who signed up (members of <%= server.name %> only).</p>
+    <% } %>
+    <div class="tp-actions" style="justify-content: flex-start; margin-top: 14px;">
+      <a class="btn<%= ev.state === 'upcoming' || ev.state === 'live' ? '' : ' btn-ghost' %>" href="<%= ev.link %>"><%= ev.state === 'upcoming' && !ev.closed ? 'Sign up in Discord' : 'Open in Discord' %></a>
+      <% if (threadLink) { %><a class="btn btn-ghost" href="<%= threadLink %>">💬 Discussion thread</a><% } %>
+      <%# ⭐ a favourite (members): first on My events and in your feed, also without signing up %>
+      <% if (isMember) { %><form method="post" action="/event/<%= ev.id %>/fav"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="back" value="/event/<%= ev.id %>">
+        <button class="btn btn-ghost" type="submit" aria-pressed="<%= fav ? 'true' : 'false' %>"><%= fav ? '⭐ Starred' : '☆ Star' %></button></form><% } %>
+      <% if (calendarUrl) { %><a class="btn btn-ghost" href="<%= calendarUrl %>">📅 Calendar</a><% } %>
+    </div>
+  </div>
+</div>
+<%- include('partials/footer') %>

@@ -1,0 +1,57 @@
+<%- include('partials/header', { ownSide: true, title: 'Questboard campaigns · ' + guild.name }) %>
+<%- include('partials/guild-top', { crumb: true }) %>
+<%# Questboard's page for one server. Questboard is a normal module; its settings are on the module's own page
+    (/m/questboard) and this page shows the campaigns. Its styles are the site's own classes. %>
+<div class="layout">
+  <%- include('partials/sidebar', { current: null }) %>
+  <div class="module-page" data-questboard>
+    <h1 class="page-title">Questboard campaigns</h1>
+    <p class="panel-desc">A tabletop adventure in a forum thread: a game master tells the story, up to six members play a character each, and the bot keeps the sheets, rolls the dice and runs the rounds. One campaign at a time. In Discord: <code>/quest start</code> opens a campaign, <code>/quest join</code> makes a character, <code>/quest rules</code> explains the game.</p>
+    <p><a class="btn btn-ghost btn-small" href="/servers/<%= guild.id %>/m/questboard" data-questboard-settings><%- icon('gear') %> Questboard settings</a></p>
+
+    <% if (!moduleOn) { %>
+      <div class="notice" data-questboard-off>The Questboard module is <b>off</b>, so <code>/quest</code> answers that it is switched off. Switch it on in the <a href="/servers/<%= guild.id %>/m/questboard">Questboard settings</a>. Campaigns and characters are kept while it is off.</div>
+    <% } else if (!qb.forum || forumGone) { %>
+      <div class="flash flash-error" role="status"><%= forumGone ? 'The channel that was picked is no forum channel, or no longer exists.' : 'No forum channel is picked yet: until then /quest start can’t open a campaign.' %> Pick one in the <a href="/servers/<%= guild.id %>/m/questboard">Questboard settings</a>.</div>
+    <% } else if (forumTag) { %>
+      <%# A tag setting for such a forum (it was refused before) %>
+      <% if (tagPick && tagPick.missing) { %>
+        <div class="flash flash-error" role="status" data-questboard-tag="none">The forum channel asks for a tag on every post and has no tags, so <code>/quest start</code> can’t open a campaign there. Add a tag to that forum in Discord, or switch off “Require people to select tags when posting” in its settings.</div>
+      <% } else if (tagPick && tagPick.how === 'first') { %>
+        <div class="notice" role="status" data-questboard-tag="first">The forum channel asks for a tag on every post. <%= tagPick.wanted ? `The tag “${tagPick.wanted}” of the settings is not in that forum, so a` : 'No tag is set, so a' %> campaign’s post gets the forum’s first tag, <b><%= tagPick.name %></b>. To pick another, fill in <b>Tag for campaign posts</b> in the <a href="/servers/<%= guild.id %>/m/questboard">Questboard settings</a><% if (tagNames.length) { %> (this forum has: <%= tagNames.join(', ') %>)<% } %>.</div>
+      <% } %>
+    <% } %>
+
+    <div class="panel" data-questboard-campaign>
+      <h2 class="panel-title">The campaign</h2>
+      <% if (campaign) { %>
+        <p><b><%= campaign.title %></b> · <%= ({ lobby: 'gathering the party', running: 'running', paused: 'paused' })[campaign.state] %><% if (campaign.state !== 'lobby') { %> · round <%= campaign.round %><%= campaign.mode === 'combat' ? ' (a fight)' : '' %><% } %> · party level <%= campaign.level %></p>
+        <p class="muted small">Game master: <%= campaign.ai ? 'the AI (host: ' + campaign.host + ')' : campaign.host %> · round timer <%= campaign.timer %> · content <%= campaign.content %></p>
+        <% if (campaign.players.length) { %>
+          <ul>
+            <% campaign.players.forEach(function (p) { %><li><b><%= p.name %></b>, <%= p.what %><%= p.away ? ' (away)' : '' %></li><% }) %>
+          </ul>
+        <% } else { %><p class="muted">Nobody has joined yet.</p><% } %>
+        <% if (campaign.link) { %><p><a class="btn btn-ghost btn-small" href="<%= campaign.link %>" target="_blank" rel="noopener">Open its thread in Discord</a></p><% } %>
+        <p class="help">The host runs it in Discord with <code>/quest host</code>: narrate, ask for checks, run a fight, show a map, pause, end.</p>
+      <% } else { %>
+        <p class="muted">No campaign is running. Someone who may host starts one with <code>/quest start</code>.</p>
+      <% } %>
+      <% if (past.length) { %>
+        <h3 class="panel-title">Ended campaigns</h3>
+        <ul>
+          <% past.forEach(function (p) { %><li><% if (p.link) { %><a href="<%= p.link %>" target="_blank" rel="noopener"><%= p.title %></a><% } else { %><%= p.title %><% } %> <span class="muted small">· <%= p.rounds %> round<%= p.rounds === 1 ? '' : 's' %><% if (p.ended) { %> · ended <time data-ts="<%= p.ended %>"></time><% } %></span></li><% }) %>
+        </ul>
+        <p class="help">An ended campaign’s thread is locked and kept, with the final summary as its last post.</p>
+      <% } %>
+    </div>
+
+    <div class="panel">
+      <h2 class="panel-title">What it keeps, and the rules</h2>
+      <p>The bot keeps each player’s character (name, class, species, numbers, backstory), the round’s actions until the next round, the story summary and key facts the game master writes, and the game master’s last narrations. A member’s <code>/privacy delete</code> removes their characters. Every typed text is checked against this server’s blocked words, the link guards and the words the bot never repeats; game posts ping nobody, except the bot’s own line that calls the players to a round (the host can switch that off per campaign).</p>
+      <p>Six classes (<%= classes.join(', ') %>), levels 1 to 5, light rules: no grid, fixed spells and skills per class.</p>
+      <p class="muted small err-msg"><%= credit %></p>
+    </div>
+  </div>
+</div>
+<%- include('partials/footer') %>

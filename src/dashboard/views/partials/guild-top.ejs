@@ -1,0 +1,17 @@
+<div class="guild-head">
+  <% if (guild.icon) { %><img class="server-icon" src="<%= guild.icon %>" alt=""><% } %>
+  <div>
+    <% if (typeof crumb !== 'undefined' && crumb) { %><p class="page-title guild-crumb"><%= guild.name %></p><% } else { %><h1 class="page-title"><%= guild.name %></h1><% } %>
+    <p class="muted meta-row"><span><%= guild.memberCount %> members</span><a href="/servers">Switch server</a></p>
+  </div>
+</div>
+
+<% var limited = typeof access !== 'undefined' && access && !access.full; %>
+<% if (!limited && missing.length && !(typeof hideMissing !== 'undefined' && hideMissing)) { %>
+  <div class="notice">
+    <b>The bot’s role is missing <%= missing.length === 1 ? 'a permission' : 'some permissions' %> that some features need:</b>
+    <%= missing.map(function (p) { return p.replace(/([a-z])([A-Z])/g, '$1 $2'); }).join(', ') %>.
+    Add <%= missing.length === 1 ? 'it' : 'them' %> in Discord → Server Settings → Roles → the bot’s role,
+    or <a href="<%= inviteUrl %>">invite the bot again</a> (keeps all settings).
+  </div>
+<% } %>

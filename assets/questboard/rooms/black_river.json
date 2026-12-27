@@ -1,0 +1,127 @@
+{
+  "id": "black_river",
+  "name": "The Black River",
+  "kind": "river",
+  "picture": "river",
+  "slot": "room",
+  "depth": [
+    3,
+    9
+  ],
+  "weight": 3,
+  "text": "The tunnel ends at an underground river, wide and slow. A raft is tied up on this side, with a pole, and a sign whose writing wore off long ago.",
+  "choices": [
+    {
+      "id": "raft",
+      "type": "force",
+      "label": "Pole the raft across",
+      "emoji": "🛶",
+      "roll": {
+        "skill": "athletics",
+        "dc": 12
+      },
+      "success": {
+        "text": "Straight across, as if you did this every day.",
+        "tags": [
+          "river"
+        ]
+      },
+      "partial": {
+        "text": "You spin twice on the way, but you get there.",
+        "tags": [
+          "river"
+        ]
+      },
+      "failure": {
+        "text": "The raft goes one way and you go the other.",
+        "hit": "medium"
+      }
+    },
+    {
+      "id": "fish",
+      "type": "skill",
+      "label": "Fish first",
+      "emoji": "🎣",
+      "roll": {
+        "skill": "survival",
+        "dc": 11
+      },
+      "success": {
+        "text": "Something glints in the shallows: a chest handle, a rope, and one good heave. Then you pole across.",
+        "loot": "medium",
+        "tags": [
+          "chest",
+          "river"
+        ]
+      },
+      "partial": {
+        "text": "An old boot with three coins in it. Then you pole across.",
+        "loot": "tiny",
+        "tags": [
+          "river"
+        ]
+      },
+      "failure": {
+        "text": "Something takes your line, your pole, and very nearly you.",
+        "hit": "medium"
+      }
+    },
+    {
+      "id": "swim",
+      "type": "force",
+      "label": "Swim",
+      "emoji": "🏊",
+      "roll": {
+        "skill": "athletics",
+        "dc": 13
+      },
+      "success": {
+        "text": "Cold, quick, and on the riverbed your hand closes on a purse.",
+        "loot": "small",
+        "tags": [
+          "river"
+        ]
+      },
+      "partial": {
+        "text": "Cold, slow, and you swallow some of it.",
+        "hit": "light",
+        "tags": [
+          "river"
+        ]
+      },
+      "failure": {
+        "text": "The river is slow. It is still stronger than you.",
+        "hit": "medium"
+      }
+    },
+    {
+      "id": "shanty",
+      "type": "skill",
+      "label": "Wade to a rowing song",
+      "emoji": "🎶",
+      "only": [
+        "bard"
+      ],
+      "roll": {
+        "skill": "performance",
+        "dc": 10
+      },
+      "success": {
+        "text": "Heave on the long note, step on the short. The current cannot break a good chorus, and you reach the far bank dry above the knee.",
+        "tags": [
+          "river"
+        ]
+      },
+      "partial": {
+        "text": "You lose the tune midstream and find it again, wetter.",
+        "tags": [
+          "river"
+        ]
+      },
+      "failure": {
+        "text": "The river knows a louder song.",
+        "hit": "light"
+      }
+    }
+  ]
+}

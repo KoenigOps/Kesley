@@ -1,0 +1,29 @@
+<%- include('partials/header', { side: true, title: 'Servers' }) %>
+<h1 class="page-title">Choose a server</h1>
+<p class="muted">Servers where you have <b>Manage Server</b>, or where a server gave you access. Log out and back in if a server is missing.</p>
+<%# Your own things in every server, in one place %>
+<p class="me-link"><a class="btn btn-ghost" href="/me"><%- icon('user') %><span>My page</span></a> <span class="muted small">Your rank, coins, birthday, reminders, event sign-ups and look, in every server with the bot.</span></p>
+<% if (!guilds.length) { %>
+  <div class="empty-box"><%- include('partials/kesley', { pose: 'thinking', size: 96 }) %><p class="empty">You don’t manage any servers yet.</p></div>
+<% } %>
+<div class="grid">
+  <% guilds.forEach(function (g) { %>
+    <div class="server-card">
+      <% if (g.icon) { %><img class="server-icon" src="<%= g.icon %>" alt=""><% } else { %>
+        <div class="server-icon placeholder"><%= g.name.split(/\s+/).map(function (w) { return w[0]; }).join('').slice(0, 3) %></div>
+      <% } %>
+      <div class="server-name"><%= g.name %></div>
+      <% if (g.limited) { %>
+        <span class="badge">limited access</span>
+        <a class="btn btn-ghost" href="<%= g.href %>">Open</a>
+        <a class="link-btn small" href="/servers/<%= g.id %>/my-access">Your access</a><%# What you may open and change there %>
+      <% } else if (g.botIn) { %>
+        <a class="btn" href="<%= g.href || '/servers/' + g.id %>">Manage</a>
+      <% } else { %>
+        <% if (g.invite) { %><a class="btn btn-ghost" href="<%= g.invite %>">Invite bot</a><% } else { %><span class="badge" title="This bot only works in servers its owner approved">Private bot</span><% } %>
+      <% } %>
+    </div>
+  <% }) %>
+</div>
+<% if (guilds.some(function (g) { return !g.botIn && !g.limited && g.invite; })) { %><%- include('partials/invite-note') %><% } %>
+<%- include('partials/footer') %>

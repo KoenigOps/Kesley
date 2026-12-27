@@ -1,0 +1,48 @@
+<%- include('partials/header', { side: true, title: 'Terms' }) %>
+<%# The rules between whoever runs this bot and everybody who uses it. Neutral on purpose: everybody who runs the bot shows
+    this page as their own, and what is personal comes from .env (CONTACT). Not legal advice; docs/privacy.md says so too. %>
+<div class="card prose">
+  <h1 class="page-title">Terms of use</h1>
+  <p class="muted">For everybody who adds <b><%= botName %></b> to a server, uses it there, or logs in on this website. By doing that you agree with this page. In plain words: use it for fun and for your server, don’t harm anybody with it, and don’t build something important on it.</p>
+
+  <h2>What it is</h2>
+  <p><%= botName %> is a bot for Discord servers with this website beside it: moderation, tickets, events, levels, games and more. “We” is whoever runs this copy of the bot<% if (contact) { %>; how to reach us is at the end of this page<% } %>. The bot is not made by Discord, and Discord has nothing to do with this page. To use the bot you need a Discord account, so you are at least 13, or older where your country says so, and Discord’s own rules count for you.</p>
+
+  <h2>What we promise, and what not</h2>
+  <ul>
+    <li>The bot is free, and we do our best. We don’t promise that it is always online, that it has no mistakes, or that it stays as it is.</li>
+    <li>It can go wrong: a message that isn’t deleted, a member who is muted by mistake, a reminder that comes late, data that gets lost. Don’t leave anything to the bot alone where that would do real harm, and keep a copy of what you can’t miss.</li>
+    <li>As far as the law allows, we don’t pay for damage that comes from using the bot, or from not being able to use it. What the law gives you as a consumer stays yours.</li>
+  </ul>
+
+  <h2>Who is responsible for what</h2>
+  <ul>
+    <li><b>Whoever adds the bot</b> has the right to do that in that server, and sees to it that the members know what is switched on, above all what keeps what they write: tickets, the action log, and events sent to another website.</li>
+    <li><b>The staff of a server</b> choose how the bot is set up there, and are responsible for what it does because of that: whom it warns, mutes or bans, and what it posts. Ask them first when it is about their server.</li>
+    <li><b>You</b> are responsible for what you type or upload, also when the bot posts it.</li>
+    <li><b>We</b> are responsible for running the bot, and for the data it keeps. The <a href="/privacy">privacy policy</a> says what that is and how you delete it.</li>
+  </ul>
+
+  <h2>What isn’t allowed</h2>
+  <ul>
+    <li>Anything against the law, or against Discord’s Terms of Service and Community Guidelines.</li>
+    <li>Harassing people, spreading hate, or using the bot to follow or trick somebody.</li>
+    <li>Spam and unasked advertising, with messages, reminders, announcements or any other part of the bot.</li>
+    <li>Playing with the coins or games of the bot for real money.</li>
+    <li>Trying to break the bot or this website, to get around its limits, to overload it, or to see data that isn’t yours. Did you find a hole? Tell us, and don’t use it.</li>
+    <li>Putting data into it that doesn’t belong in a Discord bot: passwords, bank details, health records.</li>
+  </ul>
+
+  <h2>When we stop somebody</h2>
+  <p>We can pause the bot in a server, remove it from a server, or block a server or a person, for example when these rules are broken, when Discord asks for it, or when one server makes the bot slow for the others. Where we can, we say why. We can also stop with the whole bot. Do you think we were wrong? Write to us.</p>
+
+  <h2>When it ends</h2>
+  <p>You can stop at any moment: a server removes the bot, and you delete your own data with <code>/privacy delete</code>. <% if (days) { %>What the bot kept of a server is deleted <b><%= days %> days</b> after it was removed there, so nothing is lost when it comes back sooner.<% } else { %>What the bot kept of a server stays after it was removed there, until we delete it; ask us when you want that sooner.<% } %> An administrator doesn’t have to wait for that: <b>Server settings → Delete data</b> on this website deletes everything of the server at once. If we stop with the bot, we delete all data.</p>
+
+  <h2>Changes</h2>
+  <p>We can change this page when the bot or the rules around it change. Whoever goes on using the bot after that agrees with the new text. If a change is important, we try to say so in time.</p>
+
+  <h2>Questions</h2>
+  <p><% if (contact) { %>You reach us here: <b><%= contact %></b>.<% } else { %>Ask the people who run the server where you use the bot; they know who runs it.<% } %></p>
+</div>
+<%- include('partials/footer') %>

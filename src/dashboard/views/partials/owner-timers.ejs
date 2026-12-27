@@ -1,0 +1,22 @@
+<%# Timers on the owner page. list: the timers · name: the list's name for a screen reader. %>
+<div class="table-wrap desk-table-only"><table class="table owner-wide-table">
+  <thead><tr><th>Timer</th><th>Every</th><th>Runs</th><th>Skipped</th><th>Errors</th><th>Stuck runs</th><th>Now</th></tr></thead>
+  <tbody>
+  <% list.forEach(function (t) { %><tr>
+    <td><%= t.name %><% if (t.lastError) { %><br><code class="err-msg"><%= t.lastError %></code><% } %></td>
+    <td class="col-nowrap"><%= t.every %></td>
+    <td class="col-nowrap"><%= t.runs %></td>
+    <td class="col-nowrap"><%= t.skipped %></td>
+    <td class="col-nowrap"><%= t.errors %></td>
+    <td class="col-nowrap"><%= t.stuck %></td>
+    <td class="col-nowrap"><%= t.state %><% if (t.running) { %> (<%= Math.round(t.busyFor / 1000) %> s)<% } %></td>
+  </tr><% }) %>
+  </tbody>
+</table></div>
+<ul class="mob-list" aria-label="<%= name %>">
+  <% list.forEach(function (t) { %><li class="mob-row">
+    <span class="mob-l1"><b><%= t.name %></b> · every <%= t.every %><% if (t.state !== 'waiting') { %> · <span class="sr-only">now: </span><%= t.state %><% if (t.running) { %> (<%= Math.round(t.busyFor / 1000) %> s)<% } %><% } %></span>
+    <span class="mob-l2"><%= t.runs %> run<%= t.runs === 1 ? '' : 's' %><% if (t.skipped) { %> · <%= t.skipped %> skipped<% } %><% if (t.errors) { %> · <%= t.errors %> error<%= t.errors === 1 ? '' : 's' %><% } %><% if (t.stuck) { %> · <%= t.stuck %> stuck run<%= t.stuck === 1 ? '' : 's' %><% } %></span>
+    <% if (t.lastError) { %><code class="err-msg small"><%= t.lastError %></code><% } %>
+  </li><% }) %>
+</ul>

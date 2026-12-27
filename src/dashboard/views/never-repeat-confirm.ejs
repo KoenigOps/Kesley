@@ -1,0 +1,32 @@
+<%- include('partials/header', { ownSide: true, title: (what === 'empty' ? 'Empty ' : 'Reset ') + name }) %>
+<%- include('partials/shell-open') %>
+<%# what "Reset to default" or "Empty the list" would do to Words the bot never repeats, before anything changes. Counts
+    only on this page; the box has the words. %>
+<span hidden data-flash-as-toast></span>
+<p class="crumbs"><a href="/servers/<%= guild.id %>/m/automod?nr=open#never-repeat"><%- icon('back') %> Auto Moderation</a></p>
+<h1 class="page-title"><%= what === 'empty' ? 'Empty the list of words the bot never repeats?' : 'Reset the list of words the bot never repeats to the default?' %></h1>
+<% if (plan.nothing) { %>
+  <div class="card"><div class="empty-box"><span class="empty-ic"><%- icon('check') %></span><b><%= what === 'empty' ? 'The list is already empty' : 'The list is already the bot’s list' %></b><p class="muted">There is nothing to change.</p><a class="btn btn-small btn-ghost chg-tap" href="/servers/<%= guild.id %>/m/automod?nr=open#never-repeat"><%- icon('back') %> Back to Auto Moderation</a></div></div>
+<% } else { %>
+  <section class="card" aria-labelledby="nr-confirm-title">
+    <h2 class="panel-title" id="nr-confirm-title">What changes</h2>
+    <ul class="nr-plan">
+      <li>Now: <b><%= plan.count %> <%= plan.count === 1 ? 'word' : 'words' %></b><% if (plan.empty) { %> (you emptied the list<%= plan.added ? ' and added ' + plan.added : '' %>)<% } else { %><%= plan.added ? ', ' + plan.added + ' of them added by you' : '' %><%= plan.removed ? '; ' + plan.removed + ' ' + (plan.removed === 1 ? 'word' : 'words') + ' of the bot’s list removed' : '' %><% } %>.</li>
+      <% if (what === 'empty') { %>
+        <li>Afterwards: <b>0 words</b>. The bot then refuses no word for this list in this server (its other checks, Auto Moderation’s blocked words and link guards, stay). Words added to the bot’s list later don’t come back either.</li>
+        <li>You can add words again, put words of the bot’s list back one by one, or reset to the default at any time.</li>
+      <% } else { %>
+        <li>Afterwards: <b>the bot’s list, <%= plan.after %> <%= plan.after === 1 ? 'word' : 'words' %></b>.<% if (plan.added) { %> The <%= plan.added %> <%= plan.added === 1 ? 'word' : 'words' %> you added <%= plan.added === 1 ? 'goes' : 'go' %>.<% } %><% if (plan.removed) { %> The <%= plan.removed %> removed <%= plan.removed === 1 ? 'word comes' : 'words come' %> back.<% } %></li>
+      <% } %>
+      <li>The change is logged: your name and the counts in the Moderation log channel, and the Change history.</li>
+    </ul>
+    <form method="post" action="/servers/<%= guild.id %>/never-repeat/confirm" class="chg-actions" data-no-unsaved>
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="hidden" name="do" value="<%= what %>">
+      <button type="submit" class="btn<%= what === 'empty' ? ' btn-danger-solid' : '' %>"><%- icon(what === 'empty' ? 'trash' : 'spark') %> <%= what === 'empty' ? 'Empty the list' : 'Reset to default' %></button>
+      <a class="btn btn-ghost" href="/servers/<%= guild.id %>/m/automod?nr=open#never-repeat">Cancel</a>
+    </form>
+  </section>
+<% } %>
+<%- include('partials/shell-close') %>
+<%- include('partials/footer') %>

@@ -1,0 +1,103 @@
+<%- include('partials/header', { ownSide: true, title: 'Change history' }) %>
+<%- include('partials/shell-open') %>
+<%# Every changed setting with its old and new value, and Revert. One list: saves with their values, and entries in words
+    only (of an older version, or an action that changed no setting). %>
+<span hidden data-flash-as-toast></span>
+<h1 class="page-title">Change history</h1>
+<p class="muted chg-lead">Who changed which setting, with the old and the new value. <b>Revert</b> puts an old value back; you see what will change first. Changes are kept for <%= keepDays %> days (at most <%= fmt.num(keepRows, 'en-US') %> per server). Times are in <%= tz === 'UTC' ? 'UTC' : tz.replace(/_/g, ' ') %>.<% if (typeof scoped !== 'undefined' && scoped) { %> You see the changes of the modules you have access to.<% } %><% if (typeof seesAccess !== 'undefined' && seesAccess) { %> The access log (who changed the access grid, and who was refused a page) is kept for <%= keepDays %> days too, at most <%= fmt.num(accessKeep, 'en-US') %> entries; only Administrators and the server owner see it.<% } %></p>
+
+<% var none = !facets.total && !facets.words; %>
+<% if (none) { %>
+  <div class="card"><%- include('partials/empty', { ic: 'history', title: 'No changes yet', text: 'When someone saves a setting, it shows up here with who did it, the old value and the new one, and you can put the old value back with one button. Try it: change something on a module page and come back.' }) %></div>
+<% } else { %>
+  <form class="card chg-filters" method="get" action="/servers/<%= guild.id %>/history" aria-label="Filter the changes">
+    <label class="chg-f"><span class="muted small">Module</span>
+      <select name="module" data-plain><option value="">All modules</option><% facets.modules.slice().sort(function (a, b) { return moduleLabel(a).localeCompare(moduleLabel(b)); }).forEach(function (m) { %><option value="<%= m %>" <%= filters.module === m ? 'selected' : '' %>><%= moduleLabel(m) %></option><% }) %></select></label>
+    <label class="chg-f"><span class="muted small">Who</span>
+      <select name="who" data-plain><option value="">Everyone</option><% facets.users.forEach(function (u) { %><option value="<%= u.id %>" <%= filters.user === u.id ? 'selected' : '' %>><%= u.name %></option><% }) %><% if (facets.bot) { %><option value="bot" <%= filters.user === 'bot' ? 'selected' : '' %>>The bot and Discord commands without a name</option><% } %></select></label>
+    <label class="chg-f"><span class="muted small">Made from</span>
+      <select name="from_where" data-plain><option value="">Anywhere</option><option value="web" <%= filters.source === 'web' ? 'selected' : '' %>>The website</option><option value="discord" <%= filters.source === 'discord' ? 'selected' : '' %>>Discord commands</option><option value="bot" <%= filters.source === 'bot' ? 'selected' : '' %>>The bot itself</option></select></label>
+    <% if (Object.keys(kinds).length > 1) { %>
+    <label class="chg-f"><span class="muted small">Kind</span>
+      <select name="kind" data-plain><option value="">Everything</option><% Object.keys(kinds).forEach(function (k) { %><option value="<%= k %>" <%= filters.kind === k ? 'selected' : '' %>><%= kinds[k] %></option><% }) %></select></label>
+    <% } %>
+    <label class="chg-f"><span class="muted small">From</span><input type="date" name="from" value="<%= filters.from %>"></label>
+    <label class="chg-f"><span class="muted small">To</span><input type="date" name="to" value="<%= filters.to %>"></label>
+    <span class="chg-f chg-go"><button type="submit" class="btn btn-small"><%- icon('search') %> Show</button><% if (filtered) { %> <a class="btn btn-small btn-ghost" href="/servers/<%= guild.id %>/history">Clear filters</a><% } %></span>
+  </form>
+
+  <p class="muted small chg-count" role="status"><%= fmt.num(total, 'en-US') %> <%= total === 1 ? 'entry' : 'entries' %><%= filtered ? ' match these filters' : '' %><% if (pages > 1) { %> · page <%= page %> of <%= pages %><% } %></p>
+
+  <% if (!days.length) { %>
+    <div class="card"><div class="empty-box"><%- include('partials/kesley', { pose: 'thinking', size: 96 }) %><b>No changes match</b><p class="muted">Try another module, person or date, or show everything again.</p><a class="btn btn-small btn-ghost chg-tap" href="/servers/<%= guild.id %>/history">Clear filters</a></div></div>
+  <% } %>
+
+  <div data-changes>
+  <% days.forEach(function (day) { %>
+    <section class="chg-day" aria-labelledby="chg-<%= day.key %>">
+      <h2 class="chg-day-title" id="chg-<%= day.key %>"><%= day.label %></h2>
+      <ol class="chg-list">
+        <% day.items.forEach(function (it) { %>
+          <% if (it.type === 'words') { %>
+            <li class="card chg-save chg-words">
+              <div class="chg-head"><span class="chg-time"><%= it.time %></span> <b class="chg-who"><%= it.who %></b> <span class="chg-area"><%= it.area %></span></div>
+              <ul class="chg-rows"><% it.lines.forEach(function (c) { %><li><%= c %></li><% }) %></ul>
+              <p class="muted small chg-note">In words only (it is not a setting): this can’t be reverted here.</p>
+            </li>
+          <% } else { %>
+            <li class="card chg-save<%= it.isAccess ? ' chg-access' : '' %>">
+              <div class="chg-head">
+                <span class="chg-time"><%= it.time %></span> <b class="chg-who"><%= it.who %></b>
+                <% if (it.isAccess) { %><span class="badge chg-src chg-kind-access"><%= it.denied ? 'Access: refused' : 'Access' %></span><% } %>
+                <% if (!it.denied) { %><span class="badge chg-src"><%= it.source %></span><% } %><% if (it.area && it.area !== it.source) { %> <span class="chg-area"><%= it.area %></span><% } %>
+                <% if (it.canRevert > 1) { %><a class="btn btn-small btn-ghost chg-all" href="/servers/<%= guild.id %>/history/revert?save=<%= it.saveId %>"><%- icon('back') %> Revert all <%= it.rows.length + it.more %></a><% } %>
+              </div>
+              <% if (it.note) { %><p class="muted small chg-note"><%= it.note %></p><% } %>
+              <% if (it.lines.length) { %><ul class="chg-lines muted small"><% it.lines.forEach(function (c) { %><li><%= c %></li><% }) %></ul><% } %>
+              <%# The access log in words: "<name> gave @Moderators Edit on Tickets", "<name> was denied: Economy (no access)" %>
+              <% if (it.access && it.access.length) { %><ul class="chg-rows chg-acc"><% it.access.forEach(function (c) { %><li class="chg-row"><div class="chg-what"><span class="sr-only"><%= it.who %> </span><%= c %></div></li><% }) %></ul><% } %>
+              <% if (it.rows.length) { %><%# An access entry has no setting rows: no empty list %>
+              <ul class="chg-rows">
+                <% it.rows.forEach(function (r) { %>
+                  <li class="chg-row">
+                    <div class="chg-what">
+                      <% if (r.href) { %><a href="<%= r.href %>" class="chg-name"><%= r.title %></a><% } else { %><span class="chg-name"><%= r.title %></span><% } %><span aria-hidden="true">:</span>
+                      <% if (r.secret) { %>
+                        <span class="chg-val">changed</span> <span class="muted small">(a secret: nothing of it is kept)</span>
+                      <% } else { %>
+                        <span class="sr-only">from</span> <span class="chg-val chg-old"><%= r.old.text %></span>
+                        <span class="chg-arrow" aria-hidden="true">→</span><span class="sr-only">to</span>
+                        <span class="chg-val chg-new"><%= r.now.text %></span>
+                      <% } %>
+                    </div>
+                    <% if (r.canRevert) { %><a class="btn btn-small btn-ghost chg-revert" href="/servers/<%= guild.id %>/history/revert?entry=<%= r.id %>" aria-label="Revert: <%= r.title %>"><%- icon('back') %> Revert</a>
+                    <% } else if (r.why && !r.secret) { %><span class="muted small chg-cant">Can’t be reverted: <%= r.why %>.</span><% } %>
+                    <% if (!r.secret && (r.old.full || r.now.full)) { %>
+                      <details class="chg-full"><summary>Show all</summary>
+                        <% if (r.old.full) { %><p class="muted small">Before</p><pre class="chg-pre"><%= r.old.full %></pre><% } %>
+                        <% if (r.now.full) { %><p class="muted small">After</p><pre class="chg-pre"><%= r.now.full %></pre><% } %>
+                      </details>
+                    <% } %>
+                  </li>
+                <% }) %>
+              </ul>
+              <% } %>
+              <% if (it.more) { %><p class="muted small chg-note">…and <%= it.more %> more in this save. “Revert all” shows every one of them.</p><% } %>
+            </li>
+          <% } %>
+        <% }) %>
+      </ol>
+    </section>
+  <% }) %>
+  </div>
+
+  <% if (pages > 1) { %>
+    <nav class="chg-pages" aria-label="Pages of the history">
+      <% if (prev) { %><a class="btn btn-small btn-ghost" href="<%= prev %>" rel="prev"><%- icon('back') %> Newer</a><% } else { %><span></span><% } %>
+      <span class="muted small">Page <%= page %> of <%= pages %></span>
+      <% if (next) { %><a class="btn btn-small btn-ghost" href="<%= next %>" rel="next">Older <%- icon('chevron') %></a><% } else { %><span></span><% } %>
+    </nav>
+  <% } %>
+<% } %>
+<%- include('partials/shell-close') %>
+<%- include('partials/footer') %>

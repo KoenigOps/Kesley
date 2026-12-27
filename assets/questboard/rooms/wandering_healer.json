@@ -1,0 +1,58 @@
+{
+  "id": "wandering_healer",
+  "name": "The Wandering Healer",
+  "kind": "event",
+  "picture": "lost-adventurer",
+  "slot": "event",
+  "depth": [
+    2,
+    9
+  ],
+  "weight": 3,
+  "text": "A woman with a satchel of clinking jars comes the other way, humming. “You look like you could use me,” she says, already unpacking. “A patch costs a story. The good stuff costs coins.”",
+  "choices": [
+    {
+      "id": "story",
+      "type": "talk",
+      "label": "Tell her a story",
+      "emoji": "💬",
+      "roll": {
+        "skill": "persuasion",
+        "dc": 11
+      },
+      "success": {
+        "text": "She laughs so hard she has to sit down, and patches you up twice over.",
+        "heal": "lot"
+      },
+      "partial": {
+        "text": "She has heard better. She dabs, wraps and tuts all the same. It smells of mint, and it helps.",
+        "heal": "little"
+      },
+      "failure": {
+        "text": "She has heard that one. She pats your arm and walks on, still humming."
+      }
+    },
+    {
+      "id": "good",
+      "type": "pay",
+      "label": "Pay for the good stuff",
+      "emoji": "🧴",
+      "cost": {
+        "coins": 15
+      },
+      "success": {
+        "text": "The good stuff is green and fizzes on the way down. Your knees stop complaining at once.",
+        "heal": "lot"
+      }
+    },
+    {
+      "id": "pass",
+      "type": "safe",
+      "label": "Thank her and walk on",
+      "emoji": "🚶",
+      "success": {
+        "text": "She shrugs, shoulders her satchel and hums off into the dark."
+      }
+    }
+  ]
+}

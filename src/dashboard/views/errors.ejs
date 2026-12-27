@@ -1,0 +1,52 @@
+<%- include('partials/header', { ownSide: true, title: 'Bot errors' }) %>
+<%- include('partials/shell-open') %>
+<div class="row-between">
+  <h1 class="page-title">Bot errors</h1>
+  <% if (entries.length) { %>
+    <form method="post" action="/servers/<%= guild.id %>/errors/clear" data-confirm="Clear all errors for this server? This can’t be undone.">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <button class="btn btn-ghost" type="submit"><%- icon('trash') %> Clear list</button>
+    </form>
+  <% } %>
+</div>
+<p class="muted">Problems the bot ran into in this server. The same problem is shown once, with how often it happened.
+  <% if (!hasChannel) { %>To also get them in Discord, pick an error channel in <a href="/servers/<%= guild.id %>/m/system">Bot status &amp; privacy</a>.<% } %></p>
+
+<% if (!entries.length) { %>
+  <div class="card"><%- include('partials/empty', { ic: 'check', title: 'No errors', text: 'Nothing has gone wrong in this server. If something does, it shows up here.' }) %></div>
+<% } else { %>
+  <div class="card">
+    <div class="list-tools">
+      <label class="search-box"><%- icon('search') %><input type="search" name="q" placeholder="Search errors…" data-lf="err" data-key="search"></label>
+    </div>
+    <div class="list-meta"><span class="muted small"><span data-lf-count="err"></span> errors</span><button type="button" class="link-btn small" data-lf-clear="err" hidden>Clear filters</button></div>
+    <div class="table-wrap"><table class="table table-stack">
+      <thead><tr><th>Last seen</th><th>Where</th><th>What went wrong</th><th>Times</th></tr></thead>
+      <tbody data-list="err">
+        <% entries.forEach(function (e) { %>
+          <tr data-item data-search="<%= (e.where + ' ' + e.message).toLowerCase() %>">
+            <td class="small nowrap" data-label="Last seen" data-when="<%= e.last_at %>"><%= new Date(e.last_at).toISOString().slice(0, 16).replace('T', ' ') %> UTC</td>
+            <td class="small" data-label="Where"><b><%= e.where %></b></td>
+            <td class="small" data-label="What went wrong">
+              <code class="err-msg"><%= e.message %></code>
+              <% if (e.permission) { %><p class="small muted">💡 The bot is missing a permission. Check its role in Server Settings → Roles, and the channel permissions.</p><% } %>
+              <% if (owner && e.stack) { %><details class="small"><summary>Details (only you see this)</summary><pre class="err-stack"><%= e.stack %></pre></details><% } %>
+            </td>
+            <td class="small" data-label="Times"><%= e.count %><% if (e.count > 1) { %><br><span class="muted">since <span data-when-short="<%= e.first_at %>"></span></span><% } %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table></div>
+    <%- include('partials/empty', { id: 'err', ic: 'search', title: 'No errors match', text: 'Try another word.', clear: 'err' }) %>
+  </div>
+<% } %>
+<script nonce="<%= typeof nonce !== 'undefined' ? nonce : '' %>">
+  document.querySelectorAll('[data-when]').forEach(function (td) {
+    td.textContent = new Date(Number(td.dataset.when)).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  });
+  document.querySelectorAll('[data-when-short]').forEach(function (s) {
+    s.textContent = new Date(Number(s.dataset.whenShort)).toLocaleDateString(undefined, { dateStyle: 'medium' });
+  });
+</script>
+<%- include('partials/shell-close') %>
+<%- include('partials/footer') %>

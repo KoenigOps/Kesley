@@ -1,0 +1,9 @@
+node_modules
+data
+.env
+.git
+.github
+*.log
+test
+docs
+scripts/screenshots.js

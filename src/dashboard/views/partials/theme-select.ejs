@@ -1,0 +1,16 @@
+<%# A theme menu from the registry (src/themes.js themeChoices()). Built-in and Pride groups. Locals: id, name, value, first
+    ([value, label] of the first option, or null), label, help. Only values from the registry can be picked; the server
+    checks again. This server's custom themes in their own group (res.locals.serverThemes; the server checks they are this
+    server's). A theme that fails a website check still colours the post, the cover and the band (pictures), not the page. %>
+<div class="field"><label for="<%= id %>"><%= label %></label><select id="<%= id %>" name="<%= name %>" data-theme-pick>
+  <% if (first) { %><option value="<%= first[0] %>" <%= value === first[0] ? 'selected' : '' %>><%= first[1] %></option><% } %>
+  <option value="" <%= value === '' ? 'selected' : '' %>>No theme (the server’s colour)</option>
+  <% var st = typeof serverThemes !== 'undefined' && serverThemes ? serverThemes : []; %>
+  <%# The built-in themes in two groups (the 20, then Pride); themeChoices holds both (themeChoices({ all: true })) %>
+  <optgroup label="Built-in themes">
+  <% themeChoices.filter(function (t) { return (t.group || 'main') === 'main'; }).forEach(function (t) { %><option value="<%= t.value %>" <%= value === t.value ? 'selected' : '' %>><%= t.name %> · <%= t.mood %></option><% }) %>
+  </optgroup><optgroup label="Pride">
+  <% themeChoices.filter(function (t) { return t.group === 'pride'; }).forEach(function (t) { %><option value="<%= t.value %>" <%= value === t.value ? 'selected' : '' %>><%= t.name %> · <%= t.desc %></option><% }) %>
+  </optgroup>
+  <% if (st.length) { %><optgroup label="This server’s themes"><% st.forEach(function (t) { %><option value="<%= t.value %>" <%= value === t.value ? 'selected' : '' %>><%= t.name %><%= t.web ? '' : ' (pictures only)' %></option><% }) %></optgroup><% } %>
+</select><% if (help) { %><span class="muted small"><%= help %></span><% } %></div>

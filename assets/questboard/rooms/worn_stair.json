@@ -1,0 +1,65 @@
+{
+  "id": "worn_stair",
+  "name": "The Worn Stair",
+  "kind": "entry",
+  "picture": "entrance",
+  "slot": "entry",
+  "depth": [
+    1,
+    1
+  ],
+  "weight": 2,
+  "text": "The steps are hollowed by a thousand boots, all of them going down. A few came back up in a hurry, judging by the scratches.",
+  "choices": [
+    {
+      "id": "descend",
+      "type": "skill",
+      "label": "Hurry down",
+      "emoji": "🏃",
+      "roll": {
+        "skill": "acrobatics",
+        "dc": 9
+      },
+      "success": {
+        "text": "Sure-footed all the way. At the bottom lies a coin purse someone dropped on the way up.",
+        "loot": "small"
+      },
+      "partial": {
+        "text": "You slip once and catch the rail."
+      },
+      "failure": {
+        "text": "You take the last ten steps sitting down.",
+        "hit": "light"
+      }
+    },
+    {
+      "id": "scratches",
+      "type": "search",
+      "label": "Read the scratches",
+      "emoji": "🔍",
+      "roll": {
+        "skill": "survival",
+        "dc": 10
+      },
+      "success": {
+        "text": "Claw marks, three toes, in a hurry: something small ran from something large. You will be ready for both.",
+        "bless": true
+      },
+      "partial": {
+        "text": "Scratches. Somebody was in a hurry. That is all you can say."
+      },
+      "failure": {
+        "text": "You decide they are decorative."
+      }
+    },
+    {
+      "id": "slow",
+      "type": "safe",
+      "label": "Take your time",
+      "emoji": "🚶",
+      "success": {
+        "text": "One step at a time. Slow, safe, and a little dull."
+      }
+    }
+  ]
+}

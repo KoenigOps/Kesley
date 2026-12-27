@@ -1,0 +1,85 @@
+<%- include('partials/header', { ownSide: true, title: 'Setup guide · ' + guild.name }) %>
+<%- include('partials/guild-top', { crumb: true }) %>
+<%#
+  The setup guide, for administrators only. view = 'must' (the 7 steps the bot checks), 'more' (nice to know: folded
+  sections with every feature's on/off state) or 'closed' (someone who is not an administrator opened the address: a short
+  friendly page, no guide data).
+%>
+<% var sg = typeof setupGuide !== 'undefined' && setupGuide ? setupGuide : null; var base = '/servers/' + guild.id; %>
+<div class="layout">
+  <%- include('partials/sidebar', { current: null }) %>
+  <div class="module-page setup-page">
+<% if (view === 'closed' || !sg) { %>
+    <h1 class="page-title">Setup guide</h1>
+    <section class="panel setup-closed">
+      <p><b>Only administrators can open the setup guide.</b></p>
+      <p class="muted">It is about the bot’s permissions and roles, and those can only be changed by someone with the Administrator permission in Discord. Nothing is wrong: you can use the rest of the dashboard as before.</p>
+      <p><a class="btn btn-small" href="/servers">Back to my servers</a></p>
+    </section>
+<% } else { %>
+    <h1 class="page-title">Setup guide</h1>
+    <p class="muted module-desc"><% if (view === 'must') { %>Seven steps that make sure everything works in <b><%= guild.name %></b>. The bot checks most of them itself.<% } else { %>Extra things you can set up when the must-do steps are done. Nothing here is needed.<% } %></p>
+    <nav class="tabs" aria-label="Setup guide">
+      <a class="tab <%= view === 'must' ? 'active' : '' %>" href="<%= base %>/setup-guide"<%- view === 'must' ? ' aria-current="page"' : '' %>>Must do<% if (sg.left) { %> <span class="tab-count" title="<%= sg.left %> step<%= sg.left === 1 ? '' : 's' %> left"><%= sg.left %></span><% } %></a>
+      <a class="tab <%= view === 'more' ? 'active' : '' %>" href="<%= base %>/setup-guide/more"<%- view === 'more' ? ' aria-current="page"' : '' %>>Nice to know</a>
+    </nav>
+
+  <% if (view === 'must') { %>
+    <p class="setup-progress" role="status"><% if (sg.left) { %><b><%= sg.total - sg.left %> of <%= sg.total %> steps done.</b> <%= sg.left %> setup step<%= sg.left === 1 ? '' : 's' %> left.<% } else { %><b>All <%= sg.total %> steps are done.</b> The bot is fully set up. Have a look at <a href="<%= base %>/setup-guide/more">Nice to know</a> for more.<% } %></p>
+    <ol class="setup-steps">
+      <% sg.steps.forEach(function (st) { var done = st.state === 'done'; %>
+        <li class="panel setup-step <%= done ? 'is-done' : 'is-missing' %>" id="step-<%= st.key %>" data-step="<%= st.key %>" data-state="<%= st.state %>">
+          <div class="setup-step-head">
+            <h2 class="setup-step-title"><span class="setup-n"><%= st.n %>.</span> <%= st.title %></h2>
+            <span class="setup-state <%= done ? 'done' : 'missing' %>"><%= done ? '✅ Done' : st.canTick ? '⚠️ Not ticked yet' : '⚠️ Missing' %></span>
+          </div>
+          <p class="setup-why"><%= st.why %></p>
+          <ul class="setup-lines">
+            <% st.lines.forEach(function (l) { %><li class="setup-line tone-<%= l.tone %><%= l.sub ? ' is-sub' : '' %>"><span class="setup-mark" aria-hidden="true"><%= l.tone === 'ok' ? '✓' : l.tone === 'warn' ? '!' : 'i' %></span><span><%= l.text %></span></li><% }) %>
+          </ul>
+          <% if (st.fix) { %><p class="setup-fix"><%= st.fix %></p><% } %>
+          <div class="setup-actions">
+            <% st.links.forEach(function (l, k) { %><a class="btn btn-small <%= k === 0 && !done && !l.minor && !st.canTick ? '' : 'btn-ghost' %>" href="<%= l.href %>"><%= l.label %></a><% }) %>
+            <% if (st.key === 'permissions' && !done) { %><a class="btn btn-small btn-ghost" href="<%= inviteUrl %>">Invite the bot again (keeps all settings)</a><% } %>
+            <% if (st.canTick) { %>
+              <form method="post" action="<%= base %>/setup-guide/tick" class="setup-tick">
+                <input type="hidden" name="_csrf" value="<%= csrf %>">
+                <input type="hidden" name="key" value="<%= st.key %>">
+                <input type="hidden" name="on" value="<%= st.ticked ? '0' : '1' %>">
+                <button type="submit" class="btn btn-small <%= st.ticked ? 'btn-ghost' : '' %>" data-tick="<%= st.key %>"><%= st.ticked ? 'Un-tick' : 'Mark as done' %></button>
+              </form>
+            <% } %>
+          </div>
+        </li>
+      <% }) %>
+    </ol>
+  <% } else { %>
+    <div class="panels setup-more">
+      <% sections.forEach(function (sec) {
+           var onCount = sec.features.filter(function (f) { return f.state !== 'off'; }).length; %>
+        <details class="panel panel-fold setup-sec" data-sec="<%= sec.key %>">
+          <summary class="panel-sum"><h2 class="panel-title"><%= sec.title %></h2><span class="setup-sec-count"><%= onCount %> of <%= sec.features.length %> on</span><%- icon('chevron', 'panel-chev') %></summary>
+          <p class="panel-desc"><%= sec.intro %></p>
+          <ul class="setup-feats">
+            <% sec.features.forEach(function (f) { %>
+              <li class="setup-feat" data-feature="<%= f.name %>" data-module="<%= f.moduleKey %>" data-state="<%= f.state %>">
+                <div class="setup-feat-head">
+                  <b class="setup-feat-name"><%= f.name %></b>
+                  <span class="pill <%= f.state === 'off' ? 'pill-off' : 'pill-on' %>"><%= f.state === 'off' ? 'Off' : f.state === 'always' ? 'Always on' : 'On' %></span>
+                  <% if (f.module !== f.name) { %><span class="muted small setup-feat-mod">Part of <%= f.module %></span><% } %>
+                </div>
+                <p class="setup-feat-text"><%= f.text %></p>
+                <% if (f.note) { %><p class="muted small setup-feat-note"><%= f.note %></p><% } %>
+                <div class="setup-actions"><% if (f.simple) { %><a class="btn btn-small" href="<%= f.simple %>" data-simple-setup aria-label="Simple setup: <%= f.module %>"><%- icon('wand') %> Simple setup</a><% } %><% f.links.forEach(function (l) { %><a class="btn btn-small btn-ghost" href="<%= l.href %>"><%= l.label %></a><% }) %></div>
+              </li>
+            <% }) %>
+          </ul>
+        </details>
+      <% }) %>
+    </div>
+    <p class="muted small">Looking for something else? The <a href="<%= base %>">overview</a> lists every module with its switch.</p>
+  <% } %>
+<% } %>
+  </div>
+</div>
+<%- include('partials/footer') %>

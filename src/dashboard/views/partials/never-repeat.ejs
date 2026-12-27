@@ -1,0 +1,98 @@
+<%#
+  "Words the bot never repeats", the folded box at the bottom of Auto Moderation. Outside the settings form (it has its own
+  forms and its own routes, dashboard/neverrepeat.js; the page's Save never touches it). A closed <details> with a content
+  note; only members with Manage Server get the words and the forms, everyone else one line. Results show inside the box.
+  nr = { manager, name, line, open, note, test, list, file: { ready, parts } }
+%>
+<% var H = typeof helpFor === 'function' ? helpFor('neverRepeat') : null; %>
+<section class="panel panel-full nr-box" id="never-repeat" aria-labelledby="nr-title">
+<% if (!nr.manager) { %>
+  <h3 class="panel-title" id="nr-title"><%= nr.name %></h3>
+  <p class="panel-desc"><%= nr.line %> Only members with the Manage Server permission can see and change it.</p>
+<% } else { var L = nr.list; %>
+  <% if (!nr.file.ready) { %><div class="notice" data-no-word-file><b>The bot has no word file yet.</b> Until its owner adds one, these stay off everywhere: <%= nr.file.parts.join('; ') %>. Words you add here count in everything else the bot posts for a member, but don’t switch those parts on.</div><% } %>
+  <details class="nr-fold" <%= nr.open ? 'open' : '' %>>
+    <summary class="nr-sum">
+      <span class="nr-head"><h3 class="panel-title" id="nr-title"><%= nr.name %></h3>
+      <span class="nr-warn"><%- icon('alert') %> Contains slurs and other hateful words. Closed until you open it; only members with Manage Server see this.</span></span>
+      <%- icon('chevron', 'panel-chev') %>
+    </summary>
+    <div class="nr-body">
+      <div class="lbl-row nr-lead">
+        <p class="panel-desc">The bot never repeats these words in this server: it refuses them in text it posts for a member (quote cards, <code>/text</code>, polls, suggestions, lock voices, Evil twin…), in <code>/how</code> meters and theme names, and holds them back in <code>/snipe</code> and message reports. <b>This is not Auto Moderation:</b> members can still type them. To remove such messages, use Blocked words above or Discord’s own AutoMod.</p>
+        <% if (H) { %>
+        <details class="qhelp" data-qhelp>
+          <summary class="qhelp-q" aria-label="Help: <%= nr.name %>"><span aria-hidden="true">?</span></summary>
+          <div class="qhelp-pop" id="qh_neverrepeat" role="note" aria-label="Help: <%= nr.name %>">
+            <p class="qhelp-text"><%= H.text %></p>
+            <p class="qhelp-ex"><b>In Discord:</b> <%= H.example %></p>
+          </div>
+        </details>
+        <% } %>
+      </div>
+
+      <p class="nr-count" data-nr-count="<%= L.count %>"><b><%= L.count %> <%= L.count === 1 ? 'word' : 'words' %></b>:
+        <% if (L.isDefault) { %>the bot’s own list.<% } else if (L.empty) { %>you emptied the list<%= L.added.length ? ', then added ' + L.added.length : '' %>. New words in the bot’s list don’t come back here.<% } else { %>the bot’s list<%= L.removedCount ? ' without ' + L.removedCount + ' of its words' : '' %><%= L.added.length ? ', plus ' + L.added.length + ' you added' : '' %>.<% } %></p>
+
+      <% if (nr.note) { %>
+        <div class="nr-note nr-note-<%= nr.note.type %>" role="status">
+          <% nr.note.lines.forEach(function (l) { %><p><%= l %></p><% }) %>
+        </div>
+      <% } %>
+
+      <form method="post" action="/servers/<%= guild.id %>/never-repeat" class="nr-row" data-no-unsaved>
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <input type="hidden" name="op" value="add">
+        <label for="nr-add" class="nr-lbl">Add words</label>
+        <div class="nr-inline">
+          <textarea id="nr-add" name="words" rows="2" maxlength="20000" autocomplete="off" spellcheck="false" placeholder="One or more words, separated by spaces, commas or new lines" aria-describedby="nr-add-help"></textarea>
+          <button type="submit" class="btn"><%- icon('plus') %> Add</button>
+        </div>
+        <p class="help" id="nr-add-help">One word each, 2 to 30 letters; at most <%= L.max %> added words. Caught like the words of the bot’s list: whole words, plurals, stretched letters (“wooord”), symbol swaps (“w0rd”) and spaced-out letters.</p>
+      </form>
+
+      <h4 class="nr-sub">Words you added (<%= L.added.length %>)</h4>
+      <% if (!L.added.length) { %>
+        <p class="muted small">None yet.</p>
+      <% } else { %>
+        <form method="post" action="/servers/<%= guild.id %>/never-repeat" data-no-unsaved>
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <ul class="nr-words" aria-label="Words you added">
+            <% L.added.forEach(function (w) { %><li class="nr-word"><span><%= w %></span><button type="submit" class="btn btn-small btn-ghost nr-x" name="op" value="remove|<%= w %>" aria-label="Remove <%= w %>"><%- icon('x') %><span class="nr-x-t">Remove</span></button></li><% }) %>
+          </ul>
+        </form>
+      <% } %>
+
+      <h4 class="nr-sub">Words of the bot’s list (<%= L.builtIn.filter(function (x) { return x.on; }).length %> of <%= L.builtInCount %> on)</h4>
+      <form method="post" action="/servers/<%= guild.id %>/never-repeat" data-no-unsaved>
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <ul class="nr-words" aria-label="Words of the bot’s list">
+          <% L.builtIn.forEach(function (x) { %><li class="nr-word<%= x.on ? '' : ' nr-off' %>"><span><%= x.word %><% if (x.alone) { %> <small class="muted" title="Only when it is the whole text">(whole text only)</small><% } %><% if (!x.on) { %> <small class="muted">(off)</small><% } %></span><% if (x.on) { %><button type="submit" class="btn btn-small btn-ghost nr-x" name="op" value="remove|<%= x.word %>" aria-label="Remove <%= x.word %>"><%- icon('x') %><span class="nr-x-t">Remove</span></button><% } else { %><button type="submit" class="btn btn-small btn-ghost nr-x" name="op" value="putback|<%= x.word %>" aria-label="Put back <%= x.word %>"><%- icon('back') %><span class="nr-x-t">Put back</span></button><% } %></li><% }) %>
+        </ul>
+      </form>
+      <p class="help">The words marked “whole text only” are everyday words in another meaning: they only count when they are the whole text.</p>
+
+      <form method="post" action="/servers/<%= guild.id %>/never-repeat" class="nr-row" data-no-unsaved>
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <input type="hidden" name="op" value="test">
+        <label for="nr-test" class="nr-lbl">Test a word or a sentence</label>
+        <div class="nr-inline">
+          <input type="text" id="nr-test" name="text" maxlength="300" autocomplete="off" spellcheck="false" placeholder="Type something to see if the bot would refuse it here">
+          <button type="submit" class="btn btn-ghost"><%- icon('flask') %> Test</button>
+        </div>
+        <% if (nr.test) { var T = nr.test; %>
+          <p class="nr-result nr-result-<%= T.empty ? 'none' : T.caught ? 'yes' : 'no' %>" role="status">
+            <% if (T.empty) { %>Type a word or a sentence first.<% } else if (T.caught) { %><b>Caught:</b> the bot would refuse “<%= T.text %>” in this server<%= T.word ? ' (it matches the ' + (T.kind === 'added' ? 'word you added' : 'word of the bot’s list') + ' “' + T.word + '”' + (T.alone ? ', as the whole text' : '') + ')' : '' %>.<% } else { %><b>Not caught:</b> nothing on this server’s list matches “<%= T.text %>”.<% } %>
+          </p>
+        <% } %>
+      </form>
+
+      <p class="nr-actions">
+        <% if (!L.isDefault) { %><a class="btn btn-small btn-ghost" href="/servers/<%= guild.id %>/never-repeat/confirm?do=reset"><%- icon('spark') %> Reset to default</a><% } %>
+        <% if (!(L.empty && !L.added.length)) { %><a class="btn btn-small btn-ghost btn-danger" href="/servers/<%= guild.id %>/never-repeat/confirm?do=empty"><%- icon('trash') %> Empty the list</a><% } %>
+      </p>
+      <p class="muted small">Every change is logged: who and how many words in the Moderation log channel (never the words), and the words in the <a href="/servers/<%= guild.id %>/history">Change history</a> (Administrators and the server owner). Only this box can change the list: not <code>/config</code>, an import or Copy settings.</p>
+    </div>
+  </details>
+<% } %>
+</section>

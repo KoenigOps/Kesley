@@ -1,0 +1,156 @@
+{
+  "id": "roaring_falls",
+  "name": "The Roaring Falls",
+  "kind": "river",
+  "picture": "river",
+  "slot": "room",
+  "depth": [
+    4,
+    9
+  ],
+  "weight": 3,
+  "text": "A waterfall thunders into a pool that fills the cave, and the only path is a wet ledge behind the curtain of water. The spray tastes of iron.",
+  "choices": [
+    {
+      "id": "ledge",
+      "type": "skill",
+      "label": "Edge along the ledge",
+      "emoji": "🚶",
+      "roll": {
+        "skill": "acrobatics",
+        "dc": 13
+      },
+      "success": {
+        "text": "Back to the rock, one foot after the other, and through.",
+        "tags": [
+          "river"
+        ]
+      },
+      "partial": {
+        "text": "You slip, catch yourself, and arrive soaked and scraped.",
+        "hit": "light",
+        "tags": [
+          "river"
+        ]
+      },
+      "failure": {
+        "text": "The falls take you down into the pool and take their time giving you back.",
+        "hit": "medium"
+      }
+    },
+    {
+      "id": "behind",
+      "type": "search",
+      "label": "Look behind the falls",
+      "emoji": "🔍",
+      "roll": {
+        "skill": "perception",
+        "dc": 13
+      },
+      "success": {
+        "text": "A hollow behind the water, and in it a smuggler’s cache, dry as dust.",
+        "loot": "large",
+        "tags": [
+          "river"
+        ]
+      },
+      "partial": {
+        "text": "A hollow behind the water, and a few coins somebody dropped there.",
+        "loot": "small",
+        "tags": [
+          "river"
+        ]
+      },
+      "failure": {
+        "text": "Nothing behind the falls but more falls, and they take you with them.",
+        "hit": "medium"
+      }
+    },
+    {
+      "id": "climb",
+      "type": "force",
+      "label": "Climb over the top",
+      "emoji": "🧗",
+      "roll": {
+        "skill": "athletics",
+        "dc": 13
+      },
+      "success": {
+        "text": "Up, over, and down the far side, dry as you started.",
+        "tags": [
+          "river"
+        ]
+      },
+      "partial": {
+        "text": "Up, over, and down the far side rather faster than planned.",
+        "hit": "light",
+        "tags": [
+          "river"
+        ]
+      },
+      "failure": {
+        "text": "Wet rock. You come down the quick way.",
+        "hit": "medium"
+      }
+    },
+    {
+      "id": "pitch",
+      "type": "skill",
+      "label": "Time it by the roar",
+      "emoji": "🎵",
+      "only": [
+        "bard"
+      ],
+      "roll": {
+        "skill": "performance",
+        "dc": 10
+      },
+      "success": {
+        "text": "The falls roar in a rhythm, and you have an ear for rhythm. You cross in the quiet beats, past a pouch wedged in the rocks.",
+        "loot": "small",
+        "tags": [
+          "river"
+        ]
+      },
+      "partial": {
+        "text": "You cross in the quiet beats, mostly.",
+        "tags": [
+          "river"
+        ]
+      },
+      "failure": {
+        "text": "The falls come in early.",
+        "hit": "light"
+      }
+    },
+    {
+      "id": "frost",
+      "type": "skill",
+      "label": "Freeze a stepping stone",
+      "emoji": "❄️",
+      "only": [
+        "wizard"
+      ],
+      "roll": {
+        "skill": "arcana",
+        "dc": 10
+      },
+      "success": {
+        "text": "A plate of ice grows across the spray, just long enough. You cross it with your hands in your sleeves.",
+        "tags": [
+          "river"
+        ]
+      },
+      "partial": {
+        "text": "The ice holds until the last step. Cold feet, nothing worse.",
+        "tags": [
+          "river"
+        ]
+      },
+      "failure": {
+        "text": "Ice is slippery. You knew that.",
+        "hit": "light"
+      }
+    }
+  ]
+}

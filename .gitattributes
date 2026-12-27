@@ -1,0 +1,7 @@
+# Scripts keep their line endings on Windows too: with others they do not start in the container
+* text=auto
+*.sh text eol=lf
+*.webp binary
+*.png binary
+*.woff2 binary
+*.otf binary

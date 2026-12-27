@@ -1,0 +1,112 @@
+{
+  "id": "bone_watch",
+  "name": "The Bone Watch",
+  "kind": "lair",
+  "picture": "monster-lair",
+  "slot": "room",
+  "depth": [
+    4,
+    9
+  ],
+  "weight": 3,
+  "text": "Two skeletons in rusted mail stand either side of a doorway, spears crossed. They have not moved in a hundred years. They move now.",
+  "textFamily": "Two suits of old armour stand either side of a doorway, spears crossed. They have not moved in a hundred years. They move now, empty and clanking.",
+  "choices": [
+    {
+      "id": "fight",
+      "type": "fight",
+      "label": "Fight",
+      "emoji": "⚔️",
+      "roll": {
+        "attack": 12
+      },
+      "success": {
+        "text": "They come apart into two heaps of mail, and stay there. In the guardroom behind them: their pay, never collected.",
+        "loot": "medium",
+        "tags": [
+          "defeat:skeleton:2"
+        ]
+      },
+      "partial": {
+        "text": "They come apart at last. One spear got through first.",
+        "loot": "medium",
+        "hit": "medium",
+        "tags": [
+          "defeat:skeleton:2"
+        ]
+      },
+      "failure": {
+        "text": "They do not tire, and you do.",
+        "hit": "medium"
+      }
+    },
+    {
+      "id": "turn",
+      "type": "skill",
+      "label": "Bid them rest",
+      "emoji": "🙏",
+      "only": [
+        "cleric"
+      ],
+      "roll": {
+        "skill": "religion",
+        "dc": 10
+      },
+      "success": {
+        "text": "One word in the old tongue and they fold up into two neat piles. Their pay lies uncollected in the guardroom.",
+        "loot": "medium",
+        "tags": [
+          "defeat:skeleton:2"
+        ]
+      },
+      "partial": {
+        "text": "They hesitate. You do not."
+      },
+      "failure": {
+        "text": "They have heard that word before.",
+        "hit": "light"
+      }
+    },
+    {
+      "id": "password",
+      "type": "talk",
+      "label": "Bluff the password",
+      "emoji": "💬",
+      "roll": {
+        "skill": "deception",
+        "dc": 13
+      },
+      "success": {
+        "text": "“Relief of the watch,” you say, with all the boredom of a soldier. They uncross their spears."
+      },
+      "partial": {
+        "text": "They think about it, slowly. You are gone before they finish."
+      },
+      "failure": {
+        "text": "It was not the password.",
+        "hit": "medium"
+      }
+    },
+    {
+      "id": "dash",
+      "type": "skill",
+      "label": "Dash between them",
+      "emoji": "🏃",
+      "roll": {
+        "skill": "acrobatics",
+        "dc": 13
+      },
+      "success": {
+        "text": "The spears cross behind you with a clang."
+      },
+      "partial": {
+        "text": "The spears cross on your cloak. You leave some of it there.",
+        "hit": "light"
+      },
+      "failure": {
+        "text": "The spears cross a moment too soon.",
+        "hit": "medium"
+      }
+    }
+  ]
+}

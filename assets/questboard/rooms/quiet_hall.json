@@ -1,0 +1,55 @@
+{
+  "id": "quiet_hall",
+  "name": "The Quiet Hall",
+  "kind": "rest",
+  "picture": "entrance",
+  "slot": "room",
+  "depth": [
+    2,
+    9
+  ],
+  "weight": 1,
+  "text": "Nothing here but pillars, dust, and a silence so complete you can hear your own pulse. It is, for once, just a room.",
+  "choices": [
+    {
+      "id": "breath",
+      "type": "safe",
+      "label": "Catch your breath",
+      "emoji": "🛌",
+      "success": {
+        "text": "You sit with your back to a pillar until your hands stop shaking.",
+        "heal": "little"
+      }
+    },
+    {
+      "id": "search",
+      "type": "search",
+      "label": "Search the dust",
+      "emoji": "🔍",
+      "roll": {
+        "skill": "perception",
+        "dc": 11
+      },
+      "success": {
+        "text": "A coin, then another: someone’s purse had a hole in it, all the way across the hall.",
+        "loot": "small"
+      },
+      "partial": {
+        "text": "One coin. You look for its friends and find none.",
+        "loot": "tiny"
+      },
+      "failure": {
+        "text": "You find more dust."
+      }
+    },
+    {
+      "id": "on",
+      "type": "safe",
+      "label": "Move on",
+      "emoji": "🚶",
+      "success": {
+        "text": "You walk through. Your footsteps are the only sound."
+      }
+    }
+  ]
+}

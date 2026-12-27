@@ -1,0 +1,98 @@
+<%- include('partials/header', { ownSide: true, title: 'Sign-up presets · ' + guild.name }) %>
+<%- include('partials/guild-top', { crumb: true }) %>
+<%# Sign-up presets. A preset is a name plus up to 10 options (emoji, label, max, needed role, counts as attending); one is
+    the server's default. It is copied into an event when the event is made. %>
+<div class="layout">
+  <%- include('partials/sidebar', { current: 'events' }) %>
+  <div class="module-page">
+    <div class="module-head">
+      <h1 class="page-title"><a href="/servers/<%= guild.id %>/m/events" class="crumb-link">Events</a> / Sign-up presets</h1>
+      <span class="badge"><%= moduleOn ? 'module is on' : 'module is off' %></span>
+    </div>
+    <p class="muted module-desc">The buttons members click on an event post. Pick one with <code>/event create preset:</code>; the default is used when none is picked. An event keeps the buttons it was made with, so changing a preset later doesn’t change existing events.</p>
+    <% if (!moduleOn) { %><div class="notice">The Events module is <b>off</b>. <a href="/servers/<%= guild.id %>/m/events">Switch it on</a> so members can sign up and reminders go out.</div><% } %>
+
+    <%- include('partials/ev-tabs', { active: 'presets', presetCount: presets.length }) %>
+
+    <% if (editing) { var p = editing; %>
+    <section class="panel ev-detail" id="preset-form">
+      <div class="row-between">
+        <h2 class="panel-title"><%= p.id ? 'Edit “' + p.name + '”' : 'New preset' %></h2>
+        <a class="icon-btn" href="/servers/<%= guild.id %>/events/presets" title="Close" aria-label="Close"><%- icon('x') %></a>
+      </div>
+      <form method="post" action="/servers/<%= guild.id %>/events/presets/save" class="gw-form">
+        <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= p.id %>">
+        <div class="fields fields-3">
+          <div class="field"><label for="pr-name">Name</label><input id="pr-name" type="text" name="name" maxlength="60" required value="<%= p.name %>" placeholder="Squad battles"></div>
+          <div class="field"><span class="row-label">Choices</span><label class="check small"><input type="checkbox" name="multi" <%= p.multi ? 'checked' : '' %>> Members may pick more than one option</label></div>
+          <div class="field"><span class="row-label">Default</span><label class="check small"><input type="checkbox" name="isDefault" <%= p.id && String(p.id) === defaultId ? 'checked' : '' %>> Use when /event create has no preset</label></div>
+        </div>
+        <div class="fields fields-3"><%# Copied into new events made with this preset %>
+          <div class="field"><label for="pr-att">Attendee role (given to everyone with a spot)</label><select id="pr-att" name="attRole" data-picker="role" data-picker-gives><option value="">None</option><% attRoles.forEach(function (r) { %><option value="<%= r.id %>" <%= p.attRole === r.id ? 'selected' : '' %><%- r.problem && p.attRole !== r.id ? ' disabled' : '' %>>@<%= r.name %><%= r.problem ? ' (I can’t give it)' : '' %></option><% }) %></select></div>
+          <div class="field"><label for="pr-att-at">Given</label><select id="pr-att-at" name="attRoleAt"><option value="signup" <%= p.attRoleAt !== 'start' ? 'selected' : '' %>>On sign-up</option><option value="start" <%= p.attRoleAt === 'start' ? 'selected' : '' %>>At the start</option></select></div>
+          <div class="field"><span class="row-label">Repeats</span><label class="check small"><input type="checkbox" name="keepSignups" <%= p.keepSignups ? 'checked' : '' %>> Keep sign-ups for the next one</label></div>
+        </div>
+        <div class="fields fields-3"><%# A discussion thread on the post %>
+          <div class="field"><label for="pr-thread">Discussion thread</label><select id="pr-thread" name="thread">
+            <option value="" <%= p.thread !== 0 && p.thread !== 1 ? 'selected' : '' %>>The server’s default</option><option value="on" <%= p.thread === 1 ? 'selected' : '' %>>Start one on the post</option><option value="off" <%= p.thread === 0 ? 'selected' : '' %>>No thread</option></select></div>
+          <%- include('partials/theme-select', { id: 'pr-theme', name: 'theme', value: p.theme || '', first: null, label: 'Theme', help: 'Copied into new events: their colour, and a cover made from the theme when no picture is picked.' }) %>
+        </div>
+        <p class="muted small">The attendee role is taken away when the event ends or is cancelled, or the member signs off; a member who already had it keeps it. “Keep sign-ups” only does something for repeating events.</p>
+        <p class="muted small">Up to <%= maxOptions %> options (2 rows of 5 buttons). Leave a row empty to skip it. <b>Counts as attending</b>: <i>Yes</i> takes a spot (the event’s max counts each member once) and gets the reminder and the start message; <i>Pinged only</i> gets those pings but takes no spot (like Maybe); <i>No</i> never counts, and picking it clears the member’s other options (like Can’t).</p>
+        <div class="pr-rows">
+          <div class="pr-row pr-head" aria-hidden="true"><span>Emoji</span><span>Label</span><span>Max</span><span>Needed role</span><span>Counts as attending</span></div>
+          <% for (var n = 0; n < maxOptions; n++) { var o = p.options[n] || {}; %>
+          <div class="pr-row">
+            <input type="text" name="emoji<%= n %>" maxlength="40" data-picker="emoji" value="<%= o.emoji || '' %>" aria-label="Option <%= n + 1 %>: emoji" placeholder="<%= n === 0 ? '🛡️' : '' %>">
+            <input type="text" name="label<%= n %>" maxlength="40" value="<%= o.label || '' %>" aria-label="Option <%= n + 1 %>: label" placeholder="<%= n === 0 ? 'Tank' : n === 1 ? 'Air' : '' %>">
+            <input type="number" name="max<%= n %>" min="1" max="500" value="<%= o.max || '' %>" aria-label="Option <%= n + 1 %>: max (empty = no max)" placeholder="no max">
+            <select name="role<%= n %>" aria-label="Option <%= n + 1 %>: needed role"><option value="">Anyone</option><% roles.forEach(function (r) { %><option value="<%= r.id %>" <%= o.role === r.id ? 'selected' : '' %>>@<%= r.name %></option><% }) %></select>
+            <select name="attending<%= n %>" aria-label="Option <%= n + 1 %>: counts as attending">
+              <option value="yes" <%= !o.attending || o.attending === 'yes' ? 'selected' : '' %>>Yes</option>
+              <option value="ping" <%= o.attending === 'ping' ? 'selected' : '' %>>Pinged only</option>
+              <option value="no" <%= o.attending === 'no' ? 'selected' : '' %>>No</option>
+            </select>
+          </div>
+          <% } %>
+        </div>
+        <p class="muted small pr-help">An emoji is one emoji, or a server emoji written as <code>&lt;:name:123456789012345678&gt;</code> (in Discord, type <code>\:name:</code> to see it).</p>
+        <div class="save-bar"><button class="btn" type="submit"><%- icon('check') %> Save preset</button></div>
+      </form>
+    </section>
+    <% } %>
+
+    <section class="panel">
+      <div class="row-between">
+        <h2 class="panel-title">Presets</h2>
+        <a class="btn btn-small" href="?preset=new#preset-form"><%- icon('plus') %> New preset</a>
+      </div>
+      <div data-list="presets">
+        <div class="gw-row ev-row">
+          <span class="gw-main"><span class="gw-ic"><%- icon('check') %></span><span><b><%= builtin.name %></b> <span class="muted small">(built in)</span><br><span class="muted small"><%= builtinOptions.filter(function (o) { return !o.hidden; }).map(function (o) { return o.emoji + ' ' + o.label; }).join(' · ') %>. Button texts and hiding Maybe / Can’t: the Events page.</span></span></span>
+          <span><% if (defaultId === 'builtin') { %><span class="pill pill-on">Default</span><% } %></span>
+          <span></span>
+          <span class="tp-actions">
+            <% if (defaultId !== 'builtin') { %>
+            <form method="post" action="/servers/<%= guild.id %>/events/presets/default"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="id" value="builtin"><button class="btn btn-small btn-ghost">Make default</button></form>
+            <% } %>
+          </span>
+        </div>
+        <% presets.forEach(function (pr) { %>
+        <div class="gw-row ev-row">
+          <span class="gw-main"><span class="gw-ic"><%- icon('checklist') %></span><span><b><%= pr.name %></b><br><span class="muted small"><%= pr.options.map(function (o) { return (o.emoji && o.emoji.charAt(0) !== '<' ? o.emoji + ' ' : '') + o.label + (o.max ? ' (' + o.max + ')' : '') + (o.role ? ' @' + (roleName(o.role) || 'role') : ''); }).join(' · ') %><%= pr.multi ? ' · more than one choice' : '' %><%= pr.attRole ? ' · attendee role @' + (roleName(pr.attRole) || 'role') : '' %><%= pr.keepSignups ? ' · repeats keep sign-ups' : '' %></span></span></span>
+          <span><% if (String(pr.id) === defaultId) { %><span class="pill pill-on">Default</span><% } %></span>
+          <span></span>
+          <span class="tp-actions">
+            <a class="btn btn-small" href="?preset=<%= pr.id %>#preset-form"><%- icon('pencil') %> Edit</a>
+            <% if (String(pr.id) !== defaultId) { %>
+            <form method="post" action="/servers/<%= guild.id %>/events/presets/default"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= pr.id %>"><button class="btn btn-small btn-ghost">Make default</button></form>
+            <% } %>
+            <form method="post" action="/servers/<%= guild.id %>/events/presets/delete"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= pr.id %>"><button class="btn btn-small btn-ghost" data-confirm="Delete the preset “<%= pr.name %>”? Events made with it keep their buttons." aria-label="Delete <%= pr.name %>"><%- icon('trash') %> Delete</button></form>
+          </span>
+        </div>
+        <% }) %>
+      </div>
+    </section>
+  </div>
+</div>
+<%- include('partials/footer') %>

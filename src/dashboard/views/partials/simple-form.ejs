@@ -1,0 +1,149 @@
+<%#
+  The Simple setup form. One partial for the pop-up (mode 'pop', inside a native <dialog>) and for the page without
+  scripts (mode 'page'). The fields come from the module's own settings definition (schema.js) and are drawn by
+  partials/field.ejs where they are plain settings; channel pickers that can make a channel, and the settings that must be
+  filled in, are drawn here. Nothing is switched on or saved until "Confirm and switch on". state: 'form' | 'on' (already
+  switched on, by someone else meanwhile) | 'full' (needs full setup)
+%>
+<%
+  var pop = mode === 'pop';
+  var gid = guild.id;
+  var act = '/servers/' + gid + '/simple-setup/' + name;
+  var errFor = function (key) { return (errors || []).filter(function (e) { return e.key === key; }); };
+  var uid = function (key) { return 'ss_' + key + '_' + Math.random().toString(36).slice(2, 7); };
+  var fieldCtx = function (x) {
+    return { f: x.f, value: x.value, channels: channels, categories: categories, forums: forums, roles: roles, lockable: lockable, guildId: gid,
+      info: {}, customMessages: {}, messageDefs: [], moduleName: name, csrf: csrf };
+  };
+  var KIND = { staff: 'Made when you press Confirm, visible to staff only.', public: 'Made when you press Confirm. Members can read it and react; only the bot posts.', chat: 'Made when you press Confirm, as a normal channel members can type in.', trap: 'Made when you press Confirm, as a trap channel at the top of the list.' };
+%>
+<% var drawField = function (x) { %>
+  <% var errs = errFor(x.key); var special = x.create || (x.required && ['channel', 'role', 'channels', 'roles'].indexOf(x.f.type) !== -1); %>
+  <% if (!special) { %>
+    <%- include('field', fieldCtx(x)) %>
+  <% } else if (x.f.type === 'channel' || x.f.type === 'role') { var id = uid(x.key); var nid = id + '_new'; %>
+    <div class="field field-<%= x.f.type %> ss-field" data-key="<%= x.key %>" <%- x.required ? 'data-ss-need' : '' %>>
+      <label for="<%= id %>"><%= x.f.label %><% if (x.required) { %> <span class="ss-need">(needed)</span><% } %></label>
+      <select id="<%= id %>" name="<%= x.key %>" data-ss-pick <%- x.required ? 'required aria-required="true"' : '' %> <%- errs.length ? 'aria-invalid="true"' : '' %>>
+        <option value=""><%= x.required ? (x.f.type === 'role' ? '— pick a role —' : '— pick a channel —') : '— none —' %></option>
+        <% if (x.create) { %><option value="__new__" <%= x.create.picked ? 'selected' : '' %>>＋ Create a new channel</option><% } %>
+        <% if (x.f.type === 'role') { %>
+          <% roles.forEach(function (r) { %><option value="<%= r.id %>" <%= !(x.create && x.create.picked) && r.id === x.value ? 'selected' : '' %>>@<%= r.name %></option><% }) %>
+        <% } else { %>
+          <% channels.forEach(function (c) { %><option value="<%= c.id %>" <%= !(x.create && x.create.picked) && c.id === x.value ? 'selected' : '' %>>#<%= c.name %></option><% }) %>
+        <% } %>
+      </select>
+      <% if (x.create) { %>
+        <div class="ss-new" data-ss-new="<%= id %>">
+          <label for="<%= nid %>" class="ss-new-label">Name of the new channel</label>
+          <input id="<%= nid %>" type="text" name="<%= x.key %>__new" value="<%= x.create.name %>" maxlength="100" autocomplete="off" data-nodirty>
+          <p class="help"><%= KIND[x.create.kind] %></p>
+        </div>
+      <% } %>
+      <% if (x.f.help) { %><p class="help"><%= x.f.help %></p><% } %>
+    </div>
+  <% } else { var gidn = uid(x.key); %>
+    <div class="field field-<%= x.f.type %> ss-field" data-key="<%= x.key %>" <%- x.required ? 'data-ss-need data-ss-group' : '' %>>
+      <span class="ss-label" id="<%= gidn %>"><%= x.f.label %><% if (x.required) { %> <span class="ss-need">(needed: at least one)</span><% } %></span>
+      <div class="picker" role="group" aria-labelledby="<%= gidn %>">
+        <input type="search" class="picker-filter" placeholder="Filter…" aria-label="Filter the list" data-nodirty>
+        <div class="picker-list">
+          <% if (x.create) { %>
+            <label class="picker-item ss-make"><input type="checkbox" name="<%= x.key %>" value="__new__" <%= x.create.picked ? 'checked' : '' %>> ＋ Create a new channel</label>
+          <% } %>
+          <% (x.f.type === 'roles' ? roles : channels).forEach(function (item) { %>
+            <label class="picker-item"><input type="checkbox" name="<%= x.key %>" value="<%= item.id %>" <%= (x.value || []).indexOf(item.id) !== -1 ? 'checked' : '' %>> <%= x.f.type === 'roles' ? '@' : '#' %><%= item.name %></label>
+          <% }) %>
+        </div>
+      </div>
+      <% if (x.create) { var tn = uid(x.key + 'n'); %>
+        <div class="ss-new" data-ss-new-box="<%= x.key %>">
+          <label for="<%= tn %>" class="ss-new-label">Name of the new channel</label>
+          <input id="<%= tn %>" type="text" name="<%= x.key %>__new" value="<%= x.create.name %>" maxlength="100" autocomplete="off" data-nodirty>
+          <p class="help"><%= KIND[x.create.kind] %></p>
+        </div>
+      <% } %>
+    </div>
+  <% } %>
+  <% if (x.kept) { %><p class="ss-kept muted small">Kept from this server’s earlier settings.</p><% } %>
+  <% errs.forEach(function (e) { %><p class="ss-error" role="alert"><%= e.text %></p><% }) %>
+<% }; %>
+<% var drawList = function (list) { var last = null; %>
+  <% list.forEach(function (x) {
+       // a heading per settings section of the module's page, unless it only repeats the field's own label
+       var head = x.section && x.section !== last && x.section.toLowerCase() !== String(x.f.label).toLowerCase(); last = x.section; %><% if (head) { %><h3 class="ss-group"><%= x.section %></h3><% } %><% drawField(x) %><% }) %>
+<% }; %>
+
+<% if (state === 'on' || state === 'full') { %>
+  <div class="<%= pop ? 'setup-pop-box' : 'panel ss-panel' %> ss-form">
+    <% if (pop) { %>
+      <div class="setup-pop-head">
+        <h2 class="setup-pop-title" id="ss-title" tabindex="-1" autofocus><%= mod.label %></h2>
+        <button type="button" class="setup-pop-x" data-ss-close aria-label="Close"><%- icon('x') %></button>
+      </div>
+    <% } %>
+    <div class="<%= pop ? 'setup-pop-body' : '' %>">
+      <% if (state === 'on') { %>
+        <p class="ss-status" role="status" tabindex="-1"><b><%= mod.label %> is already on.</b> Someone switched it on, so Simple setup changed nothing. Its settings page has everything.</p>
+      <% } else { %>
+        <p class="ss-status" role="status" tabindex="-1"><b>Needs full setup.</b> <%= full.why %> Simple setup can’t do this module, because it doesn’t make up content for you.</p>
+      <% } %>
+    </div>
+    <div class="<%= pop ? 'setup-pop-foot' : 'ss-foot' %>">
+      <% if (pop) { %><button type="button" class="btn btn-ghost" data-ss-close>Close</button><% } %>
+      <% if (state === 'full' && full.href) { %><a class="btn btn-ghost" href="/servers/<%= gid %>/<%= full.href %>"><%= full.linkText %></a><% } %>
+      <a class="btn" href="/servers/<%= gid %>/m/<%= name %>">Open the settings</a>
+    </div>
+  </div>
+<% } else { %>
+  <form method="post" action="<%= act %>" class="<%= pop ? 'setup-pop-box' : 'panel ss-panel' %> ss-form" data-ss-form>
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input type="hidden" name="_back" value="<%= back %>">
+    <% if (pop) { %><input type="hidden" name="_part" value="1"><% } %>
+    <% if (pop) { %>
+      <div class="setup-pop-head">
+        <h2 class="setup-pop-title" id="ss-title" tabindex="-1" autofocus>Simple setup: <%= mod.label %></h2>
+        <button type="button" class="setup-pop-x" data-ss-close aria-label="Cancel"><%- icon('x') %></button>
+      </div>
+    <% } %>
+    <div class="<%= pop ? 'setup-pop-body' : '' %> ss-body">
+      <p class="ss-what"><%= p.what %></p>
+      <p class="ss-lede">These are the recommended settings. Change anything you like. <b>Nothing is switched on or saved until you press Confirm.</b></p>
+      <% if ((errors || []).length) { %>
+        <div class="ss-errors" role="alert" tabindex="-1" data-ss-errors>
+          <b>Not switched on yet:</b>
+          <ul><% errors.forEach(function (e) { %><li><%= e.text %></li><% }) %></ul>
+        </div>
+      <% } %>
+      <% if (p.warn) { %><p class="ss-warn"><span aria-hidden="true">⚠️</span> <b>What it does to members:</b> <%= p.warn %></p><% } %>
+      <% if (p.notes.length) { %><ul class="ss-notes"><% p.notes.forEach(function (n) { %><li><%= n %></li><% }) %></ul><% } %>
+      <% if (p.wantedCreate) { %><p class="ss-notes-line muted small">The bot can’t make channels here (it needs the Manage Channels permission), so pick channels that exist.</p><% } %>
+
+      <% if (!p.fields.length && !p.more.length) { %><p class="muted">This module has no settings to fill in.</p><% } %>
+      <div class="fields ss-fields"><% drawList(p.fields) %></div>
+      <% if (p.hasCreate) { var cid = 'ss_cat_' + Math.random().toString(36).slice(2, 7); %>
+        <div class="fields ss-fields">
+          <div class="field field-category ss-field" data-key="_category">
+            <label for="<%= cid %>">Category for new channels</label>
+            <select id="<%= cid %>" name="_category">
+              <option value="">No category</option>
+              <% categories.forEach(function (c) { %><option value="<%= c.id %>" <%= c.id === p.category ? 'selected' : '' %>>📁 <%= c.name %></option><% }) %>
+            </select>
+            <p class="help">Only used for channels Simple setup makes.</p>
+          </div>
+        </div>
+      <% } %>
+      <% if (p.more.length) { %>
+        <details class="ss-more" <%= (errors || []).some(function (e) { return p.more.some(function (x) { return x.key === e.key; }); }) ? 'open' : '' %>>
+          <summary class="ss-more-sum">More options <span class="muted small">(<%= p.more.length %>)</span><%- icon('chevron', 'panel-chev') %></summary>
+          <div class="fields ss-fields"><% drawList(p.more) %></div>
+        </details>
+      <% } %>
+    </div>
+    <div class="<%= pop ? 'setup-pop-foot' : 'ss-foot' %>">
+      <p class="ss-wait muted small" data-ss-wait aria-live="polite"></p>
+      <% if (pop) { %><button type="button" class="btn btn-ghost" data-ss-close>Cancel</button><% } else { %><a class="btn btn-ghost" href="<%= back %>">Cancel</a><% } %>
+      <button type="submit" class="btn" data-ss-confirm><%- icon('check') %> Confirm and switch on</button>
+    </div>
+  </form>
+<% } %>

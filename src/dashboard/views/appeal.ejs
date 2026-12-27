@@ -1,0 +1,23 @@
+<%- include('partials/header', { title: 'Ban appeal · ' + vguild.name }) %>
+<div class="card verify-box appeal-box">
+  <% if (vguild.icon) { %><img class="server-icon" src="<%= vguild.icon %>" alt=""><% } %>
+  <h1 class="page-title">Ban appeal</h1>
+  <p class="muted">for <b><%= vguild.name %></b></p>
+  <% if (sent) { %>
+    <div class="big-ok">📨</div>
+    <p>Your appeal was sent to the staff. You’ll get a DM from the bot when they decide (if your DMs are open).</p>
+  <% } else if (error && !Object.keys(answers).length) { %>
+    <p><%= error %></p>
+  <% } else { %>
+    <% if (intro) { %><p class="appeal-intro"><%= intro %></p><% } %>
+    <% if (error) { %><div class="flash flash-error"><%= error %></div><% } %>
+    <form method="post" action="/appeal/<%= vguild.id %>" class="appeal-form">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <% questions.forEach(function (q, n) { %>
+        <div class="field"><label><%= q %></label><textarea name="q<%= n %>" rows="4" maxlength="1000" required><%= answers[n] || '' %></textarea></div>
+      <% }) %>
+      <button class="btn btn-lg" type="submit">Send appeal</button>
+    </form>
+  <% } %>
+</div>
+<%- include('partials/footer') %>

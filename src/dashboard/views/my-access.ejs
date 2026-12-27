@@ -1,0 +1,41 @@
+<%- include('partials/header', { ownSide: true, title: 'Your access · ' + guild.name }) %>
+<%- include('partials/shell-open') %>
+<%# What YOU may open and change on this server's dashboard, and where each part comes from (your own roles and your own row
+    only: never anyone else's access). %>
+<h1 class="page-title">Your access</h1>
+<p class="muted">What you may open and change on <b><%= guild.name %></b>’s dashboard. This is about the website only, not about what you can do in Discord.</p>
+
+<% if (all) { %>
+  <div class="panel mya-all">
+    <p><span class="mya-ic"><%- icon('check') %></span> <b>You have full access:</b> you can open and change everything here.</p>
+    <p class="muted small"><%= manager ? 'You have the Manage Server permission in Discord (or you are the owner): that always gives full access.' : 'Your access gives Edit on every part of the dashboard.' %><%= manager ? '' : ' A few things stay with Manage Server: the moderator roles, and where the bot hands out a role with Administrator, Manage Server or Manage Roles.' %></p>
+    <% if (editor) { %><p><a class="btn btn-small" href="/servers/<%= guild.id %>/access"><%- icon('users') %> Open the access grid</a></p>
+    <% } else { %><p class="muted small">Only Administrators and the server owner can change who has access.</p><% } %>
+  </div>
+<% } else { %>
+  <p class="mya-sum" role="status"><b><%= words.open.length %></b> <%= words.open.length === 1 ? 'part' : 'parts' %> you can open, <b><%= words.edit.length %></b> of them you can also change.</p>
+  <% if (panels) { %><p class="muted small">Ticket management: the panels <%= panels.join(', ') || '(none left: ask an Administrator)' %>.</p><% } %>
+  <% if (blockedCols.length) { %><p class="muted small">Closed for you by your own row, whatever your roles give: <%= blockedCols.join(', ') %>.</p><% } %>
+  <% parts.forEach(function (g) { var mine = g.items.filter(function (i) { return i.level; }); if (!mine.length) return; %>
+    <section class="panel mya-group" aria-labelledby="mya-<%= g.key %>">
+      <h2 class="panel-title" id="mya-<%= g.key %>"><%= g.label %></h2>
+      <ul class="mya-list">
+        <% mine.forEach(function (i) { %>
+          <li class="mya-item">
+            <a class="mya-name" href="<%= i.href %>"><%= i.label %></a>
+            <span class="pill <%= i.level === 'edit' ? 'pill-on' : '' %>"><%= i.level === 'edit' ? 'Edit: open and change' : 'View: look only' %></span>
+            <% if (i.why) { %><span class="muted small mya-why"><%= i.why %></span><% } %>
+          </li>
+        <% }) %>
+      </ul>
+    </section>
+  <% }) %>
+  <details class="panel mya-not">
+    <summary>What you can’t open</summary>
+    <p class="muted small">Everything that is not in the lists above. If you need one of these, ask an Administrator of this server.</p>
+    <ul class="mya-closed"><% parts.forEach(function (g) { g.items.filter(function (i) { return !i.level; }).forEach(function (i) { %><li><%= i.label %></li><% }); }) %></ul>
+  </details>
+  <p class="muted small">Pages without a part of their own: the server’s home, the search, “Why isn’t this working?” and the Change history open when you have at least one module, and show only what belongs to your modules. Export / import needs Edit on everything.</p>
+<% } %>
+<%- include('partials/shell-close') %>
+<%- include('partials/footer') %>

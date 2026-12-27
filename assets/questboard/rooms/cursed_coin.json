@@ -1,0 +1,70 @@
+{
+  "id": "cursed_coin",
+  "name": "The Humming Coin",
+  "kind": "event",
+  "picture": "treasure",
+  "slot": "event",
+  "depth": [
+    2,
+    9
+  ],
+  "weight": 3,
+  "text": "One gold coin lies in the exact middle of the passage, shining far more than the light allows. It is warm. It is also, faintly, humming your name.",
+  "choices": [
+    {
+      "id": "take",
+      "type": "luck",
+      "label": "Pocket it",
+      "emoji": "🪙",
+      "roll": {
+        "luck": 11
+      },
+      "success": {
+        "text": "It stops humming the moment it is yours, and it has a friend or two under the flagstone. Gold is gold.",
+        "loot": "small"
+      },
+      "partial": {
+        "text": "You take it. It keeps humming, a little off key, and everything goes slightly wrong for a while.",
+        "loot": "tiny",
+        "curse": true
+      },
+      "failure": {
+        "text": "It nips your fingers and rolls away laughing. Coins should not laugh.",
+        "hit": "light",
+        "floor1": true,
+        "curse": true
+      }
+    },
+    {
+      "id": "study",
+      "type": "skill",
+      "label": "Study it first",
+      "emoji": "🔮",
+      "roll": {
+        "skill": "arcana",
+        "dc": 11
+      },
+      "success": {
+        "text": "A lucky coin with the luck worn thin. You rub the rest of it back on, and now it hums for you.",
+        "loot": "tiny",
+        "bless": true
+      },
+      "partial": {
+        "text": "Trouble, you decide, and step round it. Wise."
+      },
+      "failure": {
+        "text": "You lean in to read its edge, and it reads you instead.",
+        "curse": true
+      }
+    },
+    {
+      "id": "leave",
+      "type": "safe",
+      "label": "Step over it",
+      "emoji": "🚶",
+      "success": {
+        "text": "You step over it. It hums something rude at your back."
+      }
+    }
+  ]
+}

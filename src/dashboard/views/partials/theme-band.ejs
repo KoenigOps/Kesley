@@ -1,0 +1,11 @@
+<%# The themed header of a public page (src/dashboard/look.js bandFor()). Locals: band (or null), title (text on the plate;
+    empty = only the band). The plate's opacity and the text colour are the registry's measured values. %>
+<% if (band) { %>
+  <% if (title) { %>
+  <div class="theme-head" style="background: <%= band.gradient %>" data-theme-band="<%= band.id %>">
+    <span class="theme-head-plate" style="background: <%= band.plate %>; color: <%= band.ink %>"><%= title %></span>
+  </div>
+  <% } else { %>
+  <div class="theme-band" style="background: <%= band.gradient.replace('180deg', '90deg') %>" data-theme-band="<%= band.id %>" aria-hidden="true"></div>
+  <% } %>
+<% } %>

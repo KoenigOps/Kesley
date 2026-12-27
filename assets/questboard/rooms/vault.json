@@ -1,0 +1,115 @@
+{
+  "id": "vault",
+  "name": "The Vault",
+  "kind": "treasure",
+  "picture": "treasure",
+  "slot": "room",
+  "depth": [
+    3,
+    9
+  ],
+  "weight": 2,
+  "text": "Coins glitter under the dust, and in the middle stands an iron-bound chest. Nothing here looks guarded, which is exactly what worries you.",
+  "choices": [
+    {
+      "id": "check",
+      "type": "search",
+      "label": "Check the chest",
+      "emoji": "🔍",
+      "roll": {
+        "skill": "investigation",
+        "dc": 12
+      },
+      "success": {
+        "text": "A needle in the lock, a wire under the lid. You deal with both and open it.",
+        "loot": "large",
+        "tags": [
+          "chest"
+        ],
+        "drop": "chest"
+      },
+      "partial": {
+        "text": "You miss the needle but not the gold.",
+        "loot": "medium",
+        "hit": "light",
+        "tags": [
+          "chest"
+        ]
+      },
+      "failure": {
+        "text": "The lid snaps shut on your fingers and stays shut.",
+        "hit": "medium"
+      }
+    },
+    {
+      "id": "force",
+      "type": "force",
+      "label": "Force it open",
+      "emoji": "💪",
+      "roll": {
+        "skill": "athletics",
+        "dc": 13
+      },
+      "success": {
+        "text": "The hinges give up before you do.",
+        "loot": "large",
+        "tags": [
+          "chest"
+        ]
+      },
+      "partial": {
+        "text": "The chest breaks and half of it rolls into a crack in the floor.",
+        "loot": "medium",
+        "tags": [
+          "chest"
+        ]
+      },
+      "failure": {
+        "text": "You pull something. It is not the lid.",
+        "hit": "light"
+      }
+    },
+    {
+      "id": "pick",
+      "type": "lock",
+      "label": "Pick the lock",
+      "emoji": "🗝️",
+      "only": [
+        "rogue"
+      ],
+      "roll": {
+        "skill": "sleight_of_hand",
+        "dc": 12
+      },
+      "success": {
+        "text": "Three clicks and it opens as if it had been waiting for you.",
+        "loot": "large",
+        "tags": [
+          "chest"
+        ],
+        "drop": "chest"
+      },
+      "partial": {
+        "text": "It opens, slowly, and costs you a lockpick.",
+        "loot": "medium",
+        "tags": [
+          "chest"
+        ]
+      },
+      "failure": {
+        "text": "The pick snaps. The needle does not.",
+        "hit": "light"
+      }
+    },
+    {
+      "id": "coins",
+      "type": "safe",
+      "label": "Take the loose coins",
+      "emoji": "🪙",
+      "success": {
+        "text": "You pocket what lies on the floor and leave the chest alone.",
+        "loot": "small"
+      }
+    }
+  ]
+}

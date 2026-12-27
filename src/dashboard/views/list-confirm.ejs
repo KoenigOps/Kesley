@@ -1,0 +1,43 @@
+<%# The confirm step of a bulk action on a list. Nothing has changed yet: this page says what will happen to how many, and
+    only its button does it. The server reads every row again on the next post. %>
+<%- include('partials/header', { ownSide: true, title: info.title(n) + ' · ' + guild.name }) %>
+<%- include('partials/guild-top', { crumb: true }) %>
+<div class="layout">
+  <%- include('partials/sidebar', { current: 'tickets' }) %>
+  <div class="module-page">
+    <div class="module-head">
+      <h1 class="page-title"><a href="<%= back %>" class="crumb-link"><%= crumb %></a> / <%= info.title(n) %></h1>
+    </div>
+    <% if (error) { %><div class="notice" role="alert"><%= error %></div><% } %>
+    <section class="panel lt-confirm">
+      <h3 class="panel-title"><%= info.title(n) %></h3>
+      <p><b>Nothing has changed yet.</b> <%= info.what %></p>
+      <% if (leftOut) { %><p class="muted small"><%= leftOut %> ticked <%= leftOut === 1 ? noun[0] + ' is' : noun[1] + ' are' %> left out: closed already, or not in your list.</p><% } %>
+      <form method="post" action="<%= postUrl %>" class="lt-confirm-form">
+        <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="do" value="<%= act %>"><input type="hidden" name="confirm" value="1"><input type="hidden" name="back" value="<%= backQuery %>">
+        <ul class="lt-confirm-list" aria-label="The <%= noun[1] %> this will change">
+          <% items.forEach(function (it) { %>
+            <li><input type="hidden" name="ids" value="<%= it.id %>"><b><%= it.label %></b> <span class="muted">· <%= it.panel %> · @<%= it.owner %><%= it.priority ? ' · priority ' + it.priority : '' %></span></li>
+          <% }) %>
+        </ul>
+        <% if (act === 'priority') { %>
+          <label class="field lt-confirm-field"><span>Priority for <%= n === 1 ? 'this ' + noun[0] : 'these ' + n + ' ' + noun[1] %></span>
+            <select name="level" data-plain required>
+              <option value=""<%= level ? '' : ' selected' %>>Pick a priority…</option>
+              <% levels.forEach(function (l) { %><option value="<%= l %>"<%= level === l ? ' selected' : '' %>><%= l === 'none' ? 'No priority (take it off)' : l.charAt(0).toUpperCase() + l.slice(1) %></option><% }) %>
+            </select>
+          </label>
+        <% } else { %>
+          <label class="field lt-confirm-field"><span>Reason (optional; shown in each ticket and its log)</span>
+            <input type="text" name="reason" value="<%= reason %>" maxlength="500">
+          </label>
+        <% } %>
+        <p class="lt-confirm-buttons">
+          <button class="btn <%= info.danger ? 'btn-danger-solid' : '' %>" type="submit"><%= info.button(n) %></button>
+          <a class="btn btn-ghost" href="<%= back %>">Cancel</a>
+        </p>
+      </form>
+    </section>
+  </div>
+</div>
+<%- include('partials/footer') %>

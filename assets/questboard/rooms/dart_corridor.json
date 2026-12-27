@@ -1,0 +1,84 @@
+{
+  "id": "dart_corridor",
+  "name": "The Dart Corridor",
+  "kind": "trap",
+  "picture": "corridor-trap",
+  "slot": "room",
+  "depth": [
+    2,
+    9
+  ],
+  "weight": 3,
+  "text": "The corridor narrows. Small holes line both walls, and old darts lie on the floor around a pile of bones.",
+  "textFamily": "The corridor narrows. Small holes line both walls, and old darts lie on the floor around a single dusty boot.",
+  "choices": [
+    {
+      "id": "search",
+      "type": "search",
+      "label": "Search for the trigger",
+      "emoji": "🔍",
+      "roll": {
+        "skill": "investigation",
+        "dc": 11
+      },
+      "success": {
+        "text": "You spot the loose flagstone and step over it. Behind it lies somebody’s forgotten purse.",
+        "loot": "small"
+      },
+      "partial": {
+        "text": "You find the trigger with your foot, but you were already ducking.",
+        "hit": "light"
+      },
+      "failure": {
+        "text": "Click. Darts hiss from both walls.",
+        "hit": "medium"
+      }
+    },
+    {
+      "id": "dash",
+      "type": "skill",
+      "label": "Dash through",
+      "emoji": "🏃",
+      "roll": {
+        "skill": "acrobatics",
+        "dc": 12
+      },
+      "success": {
+        "text": "You are through before the first dart leaves the wall."
+      },
+      "partial": {
+        "text": "One dart finds your cloak, and a bit of you.",
+        "hit": "light"
+      },
+      "failure": {
+        "text": "You trip on the bones.",
+        "hit": "medium",
+        "textFamily": "You trip on the boot."
+      }
+    },
+    {
+      "id": "disarm",
+      "type": "disarm",
+      "label": "Disarm it",
+      "emoji": "🔧",
+      "only": [
+        "rogue"
+      ],
+      "roll": {
+        "skill": "sleight_of_hand",
+        "dc": 11
+      },
+      "success": {
+        "text": "You jam the mechanism and pocket the darts’ silver tips.",
+        "loot": "medium"
+      },
+      "partial": {
+        "text": "Jammed. No silver, but no holes in you either."
+      },
+      "failure": {
+        "text": "Click. You were so close.",
+        "hit": "medium"
+      }
+    }
+  ]
+}

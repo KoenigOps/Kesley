@@ -1,0 +1,25 @@
+<%- include('partials/header', { ownSide: true, title: 'Reset ' + mod.label + ' to recommended values' }) %>
+<%- include('partials/shell-open') %>
+<%# What a reset would change, before anything changes. The server works the list out again when the button is pressed. A
+    confirm step, so no change-tracking. %>
+<span hidden data-flash-as-toast></span>
+<p class="crumbs"><a href="/servers/<%= guild.id %>/m/<%= name %>"><%- icon('back') %> <%= mod.label %></a></p>
+<h1 class="page-title">Reset <%= mod.label %> to the recommended values?</h1>
+<p class="muted">These are the values Simple setup fills in for this module. Only the settings Simple setup lists are reset.<% if (plan.stays.length) { %> Your channel and role picks stay (<%= plan.stays.slice(0, 6).join(', ') %><%= plan.stays.length > 6 ? '…' : '' %>).<% } %><% if (plan.untouched) { %> The <%= plan.untouched %> other <%= plan.untouched === 1 ? 'setting' : 'settings' %> of this module and its on/off switch are not touched.<% } else { %> The on/off switch is not touched.<% } %></p>
+
+<% if (!plan.changes.length) { %>
+  <div class="card"><div class="empty-box"><span class="empty-ic"><%- icon('check') %></span><b>Already at the recommended values</b><p class="muted">There is nothing to reset here.</p><a class="btn btn-small btn-ghost chg-tap" href="/servers/<%= guild.id %>/m/<%= name %>"><%- icon('back') %> Back to <%= mod.label %></a></div></div>
+<% } else { %>
+  <section class="card" aria-labelledby="reset-title">
+    <h2 class="panel-title" id="reset-title"><%= plan.changes.length %> <%= plan.changes.length === 1 ? 'setting' : 'settings' %> would change</h2>
+    <%- include('partials/change-list', { list: plan.changes, guildId: guild.id }) %>
+    <form method="post" action="/servers/<%= guild.id %>/m/<%= name %>/reset" class="chg-actions" data-no-unsaved>
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <button type="submit" class="btn"><%- icon('spark') %> Reset <%= plan.changes.length %> <%= plan.changes.length === 1 ? 'setting' : 'settings' %></button>
+      <a class="btn btn-ghost" href="/servers/<%= guild.id %>/m/<%= name %>">Cancel</a>
+    </form>
+    <p class="muted small">Afterwards the reset is in the <a href="/servers/<%= guild.id %>/history">Change history</a>, where you can put any of it back.</p>
+  </section>
+<% } %>
+<%- include('partials/shell-close') %>
+<%- include('partials/footer') %>

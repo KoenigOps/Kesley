@@ -1,0 +1,44 @@
+<%# The explainer. Seven features, each with a small Discord channel drawn from the bot's own messages with sample data
+    (dashboard/homedemo.js). Without scripts: one section per feature, stacked, each with the channel as it starts. With
+    scripts (public/homedemo.js): a tab list, and the buttons work; nothing is sent. %>
+<% if (demo) { var D = demo.data; %>
+<section class="hd" id="explainer" aria-labelledby="hd-title" data-hd>
+  <h2 id="hd-title">See it in Discord</h2>
+  <p class="site-sub hd-intro">Pick a feature and press the buttons. <b>This is a demo:</b> you play Ana, everyone in it is made up, and nothing is sent anywhere.</p>
+  <nav class="hd-index" aria-label="Features in the demo" data-hd-index>
+    <% demo.tabs.forEach(function (t) { %><a href="#hd-<%= t.key %>"><span aria-hidden="true"><%= t.emoji %></span> <%= t.label %></a><% }) %>
+  </nav>
+  <div class="hd-tabs" role="tablist" aria-label="Features in the demo" data-hd-tabs>
+    <% demo.tabs.forEach(function (t, ti) { %><button type="button" class="hd-tab" role="tab" id="hd-tab-<%= t.key %>" aria-controls="hd-<%= t.key %>" aria-selected="<%= ti === 0 ? 'true' : 'false' %>" tabindex="<%= ti === 0 ? 0 : -1 %>"><span aria-hidden="true"><%= t.emoji %></span> <%= t.label %></button><% }) %>
+  </div>
+  <div class="hd-panels" data-hd-panels>
+    <% demo.tabs.forEach(function (t, ti) { %>
+    <section class="hd-panel" id="hd-<%= t.key %>" aria-labelledby="hd-h-<%= t.key %>" data-hd-tab="<%= t.key %>">
+      <h3 class="hd-h" id="hd-h-<%= t.key %>"><span aria-hidden="true"><%= t.emoji %></span> <%= t.label %></h3>
+      <div class="hd-about">
+        <p class="hd-text"><%= t.text %></p>
+        <p class="hd-setup"><b>You set up:</b> <%= t.setup.what %>. <span class="hd-where">On the website: <%= t.setup.where.join(', ') %>.</span></p>
+      </div>
+      <div class="hd-scenes">
+        <% t.scenes.forEach(function (s) { var st = s.S[s.start]; %>
+        <div class="hd-scene" data-hd-scene="<%= s.id %>">
+          <div class="hd-win ev-mock">
+            <div class="hd-chanbar"><span class="hd-hash" aria-hidden="true">#</span><span class="hd-chan"><%= s.chan %></span><span class="hd-what"><%= s.title %></span></div>
+            <% if (st.l) { %><ul class="hd-list" aria-label="Channels" data-hd-list><% st.l.forEach(function (c) { %><li<%- c.locked ? ' class="locked"' : '' %>><span aria-hidden="true">#</span><%= c.name %><% if (c.locked) { %> <span class="hd-lock">🔒<span class="sr-only"> locked</span></span><% } %></li><% }) %></ul><% } %>
+            <ol class="dc-chan" aria-label="#<%= s.chan %>, a demo channel" data-hd-view><%- stateHtml(D, s, s.start) %></ol>
+          </div>
+          <div class="hd-try" data-hd-try hidden></div>
+        </div>
+        <% }) %>
+      </div>
+      <% if (t.note) { %><p class="hd-note"><%= t.note %></p><% } %>
+      <p class="hd-noscript" data-hd-noscript>The buttons need scripts. Without them you see each channel as it starts (times in UTC).</p>
+      <p class="hd-reset-row"><button type="button" class="btn btn-ghost btn-sm hd-reset" data-hd-reset hidden>Start this demo over</button></p>
+    </section>
+    <% }) %>
+  </div>
+  <p class="site-sub hd-more">Every message above is made by the bot’s own code, the same that posts in your server. Want to set it up? Read the <a href="/quickstart/admins">quickstart for admins and moderators</a>.</p>
+  <div class="sr-only" role="status" aria-live="polite" data-hd-live></div>
+  <script type="application/json" id="hd-data" nonce="<%= typeof nonce !== 'undefined' ? nonce : '' %>"><%- demo.json %></script>
+</section>
+<% } %>

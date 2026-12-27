@@ -1,0 +1,21 @@
+<%- include('partials/header', { ownSide: true, title: 'File archive channel' }) %>
+<%- include('partials/shell-open') %>
+<%# "Make it for me": a text channel for the tickets' kept files, hidden from everyone but the bot. %>
+<p class="crumbs"><a href="/servers/<%= guild.id %>/m/tickets"><%- icon('back') %> Tickets</a></p>
+<h1 class="page-title">Make the file archive channel</h1>
+<section class="card">
+  <% if (current) { %><p>This server already keeps ticket files in <b>#<%= current.name %></b>. Making a new channel switches to the new one; files kept so far stay in #<%= current.name %>.</p><% } %>
+  <ul>
+    <li>A text channel <b>#ticket-files</b>, hidden from @everyone. The bot gets View, Send, Attach Files, Read History, Create Private Threads, Send in Threads and Manage Threads there. Administrators see every channel anyway.</li>
+    <li>Each ticket gets a private thread at its first file; every file posted in the ticket (by the member or staff) is copied there, so transcripts keep their pictures.</li>
+    <li>Files stay until someone with Manage Server presses “Delete this ticket’s files” on the transcript page or a ticket’s details.</li>
+  </ul>
+  <% if (!canMake) { %><div class="notice">The bot needs the <b>Manage Channels</b> permission to make the channel. Give its role that permission, or make the channel yourself and pick it in the Tickets settings.</div><% } %>
+  <form method="post" action="/servers/<%= guild.id %>/ticket-archive" class="chg-actions" data-no-unsaved>
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <button type="submit" class="btn"<%= canMake ? '' : ' disabled' %>>📁 Make #ticket-files</button>
+    <a class="btn btn-ghost" href="/servers/<%= guild.id %>/m/tickets">Cancel</a>
+  </form>
+</section>
+<%- include('partials/shell-close') %>
+<%- include('partials/footer') %>

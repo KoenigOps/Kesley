@@ -1,0 +1,61 @@
+<%- include('partials/header', { ownSide: true, title: 'Export / import' }) %>
+<%- include('partials/shell-open') %>
+<h1 class="page-title">Export / import settings</h1>
+<p class="muted">From another server you manage? <a href="/servers/<%= guild.id %>/copy-settings">Copy settings from another server</a> shows every change first and matches channels and roles by name.</p>
+
+<div class="card">
+  <h2>Export</h2>
+  <p class="muted">Download all settings of this server as one file: modules, application forms and command permissions. Member data (levels, coins, cases) is not in it.</p>
+  <p><a class="btn" href="/servers/<%= guild.id %>/backup/export">Download settings (.json)</a></p>
+</div>
+
+<form class="card" method="post" action="/servers/<%= guild.id %>/backup/import" data-confirm="Replace the settings with the ones in this file?">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <h2>Import</h2>
+  <p class="muted">Restore a downloaded file, or copy settings from another server. Everything is checked before it’s saved, and the change shows in the <a href="/servers/<%= guild.id %>/history">change history</a>.</p>
+  <div class="fields">
+    <div class="field field-textarea">
+      <label for="file">1. Pick the file</label>
+      <input type="file" accept=".json,application/json" id="file">
+      <textarea name="json" id="json" rows="4" placeholder="…or paste the contents here" aria-label="Settings file contents" required></textarea>
+    </div>
+    <div class="field">
+      <label>2. Channels and roles</label>
+      <label class="check"><input type="radio" name="strip" value="off" checked> Keep them (same server)</label>
+      <label class="check"><input type="radio" name="strip" value="on"> Clear them (other server, then pick them again)</label>
+      <p class="muted small">From another server they are cleared automatically.</p>
+    </div>
+  </div>
+  <div class="card-foot"><button class="btn" type="submit">Import</button></div>
+</form>
+
+<div class="card">
+  <h2>Automatic database backups</h2>
+  <p class="muted">The bot copies its whole database once a day and keeps the last 7 copies<%= offsite ? ', and uploads a copy to your private Discord backup channel' : '' %>.</p>
+  <p>Last backup: <b><%= last ? new Date(last.at).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : 'not yet' %></b><%= last && last.uploaded ? ' (also uploaded)' : '' %></p>
+  <% if (!offsite) { %><p class="muted small">Tip: set BACKUP_CHANNEL_ID in the .env file to also keep copies outside the server.</p><% } %>
+  <% if (owner) { %>
+    <form method="post" action="/servers/<%= guild.id %>/backup/now">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <button class="btn btn-ghost" type="submit">Back up now</button>
+    </form>
+    <ul>
+      <% dbBackups.forEach(function (b) { %>
+        <li><a href="/servers/<%= guild.id %>/backup/file/<%= encodeURIComponent(b.file) %>"><%= b.file %></a> <span class="muted small">(<%= (b.size / 1024).toFixed(0) %> KB)</span></li>
+      <% }) %>
+    </ul>
+    <p class="muted small">Only you (the bot owner) see this part: these files hold the data of every server.</p>
+  <% } %>
+</div>
+
+<script nonce="<%= typeof nonce !== 'undefined' ? nonce : '' %>">
+  document.getElementById('file').addEventListener('change', function (e) {
+    var file = e.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () { document.getElementById('json').value = reader.result; };
+    reader.readAsText(file);
+  });
+</script>
+<%- include('partials/shell-close') %>
+<%- include('partials/footer') %>

@@ -1,0 +1,16 @@
+<% if (typeof page !== 'undefined' && page && page.shell) { %>
+  </div>
+</div>
+<% } %>
+</main>
+<footer class="footer meta-row"><a href="/changelog" title="What’s new">Version <%= typeof botVersion !== 'undefined' ? botVersion : '?' %></a><% if (typeof access !== 'undefined' && access) { %><span>Changes apply right away</span><% } %><a href="/status">Status</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></footer>
+<%# The channel, role and emoji pickers, on a server's own pages only (before app.js, which leaves their lists alone) %>
+<% if (typeof previewUsed === 'function' && previewUsed()) { var pvv = typeof botVersion !== 'undefined' && botVersion ? '?v=' + encodeURIComponent(botVersion) : ''; %><script nonce="<%= typeof nonce !== 'undefined' ? nonce : '' %>" src="/static/dcmock.js<%= pvv %>"></script><script nonce="<%= typeof nonce !== 'undefined' ? nonce : '' %>" src="/static/preview.js<%= pvv %>" defer></script><% } %>
+<%# Not on a view-only page: its fields are switched off, so there is nothing to pick %>
+<% if (typeof here === 'string' && typeof access !== 'undefined' && access && !(typeof viewOnly !== 'undefined' && viewOnly)) { %><script nonce="<%= typeof nonce !== 'undefined' ? nonce : '' %>" src="/static/pick.js<%= typeof botVersion !== 'undefined' && botVersion ? '?v=' + encodeURIComponent(botVersion) : '' %>"></script><% } %>
+<%# The list piece's script, only on a page that drew a list (partials/list.ejs sets page.listScript) %>
+<% if (typeof page !== 'undefined' && page && page.listScript) { %><script nonce="<%= typeof nonce !== 'undefined' ? nonce : '' %>" src="/static/list.js<%= typeof botVersion !== 'undefined' && botVersion ? '?v=' + encodeURIComponent(botVersion) : '' %>" defer></script><% } %>
+<% if (typeof demo !== 'undefined' && demo) { var hdv = typeof botVersion !== 'undefined' && botVersion ? '?v=' + encodeURIComponent(botVersion) : ''; %><%# The home page's explainer only %><script nonce="<%= typeof nonce !== 'undefined' ? nonce : '' %>" src="/static/dcmock.js<%= hdv %>" defer></script><script nonce="<%= typeof nonce !== 'undefined' ? nonce : '' %>" src="/static/homedemo.js<%= hdv %>" defer></script><% } %>
+<script nonce="<%= typeof nonce !== 'undefined' ? nonce : '' %>" src="/static/app.js<%= typeof botVersion !== 'undefined' && botVersion ? '?v=' + encodeURIComponent(botVersion) : '' %>"></script>
+</body>
+</html>

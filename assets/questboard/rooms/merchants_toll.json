@@ -1,0 +1,71 @@
+{
+  "id": "merchants_toll",
+  "name": "The Toll Plank",
+  "kind": "event",
+  "picture": "merchant",
+  "slot": "event",
+  "depth": [
+    3,
+    9
+  ],
+  "weight": 2,
+  "text": "A plank lies across two barrels in the middle of the corridor. Behind it sits a small man with a large ledger. “Toll,” he says. “Upkeep of the dungeon. Somebody has to.”",
+  "choices": [
+    {
+      "id": "pay",
+      "type": "pay",
+      "label": "Pay the toll",
+      "emoji": "🪙",
+      "cost": {
+        "pct": 10,
+        "min": 3
+      },
+      "success": {
+        "text": "He stamps the back of your hand. The stamp says PAID in three languages, and the plank lifts."
+      }
+    },
+    {
+      "id": "argue",
+      "type": "talk",
+      "label": "Argue the tariff",
+      "emoji": "💬",
+      "roll": {
+        "skill": "persuasion",
+        "dc": 12
+      },
+      "success": {
+        "text": "You find three mistakes in his ledger. He pays you to keep quiet about them.",
+        "loot": "small"
+      },
+      "partial": {
+        "text": "Half price, after a long talk about what counts as upkeep.",
+        "toll": 5
+      },
+      "failure": {
+        "text": "There is a surcharge for arguing. It is in the ledger. He shows you.",
+        "toll": 15
+      }
+    },
+    {
+      "id": "slip",
+      "type": "sneak",
+      "label": "Slip past the plank",
+      "emoji": "🤫",
+      "roll": {
+        "skill": "stealth",
+        "dc": 12
+      },
+      "success": {
+        "text": "He is doing sums. You are a draught."
+      },
+      "partial": {
+        "text": "He looks up as you pass, sighs, and writes something down.",
+        "toll": 5
+      },
+      "failure": {
+        "text": "He rings a very small bell. Ringing the bell costs extra.",
+        "toll": 15
+      }
+    }
+  ]
+}

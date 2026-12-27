@@ -1,0 +1,3 @@
+<%# Kesley the cat, small: include('partials/kesley', { pose, size }). pose: waving (welcome), wrench (an error), asleep (offline), thinking (nothing here). Only decoration, so no alternative text. size: the height in pixels. %>
+<% var KP = { waving: [224, 320], wrench: [215, 320], asleep: [320, 231], thinking: [209, 320] }[pose]; var KH = typeof size !== 'undefined' && size ? size : 140; %>
+<img class="kesley kesley-<%= pose %>" src="/static/kesley/<%= pose %>.webp?v=<%= typeof botVersion !== 'undefined' ? botVersion : 1 %>" width="<%= Math.round(KH * KP[0] / KP[1]) %>" height="<%= KH %>" alt="" decoding="async">

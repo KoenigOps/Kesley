@@ -1,0 +1,94 @@
+<%- include('partials/header', { side: true, title: 'Home' }) %>
+<% var name = botUser ? botUser.username : 'The bot'; %>
+<div class="site">
+
+  <section class="site-hero">
+    <div class="site-hero-text">
+      <h1>One bot for the whole server.</h1>
+      <p class="site-lede"><% if (about) { %><%= about %><% } else { %><b><%= name %></b> looks after your Discord server: moderation and safety, tickets and staff applications, squads and events, levels and coins, and a lot of silly fun.<% } %> Each server switches on what it needs, here or with <code>/config</code> in Discord.</p>
+      <div class="site-actions">
+        <a class="btn btn-lg" href="<%= user ? '/servers' : '/login' %>"><%= user ? 'Open my servers' : 'Log in with Discord' %></a>
+        <% if (inviteUrl) { %><a class="btn btn-lg btn-ghost" href="<%= inviteUrl %>">Add to a server</a><% } %>
+        <a class="btn btn-lg btn-ghost" href="/commands">All commands</a>
+      </div>
+      <% if (inviteUrl) { %><%- include('partials/invite-note') %><% } %>
+      <p class="site-start">New here? <a href="/quickstart/members">Quickstart for members</a> or <a href="/quickstart/admins">for admins and moderators</a>.</p>
+    </div>
+
+    <div class="chat-wrap">
+    <div class="hero-kesley"><%- include('partials/kesley', { pose: 'waving', size: 150 }) %></div>
+    <%# The example is drawn from the bot's own /lfg post, a lock voice and the level-up text, with made-up members
+        (dashboard/homedemo.js heroHtml()); the old hand-drawn one did not match the real post %>
+    <figure class="chat chat-real ev-mock" aria-labelledby="chat-cap">
+      <div class="chat-head"><span class="chat-hash" aria-hidden="true">#</span>squad-up</div>
+      <% if (hero) { %><ol class="dc-chan"><%- hero %></ol><% } %>
+      <figcaption id="chat-cap" class="sr-only">An example of the bot in a Discord channel: a squad post made with /lfg, a message in a lock voice and a level-up. The names are made up.</figcaption>
+    </figure>
+    </div>
+  </section>
+
+  <%- include('partials/explainer') %>
+
+  <% if (stats.length) { %>
+  <ul class="site-stats">
+    <% stats.forEach(function (s) { %><li><b<% if (typeof s[0] === 'number') { %> data-count="<%= s[0] %>"<% } %>><%= typeof s[0] === 'number' ? fmt.num(s[0], 'en-GB') : s[0] %></b> <span><%= s[1] %></span></li><% }) %>
+  </ul>
+  <% } %>
+
+  <section class="site-guides" id="start">
+    <a class="guide-card" href="/quickstart/members">
+      <span class="guide-kicker">For members</span>
+      <span class="guide-title">Start using it in two minutes</span>
+      <span class="guide-text">Finding commands, your preferences, roles, squads, coins, picture tools and your data.</span>
+    </a>
+    <a class="guide-card" href="/quickstart/admins">
+      <span class="guide-kicker">For admins and moderators</span>
+      <span class="guide-title">Set up your server in fifteen</span>
+      <span class="guide-text">Inviting, permissions, which features to switch on, moderation, panels and the introduction channel.</span>
+    </a>
+  </section>
+
+
+  <section class="site-features" id="features">
+    <h2>Everything it does</h2>
+    <p class="site-sub">Grouped the way they appear in the server settings. A server uses only the parts it switched on, so ask your admins if something is missing. Click a command to see how it works.</p>
+    <% groups.forEach(function (g) { %>
+      <div class="feat-group">
+        <h3><%= g.label %></h3>
+        <ul class="feat-list">
+          <%# One line per feature (the same markup, without the indentation), so the Questboard line fits and the home page stays small %>
+          <% g.items.forEach(function (f) { %><li id="f-<%= f.key %>"><span class="feat-emoji" aria-hidden="true"><%= f.emoji %></span><div class="feat-body"><b><%= f.title %></b> <span><%= f.line %></span><% if (f.cmds.length) { %> <span class="feat-cmds"><% f.cmds.forEach(function (c) { %><a href="/commands#m-<%= f.key %>">/<%= c %></a><% }) %></span><% } %></div></li>
+          <% }) %>
+        </ul>
+      </div>
+    <% }) %>
+  </section>
+
+  <section class="site-trust">
+    <h2>Fair to members</h2>
+    <figure class="life">
+      <svg viewBox="0 0 720 64" role="img" aria-label="A lock starts, runs for the time it was given, then ends on its own">
+        <line class="life-track" x1="10" y1="32" x2="710" y2="32"/>
+        <line class="life-run" x1="10" y1="32" x2="710" y2="32" pathLength="100"/>
+        <circle class="life-dot" cx="10" cy="32" r="7"/>
+        <circle class="life-dot life-end" cx="710" cy="32" r="7"/>
+      </svg>
+      <figcaption><span>Starts when it is set</span><span>Runs for the time it was given</span><span>Ends on its own</span></figcaption>
+    </figure>
+    <div class="trust-grid">
+      <div><%- icon('sliders', 'trust-ic') %><b>You choose</b><span>Opt out of pranks and romantic commands with <code>/preferences</code>. Protected roles can never be targeted.</span></div>
+      <div><%- icon('history', 'trust-ic') %><b>Everything ends</b><span>Locks, joke nicknames and timeouts have an end time and stop by themselves.</span></div>
+      <div><%- icon('shield', 'trust-ic') %><b>Your data</b><span><code>/privacy info</code> shows what's kept, <code>/privacy delete</code> removes it. See the <a href="/privacy">privacy page</a>.</span></div>
+      <div><%- icon('lock', 'trust-ic') %><b>Least access</b><span>No Administrator permission, and the website only lets in people with Manage Server.</span></div>
+    </div>
+  </section>
+
+  <section class="site-faq">
+    <h2>Questions</h2>
+    <% faq.forEach(function (q) { %>
+      <details class="faq"><summary><%= q[0] %></summary><p><%- q[1] %></p></details>
+    <% }) %>
+    <p class="site-sub">More: <a href="/commands">all commands</a>, <a href="/changelog">what's new</a>, <a href="/privacy">privacy</a>, <a href="/terms">terms</a>.</p>
+  </section>
+</div>
+<%- include('partials/footer') %>

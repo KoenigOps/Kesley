@@ -1,0 +1,184 @@
+<%- include('partials/header', { ownSide: true, title: mod.label + ' · ' + guild.name, pageCss: typeof pageCss !== 'undefined' ? pageCss : '' }) %>
+<%- include('partials/guild-top', { crumb: true }) %>
+<%
+  var activeTab = layout.tabs.indexOf(tab) !== -1 ? tab : layout.tabs[0];
+  var fieldCtx = function (f) {
+    return { f: f, value: s[f.key], channels: channels, categories: categories, forums: forums, voiceChannels: typeof voiceChannels !== 'undefined' ? voiceChannels : [], roles: roles, guildId: guild.id,
+      info: info, customMessages: customMessages, messageDefs: messageDefs, moduleName: name, csrf: csrf,
+      help: typeof helpFor === 'function' ? helpFor : null, triggersMap: s.triggers || null }; // the "?" help; trigger action counts
+  };
+%>
+<div class="layout">
+  <%- include('partials/sidebar', { current: name }) %>
+
+  <div class="module-page">
+    <form method="post" action="/servers/<%= guild.id %>/<%= name %>" id="module-form">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="hidden" name="_tab" value="<%= activeTab %>" class="tab-input">
+      <% var ro = typeof viewOnly !== 'undefined' && viewOnly; %>
+      <% var mt = typeof tools !== 'undefined' && tools ? (ro ? { why: tools.why } : tools) : {}; var hasMore = Boolean(mt.why || mt.copy || mt.reset || name === 'moderation' || name === 'logging'); %>
+      <div class="module-head">
+        <h1 class="page-title"><%= mod.label %></h1>
+        <div class="module-head-right">
+          <% if (mod.alwaysOn) { %>
+            <input type="hidden" name="enabled" value="on"><span class="badge">always on</span>
+          <% } else { %>
+            <label class="module-switch">
+              <span class="switch"><input type="checkbox" name="enabled" <%= s.enabled ? 'checked' : '' %>><span class="slider"></span></span>
+              <span class="switch-text"><%= s.enabled ? 'Module is on' : 'Module is off' %></span>
+            </label>
+          <% } %>
+          <% if (hasMore) { %>
+            <details class="mod-more" data-mod-more>
+              <summary class="btn btn-small btn-ghost" aria-label="More actions">More <%- icon('chevron') %></summary>
+              <div class="mod-more-menu">
+                <% if (name === 'moderation') { %><a href="/servers/<%= guild.id %>/moderation-log"><%- icon('ban') %> Moderation log</a><% } %>
+                <% if (name === 'logging') { %><a href="/servers/<%= guild.id %>/log-search"><%- icon('search') %> Log search</a><% } %>
+                <% if (mt.why) { %><a href="/servers/<%= guild.id %>/why?feature=<%= mt.why %>"><%- icon('flask') %> Why isn’t this working?</a><% } %>
+                <% if (mt.copy) { %><a href="/servers/<%= guild.id %>/copy-settings?m=<%= name %>"><%- icon('swap') %> Copy from another server</a><% } %>
+                <% if (mt.reset) { %><a class="mod-more-apart" href="/servers/<%= guild.id %>/m/<%= name %>/reset"><%- icon('spark') %> Reset to recommended values</a><% } %>
+              </div>
+            </details>
+          <% } %>
+        </div>
+      </div>
+      <p class="muted module-desc is-clamped" id="module-desc"><%= mod.description %></p>
+      <a class="desc-more-btn" role="button" href="#module-desc" data-desc-more aria-expanded="false" aria-controls="module-desc">Read more</a><%# a link: a button would be off on a view-only page %><% if (name === 'logging' && typeof brokenLogs !== 'undefined' && brokenLogs.length) { %><p class="notice" role="status">⚠️ A log channel stopped working: <% brokenLogs.forEach(function (b, idx) { %><%= idx ? ', ' : '' %><code><%= b.channelId %></code> (<%= b.reason %>)<% }) %>. Posting there is paused for 15 minutes.</p><% } %>
+      <% if (typeof wordFileOff !== 'undefined' && wordFileOff.length) { %>
+        <div class="notice notice-warn" data-no-word-file><%- icon('alert') %> <b>Off until the bot has a word file:</b> <%= wordFileOff.join('; ') %>. The bot’s owner adds the file (slurs the bot must never repeat); <%= isOwner ? '' : 'nothing here can change that.' %><% if (isOwner) { %><a href="/owner?tab=settings#word-file">how to add it</a>.<% } %></div>
+      <% } %>
+      <% if (!mod.alwaysOn && !s.enabled) { var ss = typeof simple !== 'undefined' && simple ? simple : {}; %>
+        <%# Simple setup for a module that is off. A link to the form (with scripts: a pop-up); nothing is ticked or
+            switched on until Confirm there. %>
+        <% if (ro) { %>
+          <div class="notice">This module is <b>off</b>.</div>
+        <% } else if (ss.scope === 'simple') { %>
+          <div class="notice ss-offer" data-simple-offer>
+            <span>This module is <b>off</b>. <b>Simple setup</b> shows the recommended settings, lets you change them, and switches it on only when you press Confirm. Or tick the switch above and press <b>Save</b>.</span>
+            <a class="btn btn-small" href="/servers/<%= guild.id %>/simple-setup/<%= name %>?back=<%= encodeURIComponent('/servers/' + guild.id + '/m/' + name) %>" data-simple-setup><%- icon('wand') %> Simple setup</a>
+          </div>
+        <% } else { %>
+          <div class="notice">This module is <b>off</b>. Tick the switch above and press <b>Save</b> to use it.<% if (ss.scope === 'full' && ss.full) { %> Simple setup can’t do this module: <%= ss.full.why.charAt(0).toLowerCase() + ss.full.why.slice(1) %><% } %></div>
+        <% } %>
+      <% } %>
+
+      <% if (layout.tabs.length > 1) { %>
+        <div class="tabs" role="tablist" aria-label="<%= mod.label %> settings">
+          <% layout.tabs.forEach(function (t) { %>
+            <button type="button" class="tab <%= t === activeTab ? 'active' : '' %>" data-tab="<%= t %>" role="tab" aria-selected="<%= t === activeTab ? 'true' : 'false' %>"><%= t %></button>
+          <% }) %>
+        </div>
+      <% } %>
+
+      <% layout.tabs.forEach(function (t) { %>
+        <div class="tab-panel" data-tab="<%= t %>" <%= t === activeTab ? '' : 'hidden' %>>
+          <div class="panels">
+            <%#
+              A section with a title is a folding block (native <details>, open by default, so it works without scripts).
+              With scripts the closed sections are remembered in this browser, and a section with a field the browser
+              refuses, or with an unsaved change, opens by itself. A section without a title can't fold.
+            %>
+            <% layout.sections.filter(function (sec) { return sec.tab === t; }).forEach(function (sec) {
+                 var secKey = (t + '-' + (sec.title || '')).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); %>
+              <% if (sec.title) { %>
+              <details class="panel panel-<%= sec.size %> panel-fold" data-sec="<%= secKey %>" open>
+                <summary class="panel-sum"><h3 class="panel-title"><%= sec.title %></h3><span class="panel-flag" hidden>unsaved</span><%- icon('chevron', 'panel-chev') %></summary>
+              <% } else { %>
+              <section class="panel panel-<%= sec.size %>">
+              <% } %>
+                <% if (sec.description) { %><p class="panel-desc"><%= sec.description %></p><% } %>
+                <div class="fields <%= sec.columns ? 'fields-' + sec.columns : '' %>">
+                  <% sec.fields.forEach(function (f) { %><%- include('partials/field', fieldCtx(f)) %><% }) %>
+                </div>
+              <%- sec.title ? '</details>' : '</section>' %>
+            <% }) %>
+          </div>
+        </div>
+      <% }) %>
+
+      <div class="save-bar"><button class="btn" type="submit"><%- icon('check') %> Save</button></div>
+    </form>
+    <%# Words the bot never repeats (Auto Moderation only; its own forms, outside the settings form) %>
+    <% if (typeof neverRepeat !== 'undefined' && neverRepeat) { %><div class="panels nr-panels"><%- include('partials/never-repeat', { nr: neverRepeat }) %></div><% } %>
+  </div>
+</div>
+<script nonce="<%= typeof nonce !== 'undefined' ? nonce : '' %>">
+  // Tabs: only show one tab's panels; remember which one is open when saving
+  document.querySelectorAll('.tab').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var t = btn.getAttribute('data-tab');
+      document.querySelectorAll('.tab').forEach(function (b) { b.classList.toggle('active', b === btn); });
+      document.querySelectorAll('.tab-panel').forEach(function (p) { p.hidden = p.getAttribute('data-tab') !== t; });
+      document.querySelectorAll('.tab-input').forEach(function (i) { i.value = t; });
+      history.replaceState(null, '', '?tab=' + encodeURIComponent(t));
+    });
+  });
+  // Folding sections. Closed ones are remembered per module in this browser. A section opens by itself when the browser
+  // refuses one of its fields (it could not show its message inside a closed section, and the form would not send), when
+  // one of its fields changes, and when the address points at a setting inside it (#set-…).
+  (function () {
+    var form = document.getElementById('module-form');
+    var folds = Array.prototype.slice.call(document.querySelectorAll('.panel-fold'));
+    if (!form || !folds.length) return;
+    var KEY = 'fold:' + <%- JSON.stringify(name) %>;
+    var closed = [];
+    try { closed = JSON.parse(localStorage.getItem(KEY) || '[]') || []; } catch (e) { closed = []; }
+    if (!Array.isArray(closed)) closed = [];
+    // only what the visitor folds or unfolds themselves is remembered (a click or a key press on the title), never what
+    // this script opened
+    var save = function () {
+      closed = folds.filter(function (d) { return !d.open; }).map(function (d) { return d.getAttribute('data-sec'); });
+      try { localStorage.setItem(KEY, JSON.stringify(closed)); } catch (e) { /* storage blocked: it works for this visit */ }
+    };
+    var open = function (d) { if (d && !d.open) d.open = true; };
+    var secOf = function (el) { return el && el.closest ? el.closest('.panel-fold') : null; };
+    var changed = function (el) {
+      if (!el.name || el.type === 'hidden' || el.type === 'search' || el.type === 'file' || el.closest('[data-nodirty], .picker-filter, .combo-search')) return false;
+      if (el.type === 'checkbox' || el.type === 'radio') return el.checked !== el.defaultChecked;
+      // a colour box writes its value in small letters (and shows black when empty): that is not a change
+      if (el.type === 'color') return Boolean(el.defaultValue) && el.value.toLowerCase() !== el.defaultValue.toLowerCase();
+      if (el.type === 'range') return false;
+      if (el.tagName === 'SELECT') {
+        if (el.multiple) return Array.prototype.some.call(el.options, function (o) { return o.selected !== o.defaultSelected; });
+        // a list where the page marked no option shows its first one: that is its starting value, not a change
+        var start = 0;
+        for (var k = 0; k < el.options.length; k++) if (el.options[k].defaultSelected) start = k;
+        return el.selectedIndex !== start;
+      }
+      return el.value !== el.defaultValue;
+    };
+    var flag = function (d, on) { var f = d.querySelector('.panel-flag'); if (f) f.hidden = !on; if (on) d.setAttribute('data-dirty', ''); else d.removeAttribute('data-dirty'); };
+    folds.forEach(function (d) {
+      var fields = d.querySelectorAll('input, select, textarea');
+      var bad = Array.prototype.some.call(fields, function (el) { return el.willValidate && !el.checkValidity(); });
+      var dirty = Array.prototype.some.call(fields, changed); // a reload can bring back what was typed and not saved
+      flag(d, dirty);
+      d.open = bad || dirty || closed.indexOf(d.getAttribute('data-sec')) === -1;
+      d.querySelector('summary').addEventListener('click', function () { setTimeout(save, 0); });
+    });
+    // a field the browser refuses when Save is pressed: open its section, so the message can show
+    form.addEventListener('invalid', function (e) { open(secOf(e.target)); }, true);
+    // the "unsaved" mark of a section follows its fields both ways: it goes again when the change is undone or
+    // discarded with the bar at the bottom (it used to stay until the page was loaded again)
+    var recount = function (d) { flag(d, Array.prototype.some.call(d.querySelectorAll('input, select, textarea'), changed)); };
+    var mark = function (e) {
+      var d = secOf(e.target);
+      if (!d || e.target.closest('[data-nodirty], .picker-filter, .combo-search, .pick-search, input[type=search], input[type=file]')) return;
+      recount(d);
+      if (d.hasAttribute('data-dirty')) open(d);
+    };
+    form.addEventListener('input', mark);
+    form.addEventListener('change', mark);
+    form.addEventListener('form:restore', function () { folds.forEach(recount); });
+    // a link to one setting (#set-key, from the quick jump): its section opens; the site script then scrolls to the setting
+    var fromHash = function () {
+      var m = /^#set-([\w-]+)$/.exec(location.hash);
+      open(secOf(m ? document.querySelector('[data-key="' + m[1] + '"]') : null));
+    };
+    fromHash();
+    window.addEventListener('hashchange', fromHash);
+  })();
+  var sw = document.querySelector('.module-switch input');
+  if (sw) sw.addEventListener('change', function () { document.querySelector('.switch-text').textContent = (sw.checked ? 'Module is on' : 'Module is off') + (sw.checked !== sw.defaultChecked ? ' (press Save)' : ''); }); // back to plain after a Discard
+</script>
+<%- include('partials/footer') %>

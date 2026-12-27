@@ -1,0 +1,402 @@
+{
+  "daily": [
+    {
+      "id": "goblins",
+      "event": "defeat:goblin",
+      "mode": "sum",
+      "targets": [
+        2,
+        4,
+        6
+      ],
+      "one": "Defeat a goblin",
+      "many": "Defeat {n} goblins"
+    },
+    {
+      "id": "creatures",
+      "event": "defeat",
+      "mode": "sum",
+      "targets": [
+        3,
+        5,
+        8
+      ],
+      "one": "Defeat a creature",
+      "many": "Defeat {n} creatures of any kind"
+    },
+    {
+      "id": "reach",
+      "event": "reach",
+      "mode": "max",
+      "targets": [
+        4,
+        6,
+        8
+      ],
+      "one": "Reach room {n} in one dive",
+      "many": "Reach room {n} in one dive"
+    },
+    {
+      "id": "rooms",
+      "event": "room",
+      "mode": "sum",
+      "targets": [
+        8,
+        12,
+        18
+      ],
+      "one": "Clear a room",
+      "many": "Clear {n} rooms (all dives together)"
+    },
+    {
+      "id": "reach_daily",
+      "event": "reach_daily",
+      "mode": "max",
+      "targets": [
+        3,
+        5,
+        7
+      ],
+      "one": "Reach room {n} in today’s dungeon",
+      "many": "Reach room {n} in today’s dungeon"
+    },
+    {
+      "id": "leave",
+      "event": "leave",
+      "mode": "max",
+      "targets": [
+        40,
+        80,
+        150
+      ],
+      "one": "Leave a dive alive with {n} coin of loot",
+      "many": "Leave a dive alive with {n} coins of loot"
+    },
+    {
+      "id": "coins",
+      "event": "banked",
+      "mode": "sum",
+      "targets": [
+        100,
+        200,
+        350
+      ],
+      "one": "Collect {n} coin of loot",
+      "many": "Collect {n} coins of loot in all"
+    },
+    {
+      "id": "traps",
+      "event": "trap_clean",
+      "mode": "sum",
+      "targets": [
+        1,
+        2,
+        3
+      ],
+      "one": "Get past a trap unhurt",
+      "many": "Get past {n} traps unhurt"
+    },
+    {
+      "id": "chests",
+      "event": "chest",
+      "mode": "sum",
+      "targets": [
+        1,
+        2,
+        3
+      ],
+      "one": "Open a chest",
+      "many": "Open {n} chests"
+    },
+    {
+      "id": "sneak",
+      "event": "sneak",
+      "mode": "sum",
+      "targets": [
+        2,
+        3,
+        5
+      ],
+      "one": "Succeed at a Sneak roll",
+      "many": "Succeed at {n} Sneak rolls"
+    },
+    {
+      "id": "talk",
+      "event": "talk",
+      "mode": "sum",
+      "targets": [
+        1,
+        2,
+        3
+      ],
+      "one": "Talk your way through a room",
+      "many": "Talk your way through {n} rooms"
+    },
+    {
+      "id": "high",
+      "event": "high_roll",
+      "mode": "sum",
+      "targets": [
+        3,
+        5,
+        8
+      ],
+      "one": "Roll 15 or higher on the d20",
+      "many": "Roll 15 or higher on the d20, {n} times"
+    },
+    {
+      "id": "streak",
+      "event": "streak",
+      "mode": "max",
+      "targets": [
+        3,
+        4,
+        5
+      ],
+      "one": "Clear a room without losing Hit Points",
+      "many": "Clear {n} rooms in a row without losing Hit Points"
+    },
+    {
+      "id": "brave",
+      "event": "brave",
+      "mode": "sum",
+      "targets": [
+        1,
+        2,
+        3
+      ],
+      "one": "Go deeper with less than half your Hit Points",
+      "many": "Go deeper with less than half your Hit Points, {n} times"
+    },
+    {
+      "id": "ability",
+      "event": "ability",
+      "mode": "sum",
+      "targets": [
+        1,
+        2,
+        3
+      ],
+      "one": "Use your class ability",
+      "many": "Use your class ability in {n} dives"
+    },
+    {
+      "id": "door",
+      "event": "door",
+      "mode": "sum",
+      "targets": [
+        1,
+        1,
+        2
+      ],
+      "one": "Open a puzzle door",
+      "many": "Open {n} puzzle doors"
+    },
+    {
+      "id": "river",
+      "event": "river",
+      "mode": "sum",
+      "targets": [
+        1,
+        2,
+        3
+      ],
+      "one": "Cross an underground river",
+      "many": "Cross {n} underground rivers"
+    },
+    {
+      "id": "shrine",
+      "event": "shrine",
+      "mode": "sum",
+      "targets": [
+        1,
+        1,
+        2
+      ],
+      "one": "Receive a shrine’s blessing or healing",
+      "many": "Receive a shrine’s blessing or healing, {n} times"
+    },
+    {
+      "id": "trade",
+      "event": "trade",
+      "mode": "sum",
+      "targets": [
+        1,
+        1,
+        2
+      ],
+      "one": "Trade with the merchant",
+      "many": "Trade with the merchant, {n} times"
+    },
+    {
+      "id": "helped",
+      "event": "helped",
+      "mode": "sum",
+      "targets": [
+        1,
+        1,
+        2
+      ],
+      "one": "Help a lost adventurer",
+      "many": "Help {n} lost adventurers"
+    },
+    {
+      "id": "guardian",
+      "event": "guardian",
+      "mode": "sum",
+      "targets": [
+        1,
+        1,
+        2
+      ],
+      "one": "Beat a guardian (room 5)",
+      "many": "Beat {n} guardians (room 5)"
+    },
+    {
+      "id": "riddles",
+      "event": "riddle",
+      "mode": "sum",
+      "targets": [
+        1,
+        2,
+        3
+      ],
+      "one": "Solve a riddle",
+      "many": "Solve {n} riddles"
+    },
+    {
+      "id": "events",
+      "event": "event",
+      "mode": "sum",
+      "targets": [
+        1,
+        2,
+        4
+      ],
+      "one": "Meet a surprise between two rooms",
+      "many": "Meet {n} surprises between rooms"
+    },
+    {
+      "id": "hard_rooms",
+      "event": "room_hard",
+      "mode": "sum",
+      "targets": [
+        3,
+        5,
+        8
+      ],
+      "one": "Clear a room on Hard",
+      "many": "Clear {n} rooms on Hard"
+    }
+  ],
+  "weekly": [
+    {
+      "id": "boss",
+      "event": "boss",
+      "mode": "sum",
+      "targets": [
+        1,
+        1,
+        2
+      ],
+      "one": "Beat a boss",
+      "many": "Beat {n} bosses"
+    },
+    {
+      "id": "daily_clear",
+      "event": "daily_clear",
+      "mode": "set",
+      "targets": [
+        1,
+        1,
+        2
+      ],
+      "one": "Clear today’s dungeon (its boss beaten)",
+      "many": "Clear today’s dungeon (its boss beaten) on {n} days"
+    },
+    {
+      "id": "reach8",
+      "event": "reach8",
+      "mode": "sum",
+      "targets": [
+        2,
+        3,
+        5
+      ],
+      "one": "Reach room 8",
+      "many": "Reach room 8 in {n} dives"
+    },
+    {
+      "id": "creatures_week",
+      "event": "defeat",
+      "mode": "sum",
+      "targets": [
+        15,
+        25,
+        40
+      ],
+      "one": "Defeat a creature",
+      "many": "Defeat {n} creatures"
+    },
+    {
+      "id": "coins_week",
+      "event": "banked",
+      "mode": "sum",
+      "targets": [
+        400,
+        700,
+        1200
+      ],
+      "one": "Collect {n} coin of loot",
+      "many": "Collect {n} coins of loot"
+    },
+    {
+      "id": "bounties",
+      "event": "bounty_done",
+      "mode": "sum",
+      "targets": [
+        5,
+        8,
+        12
+      ],
+      "one": "Finish a daily bounty",
+      "many": "Finish {n} daily bounties"
+    },
+    {
+      "id": "days",
+      "event": "day",
+      "mode": "set",
+      "targets": [
+        3,
+        4,
+        6
+      ],
+      "one": "Dive today",
+      "many": "Dive on {n} different days"
+    },
+    {
+      "id": "kinds",
+      "event": "kind",
+      "mode": "set",
+      "targets": [
+        6,
+        8,
+        10
+      ],
+      "one": "Visit a kind of room",
+      "many": "Visit {n} of the ten kinds of rooms"
+    },
+    {
+      "id": "riddles_week",
+      "event": "riddle",
+      "mode": "sum",
+      "targets": [
+        4,
+        6,
+        9
+      ],
+      "one": "Solve a riddle",
+      "many": "Solve {n} riddles"
+    }
+  ]
+}

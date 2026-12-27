@@ -1,0 +1,48 @@
+<%- include('partials/header', { side: true, title: title }) %>
+<%# The public server page, /server/<id or short address>. Opt-in per server (Server settings → Public page). Name, icon,
+    the admin's description and invite, and the public pages the admin listed. Nothing about members: giveaways show their
+    prize and end time only. Theme variables only. %>
+<div class="sp-page">
+  <%- include('partials/theme-band', { band: band, title: '' }) %>
+  <header class="sp-head">
+    <% if (server.icon) { %><img class="sp-icon" src="<%= server.icon %>" alt="" width="96" height="96"><% } else { %><span class="sp-icon sp-letter" aria-hidden="true"><%= Array.from(server.name.trim())[0] || '?' %></span><% } %>
+    <div class="sp-title">
+      <h1 class="page-title"><%= server.name %></h1>
+      <% if (view.description) { %><p class="sp-desc"><%= view.description %></p><% } %>
+    </div>
+  </header>
+  <% if (view.invite) { %>
+    <p class="sp-join"><a class="btn btn-lg" href="<%= view.invite %>" rel="noopener nofollow"><%- icon('users') %> Join <%= server.name %> on Discord</a></p>
+  <% } %>
+
+  <% if (!view.links.length && !view.giveaways) { %>
+    <%- include('partials/empty', { ic: 'grid', title: 'Nothing to show here yet', text: 'This server hasn’t made any of its pages public yet. Check back later.' }) %>
+  <% } else if (view.links.length) { %>
+    <nav class="sp-links" aria-label="Pages of <%= server.name %>">
+      <% view.links.forEach(function (l) { %>
+        <a class="sp-link" href="<%= l.href %>">
+          <span class="sp-link-ic"><%- icon(l.key === 'leaderboard' ? 'chart' : l.key === 'faq' ? 'search' : 'clock') %></span>
+          <span class="sp-link-text"><b><%= l.label %></b><span class="muted small"><%= l.text %></span></span>
+          <%- icon('back', 'ic-forward') %>
+        </a>
+      <% }) %>
+    </nav>
+  <% } %>
+
+  <% if (view.giveaways) { %>
+    <section class="panel sp-giveaways" id="giveaways" aria-labelledby="sp-gw-h">
+      <h2 class="panel-title" id="sp-gw-h">Giveaways</h2>
+      <% if (!view.giveaways.length) { %>
+        <p class="muted">No giveaways running right now.</p>
+      <% } else { %>
+        <ul class="sp-gw-list">
+          <% view.giveaways.forEach(function (gw) { %>
+            <li><a href="<%= gw.href %>"><b><%= gw.prize %></b></a><span class="muted small">Ends <time data-ts="<%= gw.endsAt %>"><%= new Date(gw.endsAt).toISOString().slice(0, 16).replace('T', ' ') %> UTC</time></span></li>
+          <% }) %>
+        </ul>
+        <p class="muted small" data-ev-zone>Times are in UTC.</p>
+      <% } %>
+    </section>
+  <% } %>
+</div>
+<%- include('partials/footer') %>

@@ -1,0 +1,64 @@
+<%- include('partials/header', { ownSide: true, title: (view === 'list' ? 'Simple setup' : 'Simple setup: ' + mod.label) + ' · ' + guild.name }) %>
+<%- include('partials/guild-top', { crumb: true }) %>
+<%#
+  Simple setup. view = 'list' (the central page: every module that is off, each with Set up) or 'form' (one module's form
+  as a page, for browsers without scripts; with scripts the Set up buttons open the same form in a pop-up). Full access only
+  (server.js requireGuild).
+%>
+<% var base = '/servers/' + guild.id; %>
+<div class="layout">
+  <%- include('partials/sidebar', { current: view === 'list' ? null : name }) %>
+  <div class="module-page ss-page">
+<% if (view === 'list') { %>
+    <h1 class="page-title">Simple setup</h1>
+    <%# A line about access (the grid decides which modules someone may switch on here) %>
+    <p class="muted small ss-access"><% if (typeof access !== 'undefined' && access && !access.full) { %>You see the modules you have Edit access to.<% } else { %>Want help setting things up? Under <b>Access control</b> an Administrator can give a role or a member View or Edit on single modules.<% } %></p>
+    <p class="muted module-desc">Switch a module on with recommended settings. Each <b>Set up</b> shows what will be filled in, and you can change all of it. <b>Nothing is switched on until you press Confirm.</b></p>
+    <p class="ss-count" role="status"><% if (count) { %><b><%= count %> module<%= count === 1 ? '' : 's' %></b> can be switched on here.<% } else { %><b>Every module Simple setup can switch on is on.</b> You can change them on their settings pages.<% } %></p>
+    <% ssGroups.forEach(function (grp) { %>
+      <section class="panel ss-sec" aria-labelledby="ss-g-<%= grp.key %>">
+        <h2 class="panel-title" id="ss-g-<%= grp.key %>"><%= grp.label %></h2>
+        <ul class="ss-list">
+          <% grp.items.forEach(function (m) { %>
+            <li class="ss-row" data-module="<%= m.name %>">
+              <div class="ss-row-text">
+                <b class="ss-row-name"><%= m.label %></b>
+                <span class="ss-row-what"><%= m.what %></span>
+                <% if (m.warn || m.needs.length) { %>
+                  <span class="ss-tags">
+                    <% if (m.needs.length) { %><span class="pill"><%= m.needs.every(function (t) { return t === 'role'; }) ? 'Needs a role' : 'Needs a channel' %></span><% } %>
+                    <% if (m.warn) { %><span class="pill pill-warn">Acts on members</span><% } %>
+                  </span>
+                <% } %>
+              </div>
+              <a class="btn btn-small ss-go" href="<%= base %>/simple-setup/<%= m.name %>?back=<%= encodeURIComponent(base + '/simple-setup') %>" data-simple-setup aria-label="Set up <%= m.label %>">Set up</a>
+            </li>
+          <% }) %>
+        </ul>
+      </section>
+    <% }) %>
+    <% if (full.length) { %>
+      <section class="panel ss-sec ss-full" aria-labelledby="ss-g-full">
+        <h2 class="panel-title" id="ss-g-full">Needs full setup</h2>
+        <p class="panel-desc">These modules are off too, but they need content that only you can make, so Simple setup can’t switch them on.</p>
+        <ul class="ss-list">
+          <% full.forEach(function (m) { %>
+            <li class="ss-row" data-module="<%= m.name %>" data-full>
+              <div class="ss-row-text">
+                <b class="ss-row-name"><%= m.label %></b>
+                <span class="ss-row-what"><%= m.why %></span>
+                <span class="ss-tags"><span class="pill pill-off">Needs full setup</span></span>
+              </div>
+              <% var lt = m.linkText || 'Open the settings'; %><a class="btn btn-small btn-ghost ss-go" href="<%= base %>/<%= m.href || ('m/' + m.name) %>" aria-label="<%= lt %>: <%= m.label %>"><%= lt %></a>
+            </li>
+          <% }) %>
+        </ul>
+      </section>
+    <% } %>
+<% } else { %>
+    <h1 class="page-title">Simple setup: <%= mod.label %></h1>
+    <%- include('partials/simple-form', { mode: 'page' }) %>
+<% } %>
+  </div>
+</div>
+<%- include('partials/footer') %>

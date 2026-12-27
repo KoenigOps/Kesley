@@ -1,0 +1,80 @@
+/*
+  The list editor's own styles (views/list-editor.ejs and views/lists.ejs → the header's pageCss), so style.css stays
+  byte for byte as it was. Theme variables only. A built-in item is a tick box with its text; "on" is the tick itself
+  and a count in words, never a colour alone.
+*/
+.le-page { min-width: 0; }
+.le-cmd { font-family: var(--mono, ui-monospace, monospace); font-size: 13px; overflow-wrap: anywhere; }
+.le-counts { display: flex; flex-wrap: wrap; gap: 6px 10px; margin: 0 0 14px; padding: 10px 14px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: var(--radius-sm); background: var(--panel); }
+.le-counts span + span::before { content: "·"; margin-right: 10px; color: var(--muted); }
+.le-panel { margin: 0 0 14px; min-width: 0; }
+.le-panel > .panel-title { font-size: 13px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.le-sub { font-size: 14px; margin: 16px 0 8px; }
+.le-group { font-size: 13px; margin: 14px 0 6px; }
+.le-form { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.le-search { margin: 0 0 14px; display: flex; flex-direction: column; gap: 6px; }
+.le-search label { font-weight: 600; font-size: 13px; }
+.le-search-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.le-search-row input { flex: 1 1 220px; min-width: 0; }
+.le-found { margin: 0; min-height: 1.2em; }
+.le-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.le-built.le-short { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 4px 12px; }
+.le-row { border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--panel-2); padding: 6px 12px; min-width: 0; }
+.le-row[hidden] { display: none; }
+.le-tick { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; min-height: 32px; cursor: pointer; overflow-wrap: anywhere; }
+.le-tick input, .le-del input, .le-opt input { width: 20px; height: 20px; flex: none; accent-color: var(--accent); margin: 0; }
+.le-text { min-width: 0; flex: 1 1 160px; overflow-wrap: anywhere; }
+.le-detail { flex: 1 1 100%; margin: 0; overflow-wrap: anywhere; }
+.le-rowlinks { margin: 2px 0 2px 30px; }
+.le-ownrow { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; }
+.le-static { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.le-inputs { flex: 1 1 320px; min-width: 0; display: grid; gap: 8px 10px; grid-template-columns: 1fr; }
+.le-inputs.le-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.le-inputs.le-cols-2.le-menu-first { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); } /* an animal fact: its menu is short, its text is long */
+.le-inputs.le-cols-3 { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 2fr); }
+.le-inputs.le-cols-5 { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } /* a fish: its five boxes wrap before one gets too narrow for its emoji picker or its menu */
+.le-in { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.le-in .pick, .le-fields .pick { min-width: 0; max-width: 100%; }
+/* A number beside a built-in item (a room's loot %), and a list's own notes under the counts */
+.le-row:has(> .le-tune) { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.le-row:has(> .le-tune) > .le-tick { flex: 1 1 240px; min-width: 0; }
+.le-tune { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; flex: 0 1 auto; min-width: 0; max-width: 100%; font-size: 13px; color: var(--muted); min-height: 32px; }
+.le-tune input { width: 84px; min-width: 0; max-width: 100%; }
+.le-tune select { width: auto; min-width: 0; max-width: 100%; } /* a level menu */
+.le-notes { margin: 0 0 14px; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
+.le-in input, .le-in select { width: 100%; min-width: 0; }
+.le-lab { font-size: 12px; color: var(--muted); }
+.le-del, .le-opt { display: flex; align-items: center; gap: 8px; min-height: 32px; cursor: pointer; }
+.le-del { flex: none; }
+.le-edit { flex: none; }
+.le-pick { max-width: 320px; }
+.le-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; align-items: center; }
+.le-bulk { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.le-bulk[hidden] { display: none; }
+.le-bar { flex-wrap: wrap; }
+.le-plan, .le-refused { margin: 0 0 8px; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; overflow-wrap: anywhere; }
+.le-left { margin: 8px 0 4px; }
+.le-chip { display: inline-block; margin: 2px 4px 2px 0; padding: 1px 8px; border: 1px solid var(--border); border-radius: 999px; background: var(--panel-2); max-width: 100%; overflow-wrap: anywhere; }
+.le-bad { border-left: 4px solid var(--danger, var(--accent)); }
+.le-draft { border-left: 4px solid var(--accent); }
+.le-over .le-overrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.le-overlink { display: flex; align-items: center; gap: 8px; min-height: 32px; font-weight: 600; flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+.le-over .le-cmd { flex: 1 1 140px; min-width: 0; }
+.le-overcounts .badge { white-space: normal; overflow-wrap: anywhere; }
+.le-overcounts { display: flex; flex-wrap: wrap; gap: 6px; }
+.le-emoji { flex: none; }
+@media (max-width: 700px) {
+  .le-inputs.le-cols-2, .le-inputs.le-cols-2.le-menu-first, .le-inputs.le-cols-3, .le-inputs.le-cols-5 { grid-template-columns: 1fr; }
+  .le-pick { max-width: none; }
+  .le-built.le-short { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+}
+@media (pointer: coarse) {
+  .le-tick, .le-del, .le-opt, .le-overlink, .le-tune { min-height: 44px; }
+  .le-tune input, .le-tune select { min-height: 44px; }
+  .le-page .btn { min-height: 44px; }
+  .le-page input[type="file"] { min-height: 44px; }
+  .le-rowlinks a { display: inline-flex; align-items: center; min-height: 44px; }
+}
+html[data-a11y-clear] :is(.le-tick, .le-del, .le-opt, .le-overlink, .le-tune, .le-tune input, .le-tune select), html[data-a11y-clear] .le-page input[type="file"] { min-height: 44px; }
+html[data-a11y-clear] .le-rowlinks a { display: inline-flex; align-items: center; min-height: 44px; }
+html[data-a11y-clear] .le-row { border-width: 2px; }

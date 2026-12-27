@@ -1,0 +1,68 @@
+{
+  "id": "cold_campfire",
+  "name": "The Cold Campfire",
+  "kind": "rest",
+  "picture": "goblin-camp",
+  "slot": "room",
+  "depth": [
+    2,
+    9
+  ],
+  "weight": 1,
+  "text": "Someone camped here not long ago: a kettle still hangs over the fire and a bedroll is laid out. Whoever it was left in a hurry.",
+  "choices": [
+    {
+      "id": "camp",
+      "type": "skill",
+      "label": "Make a proper camp",
+      "emoji": "🔥",
+      "roll": {
+        "skill": "survival",
+        "dc": 10
+      },
+      "success": {
+        "text": "Tea, a warm fire and an hour with your boots off.",
+        "heal": "lot"
+      },
+      "partial": {
+        "text": "The tea is stewed, but the rest is welcome.",
+        "heal": "little"
+      },
+      "failure": {
+        "text": "You doze off, and wake to find something small has been through your pack.",
+        "toll": 10
+      }
+    },
+    {
+      "id": "bedroll",
+      "type": "search",
+      "label": "Go through the bedroll",
+      "emoji": "🎒",
+      "roll": {
+        "skill": "investigation",
+        "dc": 10
+      },
+      "success": {
+        "text": "A purse under the pillow and a potion in the boot.",
+        "loot": "small",
+        "potion": 1
+      },
+      "partial": {
+        "text": "A purse under the pillow.",
+        "loot": "small"
+      },
+      "failure": {
+        "text": "Socks. Many socks."
+      }
+    },
+    {
+      "id": "on",
+      "type": "safe",
+      "label": "Move on",
+      "emoji": "🚶",
+      "success": {
+        "text": "Whatever made them leave in a hurry, you would rather not meet it sitting down."
+      }
+    }
+  ]
+}

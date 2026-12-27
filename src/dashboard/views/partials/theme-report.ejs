@@ -1,0 +1,32 @@
+<%# What the theme builder measured (src/themes.js report(): the registry's own measurements), in plain words. Used by the
+    builder page and by its live preview (POST …/themes/preview), so the two always say the same. %>
+<div class="tb-uses">
+  <h3 class="tb-h">Where this theme can be used</h3>
+  <ul class="tb-use-list">
+    <li class="<%= p.uses.website ? 'tb-pass' : 'tb-fail' %>"><span aria-hidden="true"><%= p.uses.website ? '✓' : '✗' %></span> <b>Website look and public pages</b>: <%= p.uses.website ? 'yes, every role passes in light, dark and AMOLED' : 'not until every role below passes (' + p.failing + ' to fix)' %></li>
+    <li class="<%= p.uses.pictures ? 'tb-pass' : 'tb-fail' %>"><span aria-hidden="true"><%= p.uses.pictures ? '✓' : '✗' %></span> <b>Pictures</b> (quote and rank cards, level-up pictures, event covers, the gradient map): <%= p.uses.pictures ? 'yes, the text sits on a plate that keeps it readable on every colour' : 'no: these colours can’t be made readable' %></li>
+    <li class="<%= p.embedCheck.pass ? 'tb-pass' : 'tb-warn' %>"><span aria-hidden="true"><%= p.embedCheck.pass ? '✓' : '!' %></span> <b>The bot’s messages</b>: yes; the side bar is <%= p.embedCheck.dark %>:1 on Discord dark and <%= p.embedCheck.light %>:1 on Discord light<%= p.embedCheck.pass ? '' : ' (about 2.5:1 is easy to see; weaker still works)' %>
+      <% if (p.embedFix) { %><button class="btn btn-small btn-ghost tb-fix" type="submit" name="fix" value="embed.<%= p.embedFix %>" data-tb-fix="embed" data-tb-value="<%= p.embedFix %>">Apply fix: #<%= p.embedFix %></button><% } %></li>
+    <li class="<%= p.uses.charts ? 'tb-pass' : 'tb-warn' %>"><span aria-hidden="true"><%= p.uses.charts ? '✓' : '!' %></span> <b>Charts</b> (Analytics): <%= p.chart.redBesideGreen ? 'red sits right beside green, so charts keep their own blue and violet (easy for colour-blind readers)' : p.uses.charts ? 'your theme’s colours' : 'with the website look only' %></li>
+  </ul>
+</div>
+<% if (p.fixes.length) { %>
+<div class="tb-fixes">
+  <h3 class="tb-h">Fixes</h3>
+  <p class="muted small">The nearest shade that passes. It replaces that role’s colour only; your 5 colours stay.</p>
+  <% p.fixes.forEach(function (f) { %>
+    <button class="btn btn-small tb-fix" type="submit" name="fix" value="<%= f.mode %>.<%= f.role %>.<%= f.value %>" data-tb-fix="<%= f.field %>" data-tb-value="<%= f.value %>"><span class="tb-chip" style="background: #<%= f.from %>"></span>→<span class="tb-chip" style="background: #<%= f.value %>"></span> Apply fix: <%= f.label %></button>
+  <% }) %>
+</div>
+<% } %>
+<details class="tb-measures" <%= p.failing ? 'open' : '' %>>
+  <summary>Every check (<%= p.words.length - p.failing %> of <%= p.words.length %> pass)</summary>
+  <table class="tb-table">
+    <thead><tr><th scope="col">Mode</th><th scope="col">What</th><th scope="col">Colour</th><th scope="col">Contrast</th><th scope="col">Result</th></tr></thead>
+    <tbody>
+      <% p.words.forEach(function (w) { %>
+        <tr class="<%= w.pass ? '' : 'tb-row-fail' %>"><td><%= w.modeName %></td><td><%= w.what %></td><td><span class="tb-chip" style="background: <%= w.color %>"></span> <%= w.color %></td><td><%= w.ratio %>:1 <span class="muted small"><%= w.against %>, needs <%= w.min %>:1</span></td><td><%= w.pass ? 'passes' : 'too faint' %></td></tr>
+      <% }) %>
+    </tbody>
+  </table>
+</details>

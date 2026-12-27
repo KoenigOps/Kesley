@@ -1,0 +1,76 @@
+{
+  "id": "guard_post",
+  "name": "The Empty Guard Post",
+  "kind": "entry",
+  "picture": "entrance",
+  "slot": "entry",
+  "depth": [
+    1,
+    1
+  ],
+  "weight": 2,
+  "text": "A stool, a cold lantern and a table with a half-played game of cards. One guard is still here, snoring under his helmet.",
+  "choices": [
+    {
+      "id": "tiptoe",
+      "type": "sneak",
+      "label": "Tiptoe past",
+      "emoji": "🤫",
+      "roll": {
+        "skill": "stealth",
+        "dc": 9
+      },
+      "success": {
+        "text": "He does not stir. You help yourself to the card game’s pot on the way.",
+        "loot": "small"
+      },
+      "partial": {
+        "text": "He mumbles something about soup. You are past."
+      },
+      "failure": {
+        "text": "He wakes, shouts, and throws his boot. It is a heavy boot.",
+        "hit": "light"
+      }
+    },
+    {
+      "id": "wake",
+      "type": "talk",
+      "label": "Ask him the way",
+      "emoji": "💬",
+      "roll": {
+        "skill": "persuasion",
+        "dc": 10
+      },
+      "success": {
+        "text": "Glad of the company, he tells you which doors to avoid.",
+        "bless": true
+      },
+      "partial": {
+        "text": "He points downwards and goes back to sleep."
+      },
+      "failure": {
+        "text": "He does not like being woken. You leave with a ringing ear.",
+        "hit": "light"
+      }
+    },
+    {
+      "id": "cards",
+      "type": "luck",
+      "label": "Finish the card game",
+      "emoji": "🃏",
+      "roll": {
+        "luck": 11
+      },
+      "success": {
+        "text": "The cards are kind. You win the pot.",
+        "loot": "small"
+      },
+      "partial": {
+        "text": "A draw. Nothing lost, nothing won."
+      },
+      "failure": {
+        "text": "You lose to a sleeping man. It stings more than a slap."
+      }
+    }
+  ]
+}

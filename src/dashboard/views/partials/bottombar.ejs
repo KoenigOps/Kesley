@@ -1,0 +1,41 @@
+<%#
+  The bottom bar on phones (900 px and narrower: where the side menu is the drawer). The header decides whether a page has
+  one and includes this file (bbMode): 'server' a server's dashboard pages: Home, Attention, Search, Menu. Only what the
+  member may open (the one door, can()): Home is the member's own first page (homeFor()), Attention only with a module in
+  their grid and counts only what they may see (the same count as the side menu), so every button is also in the menu.
+  'account' My servers, My page, Your themes and the logged-in account pages: My servers, My page, Search, Menu. Plain links
+  first, so it works without scripts (Search: the home's search box, or the menu; Menu: the side menu, which is part of the
+  page then). With scripts Search opens the quick jump and Menu the drawer (public/app.js). With the accessibility option
+  "Menu on the left", Menu comes first. Hidden on wide screens (style.css "the bottom bar").
+%>
+<%
+  var bbM = typeof bbMode !== 'undefined' && bbMode ? bbMode : null;
+  var bbItems = [];
+  if (bbM === 'server' && typeof guild !== 'undefined' && guild) {
+    var bbBase = '/servers/' + guild.id;
+    var bbCan = typeof can === 'function' ? can : function () { return false; };
+    var bbMods = Boolean(access && (access.full || bbCan('modules')));
+    var bbHome = typeof homeHref === 'string' && homeHref ? homeHref : (bbMods ? bbBase : '/servers');
+    var bbHere = typeof here === 'string' ? here : '';
+    var bbAtt = bbMods && typeof attentionOf === 'function' ? attentionOf().count : 0;
+    bbItems.push({ key: 'home', href: bbHome, icon: 'home', label: 'Home', current: bbHere === bbHome.split('?')[0], title: bbMods ? 'Overview' : 'Your first page' });
+    if (bbMods) bbItems.push({ key: 'attention', href: bbBase + '#attention', icon: 'alert', label: 'Attention', count: bbAtt, title: 'Needs attention' });
+    bbItems.push({ key: 'search', href: bbMods ? bbBase + '#modules' : '#sidebar', icon: 'search', label: 'Search', search: true, title: 'Search pages, settings and commands' });
+  } else if (bbM === 'account') {
+    var bbPath = typeof reqPath === 'string' ? reqPath : '';
+    bbItems.push({ key: 'servers', href: '/servers', icon: 'server', label: 'Servers', current: bbPath === '/servers', title: 'My servers' });
+    bbItems.push({ key: 'me', href: '/me', icon: 'user', label: 'My page', current: bbPath === '/me', title: 'My page' });
+    bbItems.push({ key: 'search', href: '#sidebar', icon: 'search', label: 'Search', search: true, title: 'Search pages, settings and commands' });
+  }
+  if (bbItems.length) bbItems.push({ key: 'menu', href: '#sidebar', icon: 'menu', label: 'Menu', menu: true, title: 'Menu' });
+%>
+<% if (bbItems.length) { %>
+<nav class="bbar" id="bbar" aria-label="<%= bbM === 'server' ? 'Main sections' : 'Your account' %>" data-bbar="<%= bbM %>">
+  <% bbItems.forEach(function (it) { %>
+    <a class="bbar-btn bbar-<%= it.key %>" href="<%= it.href %>" title="<%= it.title %>"<%- it.current ? ' aria-current="page"' : '' %><%- it.search ? ' data-quickjump data-bbar-search' : '' %><%- it.menu ? ' data-menu-open aria-controls="sidebar"' : '' %>>
+      <span class="bbar-ic"><%- icon(it.icon) %><% if (it.count) { %><b class="bbar-num" data-bbar-count="<%= it.count %>"><%= it.count > 99 ? '99+' : it.count %></b><% } %></span>
+      <span class="bbar-lbl"><%= it.label %></span><% if (it.count) { %><span class="sr-only">: <%= it.count %> <%= it.count === 1 ? 'thing needs' : 'things need' %> attention</span><% } %>
+    </a>
+  <% }) %>
+</nav>
+<% } %>

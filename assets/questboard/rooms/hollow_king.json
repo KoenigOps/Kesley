@@ -1,0 +1,110 @@
+{
+  "id": "hollow_king",
+  "name": "The Throne Hall",
+  "kind": "boss",
+  "picture": "boss",
+  "slot": "boss",
+  "depth": [
+    10,
+    10
+  ],
+  "weight": 2,
+  "text": "Pillars march into the dark towards a throne, and something on it stands up. The Hollow King has waited a long time for a visitor.",
+  "textFamily": "Pillars march into the dark towards a throne, and a suit of royal armour with nobody inside it stands up. The Hollow King has waited a long time for a visitor.",
+  "choices": [
+    {
+      "id": "fight",
+      "type": "fight",
+      "label": "Fight",
+      "emoji": "⚔️",
+      "roll": {
+        "attack": 14
+      },
+      "success": {
+        "text": "The crown rolls across the floor and stops at your feet.",
+        "loot": "huge",
+        "tags": [
+          "boss",
+          "defeat:king:1"
+        ],
+        "drop": "boss"
+      },
+      "partial": {
+        "text": "You win by a hair and will feel it for a week.",
+        "loot": "huge",
+        "hit": "heavy",
+        "floor1": true,
+        "tags": [
+          "boss",
+          "defeat:king:1"
+        ],
+        "drop": "boss"
+      },
+      "failure": {
+        "text": "The King’s blade is older than you and has had more practice.",
+        "hit": "heavy",
+        "again": true
+      }
+    },
+    {
+      "id": "rob",
+      "type": "sneak",
+      "label": "Rob the treasury",
+      "emoji": "🤫",
+      "roll": {
+        "skill": "stealth",
+        "dc": 14
+      },
+      "success": {
+        "text": "You fill your pack behind the throne and are gone before the King sits down again.",
+        "loot": "large"
+      },
+      "partial": {
+        "text": "A handful, and then you run.",
+        "loot": "medium",
+        "end": true
+      },
+      "failure": {
+        "text": "A cold hand closes on your collar.",
+        "hit": "heavy",
+        "again": true
+      }
+    },
+    {
+      "id": "riddle",
+      "type": "talk",
+      "label": "Challenge him to a riddle",
+      "emoji": "💬",
+      "roll": {
+        "skill": "persuasion",
+        "dc": 14
+      },
+      "success": {
+        "text": "He has not laughed in three hundred years. He lets you take what you can carry.",
+        "loot": "large"
+      },
+      "partial": {
+        "text": "He is not amused, but he is distracted.",
+        "again": true,
+        "next": 2
+      },
+      "failure": {
+        "text": "“Wrong,” says the King.",
+        "hit": "medium",
+        "again": true
+      }
+    },
+    {
+      "id": "flee",
+      "type": "flee",
+      "label": "Flee",
+      "emoji": "🏃",
+      "success": {
+        "text": "You leave with what you have, and with the King’s laughter behind you.",
+        "hit": "light",
+        "floor1": true,
+        "end": true
+      }
+    }
+  ]
+}

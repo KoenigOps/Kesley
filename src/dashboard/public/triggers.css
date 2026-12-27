@@ -1,0 +1,52 @@
+/* Triggers & Actions (views/triggers.ejs). Its own file, so style.css stays as it is. */
+.trg .rr-layout > * { min-width: 0; }
+.trg .rr-item b, .trg .rr-item span, .trg .panel-title, .trg .panel-desc, .trg .picker-item { overflow-wrap: anywhere; min-width: 0; }
+.trg .fields > .field { min-width: 0; }
+.trg .fields select, .trg .fields input { max-width: 100%; }
+
+/* Only the boxes that fit the chosen action or condition, without a script: every box names what it is for
+   (data-for), and the chosen option decides. A browser without :has() shows them all, as before. */
+.trg-group { margin: 12px 0 2px; font-size: 14px; }
+.trg .trg-wide { grid-column: 1 / -1; }
+.trg textarea { width: 100%; }
+.trg .trg-del { margin: 10px 0 0; }
+.trg .card-foot .btn { min-width: min(100%, 11em); }
+.trg .panels + .panel, .trg .trg-del + .panel { margin-top: 14px; }
+.trg form + .card { margin-top: 14px; }
+.trg .rr-new { white-space: normal; text-align: center; }
+.trg .field { --on: flex; }
+.trg span[data-for], .trg span[data-on] { --on: inline; }
+@supports selector(:has(*)) {
+  .trg-act [data-for], .trg-cond [data-for], .trg [data-on], .trg [data-who], .trg [data-actor] { display: none; }
+  .trg-act:has(select[name="a_type"] option[value="voice_lock"]:checked) [data-for~="voice_lock"],
+  .trg-act:has(select[name="a_type"] option[value="prank_fake_timeout"]:checked) [data-for~="prank_fake_timeout"],
+  .trg-act:has(select[name="a_type"] option[value="prank_fake_kick"]:checked) [data-for~="prank_fake_kick"],
+  .trg-act:has(select[name="a_type"] option[value="prank_fake_warn"]:checked) [data-for~="prank_fake_warn"],
+  .trg-act:has(select[name="a_type"] option[value="prank_fake_ban"]:checked) [data-for~="prank_fake_ban"],
+  .trg-act:has(select[name="a_type"] option[value="prank_react"]:checked) [data-for~="prank_react"],
+  .trg-act:has(select[name="a_type"] option[value="prank_title"]:checked) [data-for~="prank_title"],
+  .trg-act:has(select[name="a_type"] option[value="prank_echo"]:checked) [data-for~="prank_echo"],
+  .trg-act:has(select[name="a_type"] option[value="prank_nick"]:checked) [data-for~="prank_nick"],
+  .trg-act:has(select[name="a_type"] option[value="warn"]:checked) [data-for~="warn"],
+  .trg-act:has(select[name="a_type"] option[value="timeout"]:checked) [data-for~="timeout"],
+  .trg-act:has(select[name="a_type"] option[value="kick"]:checked) [data-for~="kick"],
+  .trg-act:has(select[name="a_type"] option[value="ban"]:checked) [data-for~="ban"],
+  .trg-act:has(select[name="a_type"] option[value="role_give"]:checked) [data-for~="role_give"],
+  .trg-act:has(select[name="a_type"] option[value="role_take"]:checked) [data-for~="role_take"],
+  .trg-act:has(select[name="a_type"] option[value="post"]:checked) [data-for~="post"],
+  .trg-act:has(select[name="a_type"] option[value="coins_give"]:checked) [data-for~="coins_give"],
+  .trg-act:has(select[name="a_type"] option[value="coins_take"]:checked) [data-for~="coins_take"],
+  .trg-cond:has(select[name="c_type"] option[value="role_has"]:checked) [data-for~="role_has"],
+  .trg-cond:has(select[name="c_type"] option[value="role_not"]:checked) [data-for~="role_not"],
+  .trg-cond:has(select[name="c_type"] option[value="level"]:checked) [data-for~="level"],
+  .trg-cond:has(select[name="c_type"] option[value="account_days"]:checked) [data-for~="account_days"],
+  .trg-cond:has(select[name="c_type"] option[value="server_days"]:checked) [data-for~="server_days"],
+  .trg-cond:has(select[name="c_type"] option[value="chance"]:checked) [data-for~="chance"],
+  .trg form:has(#trg-starts option[value="join"]:checked) [data-on="join"],
+  .trg form:has(#trg-starts option[value="level"]:checked) [data-on="level"],
+  .trg form:has(#trg-who option[value="roles"]:checked) [data-who="roles"],
+  .trg form:has(#test-actor option[value="other"]:checked) [data-actor="other"] { display: var(--on, block); }
+  .trg form:has(#trg-starts option[value="join"]:checked) .trg-nojoin:not(:checked) { display: none; }
+  /* one empty condition row at a time */
+  .trg-cond:has(select[name="c_type"] option[value=""]:checked) ~ .trg-cond:has(select[name="c_type"] option[value=""]:checked) { display: none; }
+}

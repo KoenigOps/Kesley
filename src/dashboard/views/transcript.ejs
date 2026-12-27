@@ -1,0 +1,63 @@
+<%- include('partials/header', { title: 'Ticket ' + (t.label || '#' + (t.number || '?')) }) %>
+<%# The transcript for staff, with share links and the ticket's kept files. The transcript itself is in a sandboxed frame
+    (no scripts, no forms); its files have signed addresses. %>
+<p class="crumbs"><a href="/servers/<%= guild.id %>/tickets">← Ticket Management</a></p>
+<div class="row-between">
+  <h1 class="page-title">Ticket <%= t.label || ('#' + (t.number || '?')) %>: <%= t.type || 'General' %></h1>
+  <a class="btn btn-small btn-ghost" href="/servers/<%= guild.id %>/tickets/<%= t.id %>/raw?download=1">Download</a>
+</div>
+<div class="transcript-meta">
+  <span>Opened by <b><%= t.user_tag || t.user_id %></b></span>
+  <span>Closed by <b><%= t.closed_by || 'auto-close' %></b></span>
+  <% if (t.reason) { %><span>Reason: <%= t.reason %></span><% } %>
+  <span>Rating: <%= t.rating ? '★'.repeat(t.rating) : '—' %></span>
+</div>
+<%# Related earlier tickets %>
+<% if (x && x.related && x.related.length) { %><p class="tr-related small"><b>Related:</b>
+  <% x.related.forEach(function (r, n) { %><%= n ? ' · ' : '' %><% if (r.href) { %><a href="<%= r.href %>"><%= r.text %></a><% } else { %><span class="<%= r.muted ? 'muted' : '' %>"><%= r.text %></span><% } %><% }) %></p><% } %>
+<% if (x) { %>
+<div class="tr-boxes">
+  <section class="card tr-box" id="share" aria-labelledby="share-title">
+    <div class="lbl-row"><h2 class="panel-title" id="share-title">Share links</h2><% if (x.helpShare) { %><%- include('partials/qhelp', { H: x.helpShare, label: 'Share links', hid: 'shareLinks' }) %><% } %></div>
+    <% if (x.made) { %>
+      <div class="notice notice-ok tr-made" role="status"><b>Your new link</b> (shown this once; copy it now):
+        <input class="tr-link" type="text" readonly value="<%= x.made.url %>" aria-label="The new share link">
+        <span class="muted small">Works until <time data-ts="<%= x.made.until %>"><%= new Date(x.made.until).toUTCString() %></time>.</span></div>
+    <% } %>
+    <p class="muted small">Anyone with a link reads this transcript without a login, read-only, until it runs out. At most <%= x.max %> working links per ticket.</p>
+    <% if (x.shares.length) { %>
+      <ul class="tr-shares">
+        <% x.shares.forEach(function (s) { %>
+          <li><span>By @<%= s.by %> · works until <time data-ts="<%= s.until %>"><%= new Date(s.until).toUTCString() %></time></span>
+            <% if (x.canShare) { %><form method="post" action="/servers/<%= guild.id %>/tickets/<%= t.id %>/unshare" class="inline-form"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="share" value="<%= s.id %>"><button class="btn btn-small btn-ghost btn-danger" type="submit">Revoke</button></form><% } %></li>
+        <% }) %>
+      </ul>
+    <% } else { %><p class="muted small">No working links.</p><% } %>
+    <% if (x.canShare) { %>
+      <form method="post" action="/servers/<%= guild.id %>/tickets/<%= t.id %>/share" class="tr-share-form" data-no-unsaved>
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <label class="date-box"><span class="muted small">Works for</span>
+          <select name="lifetime" data-plain aria-label="How long the link works">
+            <% Object.keys(x.lifetimes).forEach(function (k) { %><option value="<%= k %>"<%= k === '7d' ? ' selected' : '' %>><%= x.lifetimes[k] %></option><% }) %>
+          </select></label>
+        <button class="btn btn-small" type="submit">🔗 Make a link</button>
+      </form>
+    <% } %>
+  </section>
+  <section class="card tr-box" aria-labelledby="files-title">
+    <h2 class="panel-title" id="files-title">Kept files</h2>
+    <% if (!x.v2) { %><p class="muted small">This transcript was saved before files were kept: its pictures use Discord’s own links, which stop working after about a day.</p><% } %>
+    <p class="small"><%= x.files.kept %> kept<%= x.files.large ? ' · ' + x.files.large + ' too large to keep' : '' %><%= x.files.waiting ? ' · ' + x.files.waiting + ' still being copied' : '' %><%= x.files.deleted ? ' · ' + x.files.deleted + ' deleted' : '' %><%= x.files.other ? ' · ' + x.files.other + ' not kept' : '' %>.</p>
+    <p class="muted small"><%= x.archive ? 'In #' + x.archive + ', one private thread per ticket. They stay until an admin deletes them.' : 'No file archive channel is set (Tickets → Kept files and privacy requests), so new files are not kept.' %></p>
+    <% if (x.manager && (x.files.kept || x.files.waiting)) { %>
+      <form method="post" action="/servers/<%= guild.id %>/ticket-files/delete" class="inline-form" data-no-unsaved>
+        <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="channel" value="<%= t.channel_id %>"><input type="hidden" name="back" value="/servers/<%= guild.id %>/tickets/<%= t.id %>">
+        <button class="btn btn-small btn-ghost btn-danger" type="submit" data-confirm="Delete every kept file of this ticket? The archive thread is deleted; the transcript then says the files were deleted. This can’t be undone.">🗑️ Delete this ticket’s files</button>
+      </form>
+    <% } %>
+  </section>
+</div>
+<% } %>
+<p></p>
+<iframe class="transcript-frame" sandbox src="/servers/<%= guild.id %>/tickets/<%= t.id %>/raw" title="Transcript"></iframe>
+<%- include('partials/footer') %>

@@ -1,0 +1,11 @@
+<%# a "?" help for a setting that is not a field of a module's form (the ticket panel editor). Params: H (from helpFor(key),
+    or null: nothing is drawn), label, hid (unique in the page). The same markup as partials/field.ejs. %>
+<% if (H) { %>
+<details class="qhelp" data-qhelp>
+  <summary class="qhelp-q" aria-label="Help: <%= label %>"><span aria-hidden="true">?</span></summary>
+  <div class="qhelp-pop" id="qh_<%= hid %>" role="note" aria-label="Help: <%= label %>">
+    <p class="qhelp-text"><%= H.text %></p>
+    <p class="qhelp-ex"><b>In Discord:</b> <%= H.example %></p>
+  </div>
+</details>
+<% } %>

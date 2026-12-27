@@ -1,0 +1,61 @@
+<%- include('partials/header', { ownSide: true, title: 'Ticket Management · ' + guild.name }) %>
+<%- include('partials/guild-top', { crumb: true }) %>
+<div class="layout">
+  <%- include('partials/sidebar', { current: 'tickets' }) %>
+  <div class="module-page">
+    <div class="module-head">
+      <h1 class="page-title"><% if (typeof can === 'function' ? can('tickets') : (access && access.full)) { %><a href="/servers/<%= guild.id %>/m/tickets" class="crumb-link">Tickets</a> / <% } %>Ticket Management</h1>
+      <a class="btn btn-ghost btn-small" href="/servers/<%= guild.id %>/analytics?tab=tickets"><%- icon('chart') %> Analytics</a>
+    </div>
+    <p class="muted module-desc">Review, inspect and close tickets from one place.<% if (access && !access.full && access.panels) { %> You can see the panels you were given access to.<% } %></p>
+
+    <div class="kpis">
+      <div class="kpi"><span class="kpi-label"><%- icon('history') %> Open queue</span><b class="kpi-num"><%= stats.open %></b><span class="kpi-sub">Currently open tickets</span></div>
+      <div class="kpi"><span class="kpi-label"><%- icon('form') %> Created (7d)</span><b class="kpi-num"><%= stats.created7 %></b><span class="kpi-sub">Today: <%= stats.createdToday %></span></div>
+      <div class="kpi"><span class="kpi-label"><%- icon('check') %> Closed (7d)</span><b class="kpi-num"><%= stats.closed7 %></b><span class="kpi-sub">Today: <%= stats.closedToday %></span></div>
+      <div class="kpi"><span class="kpi-label"><%- icon('chart') %> All-time created</span><b class="kpi-num"><%= stats.all %></b><span class="kpi-sub">Closed: <%= stats.allClosed %> | Claimed: <%= stats.allClaimed %></span></div>
+    </div>
+    <%# Tickety's tickets, followed during the move, are counted apart from the numbers above %>
+    <% if (stats.tickety) { %>
+      <p class="muted small tk-tickety-line">Tickety (followed, counted apart): <b><%= stats.tickety.open %></b> open now<%= stats.tickety.unclaimed ? ' (' + stats.tickety.unclaimed + ' unclaimed)' : '' %> · last 7 days: <b><%= stats.tickety.opened %></b> opened, <b><%= stats.tickety.closed %></b> closed · <%= stats.tickety.allTime %> kept in this list. They are read-only here: the bot never acts in Tickety’s channels.</p>
+    <% } %>
+
+    <section class="panel">
+      <h3 class="panel-title">Tickets</h3>
+      <%# The list piece: sortable columns, filters, saved filters, a columns menu, a CSV export, and bulk actions for
+          members with Edit on Ticket management (close, set priority) %>
+      <%- include('partials/list', { list: list }) %>
+      <%# Every open ticket the filters above give (up to 500): a confirm page first, then in the background. Its own form,
+          not in the bulk bar: it needs no ticked row. %>
+      <% if (list.canBulk) { %>
+        <form method="post" action="/servers/<%= guild.id %>/tickets/bulk" class="tk-closeall">
+          <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="do" value="closeall"><input type="hidden" name="back" value="<%= list.query %>">
+          <button type="submit" class="btn btn-small btn-ghost"><%- icon('lock') %> Close all that match…</button>
+          <span class="help">Every open ticket the filters above give, up to 500. You see how many first.</span>
+        </form>
+      <% } %>
+    </section>
+
+    <% if (blocked) { %>
+      <section class="panel">
+        <h3 class="panel-title">Blocked from opening tickets</h3>
+        <% if (!blocked.length) { %><p class="muted small">Nobody is blocked.</p><% } %>
+        <% blocked.forEach(function (b) { %>
+          <form method="post" action="/servers/<%= guild.id %>/tickets/unblock" class="post-row">
+            <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="user" value="<%= b.user_id %>">
+            <span><b><%= b.name %></b> <span class="muted small"><%= b.user_id %><%= b.reason ? ' · ' + b.reason : '' %></span></span>
+            <button class="btn btn-small btn-ghost" type="submit">Unblock</button>
+          </form>
+        <% }) %>
+        <form method="post" action="/servers/<%= guild.id %>/tickets/block" class="filter-row">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <input type="text" name="user" placeholder="User ID to block" pattern="\d{17,20}">
+          <input type="text" name="reason" placeholder="Reason (optional)" maxlength="300">
+          <button class="btn btn-small" type="submit">Block</button>
+        </form>
+        <p class="help">You can also use <code>/ticket blacklist add</code> in Discord.</p>
+      </section>
+    <% } %>
+  </div>
+</div>
+<%- include('partials/footer') %>

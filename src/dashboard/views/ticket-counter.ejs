@@ -1,0 +1,17 @@
+<%- include('partials/header', { ownSide: true, title: 'Next ticket number' }) %>
+<%- include('partials/shell-open') %>
+<%# Set the number the next ticket gets (Manage Server); it never goes below a number already used, so numbers never repeat. %>
+<p class="crumbs"><a href="/servers/<%= guild.id %>/m/tickets"><%- icon('back') %> Tickets</a></p>
+<h1 class="page-title">Next ticket number</h1>
+<section class="card">
+  <p>The next ticket opened on any panel gets <b><%= nextLabel %></b>. <%= usedMax ? 'The highest number used so far is ' + usedLabel + '.' : 'No ticket has a number yet.' %></p>
+  <p class="muted small">Handy when you move from another ticket bot and want to carry on from its numbers. The number can’t go below <b><%= least %></b>: a number that was used is never given again. Only members with Manage Server can change it; the change is written in the Change history.</p>
+  <form method="post" action="/servers/<%= guild.id %>/ticket-counter" class="chg-actions" data-no-unsaved>
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <div class="field"><label for="tc-next">Next ticket number</label><input id="tc-next" type="number" name="next" min="<%= least %>" max="999999" value="<%= next %>" required inputmode="numeric"></div>
+    <button type="submit" class="btn">Save</button>
+    <a class="btn btn-ghost" href="/servers/<%= guild.id %>/m/tickets">Cancel</a>
+  </form>
+</section>
+<%- include('partials/shell-close') %>
+<%- include('partials/footer') %>

@@ -1,0 +1,141 @@
+<%# The custom theme builder (src/dashboard/themebuilder.js). Five colours (colour pickers plus hex, ↑ ↓ to reorder, drag on
+    a computer), the roles picked from them ("picked from your 5 colours"; Auto picks the best one), a live preview (website
+    in light, dark and AMOLED, a quote card, a rank card, an embed: CSS mocks, never a picture drawn on the server) and the
+    registry's measurements with "Apply fix". Works without scripts: Preview, Fix and the arrows post the form and nothing
+    is saved. %>
+<% if (serverMode) { %>
+<%- include('partials/header', { ownSide: true, title: title }) %>
+<%- include('partials/guild-top', { crumb: true }) %>
+<div class="layout">
+  <%- include('partials/sidebar', { current: null }) %>
+  <div class="module-page">
+    <div class="module-head"><h1 class="page-title"><a href="<%= base %>" class="crumb-link">Themes</a> / <%= id ? 'Edit theme' : 'New theme' %></h1></div>
+<% } else { %>
+<%- include('partials/header', { side: true, title: title }) %>
+<h1 class="page-title"><a href="/themes" class="crumb-link">Your themes</a> / <%= id ? 'Edit theme' : 'New theme' %></h1>
+<% } %>
+<% if (errors.length) { %><div class="notice" role="alert"><% errors.forEach(function (e) { %><p><%= e %></p><% }) %></div><% } %>
+<% if (limitReached) { %><div class="notice">You have <%= max %> themes already, the most <%= serverMode ? 'a server' : 'a member' %> can have: delete one on <a href="<%= base %>">the list</a> first. You can still try colours here.</div><% } %>
+
+<form method="get" action="<%= base %>/new" class="tb-start row-gap" aria-label="Start again from a theme">
+  <label for="tb-from" class="small">Start again from</label>
+  <select id="tb-from" name="from">
+    <option value="">Blank (calm greys)</option>
+    <optgroup label="Built-in themes"><% builtins.filter(function (b) { return (b.group || 'main') === 'main'; }).forEach(function (b) { %><option value="<%= b.value %>"><%= b.name %> · <%= b.mood %></option><% }) %></optgroup><optgroup label="Pride"><% builtins.filter(function (b) { return b.group === 'pride'; }).forEach(function (b) { %><option value="<%= b.value %>"><%= b.name %> · <%= b.desc %></option><% }) %></optgroup>
+  </select>
+  <button class="btn btn-small btn-ghost" type="submit">Start</button>
+</form>
+
+<div class="tb-grid">
+<form method="post" action="<%= base %>/save" class="panel tb-form" id="tb-form" data-tb-preview="<%= base %>/preview">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <% if (id) { %><input type="hidden" name="id" value="<%= id %>"><% } %>
+  <div class="field"><label for="tb-name">Name</label><input id="tb-name" type="text" name="name" maxlength="<%= nameMax %>" required value="<%= def.name %>" placeholder="Sunset over the dunes" autocomplete="off"><span class="muted small" data-tb-name-note>Plain text, up to <%= nameMax %> characters.</span></div>
+
+  <fieldset class="tb-stops" data-tb-stops>
+    <legend>Your 5 colours <small class="muted">(top to bottom of the gradient)</small></legend>
+    <% def.ramp.forEach(function (c, k) { %>
+      <div class="tb-stop" draggable="true" data-tb-stop="<%= k %>">
+        <span class="tb-grip" aria-hidden="true">⋮⋮</span>
+        <label class="tb-num" for="tb-s<%= k %>">Colour <%= k + 1 %></label>
+        <input type="color" value="#<%= c %>" data-tb-color="<%= k %>" aria-label="Colour <%= k + 1 %> (picker)">
+        <input id="tb-s<%= k %>" type="text" name="s<%= k %>" value="#<%= c %>" maxlength="7" pattern="#?[0-9a-fA-F]{6}" spellcheck="false" autocomplete="off" class="tb-hex" data-tb-hex="<%= k %>">
+        <span class="tb-move">
+          <button class="btn btn-small btn-ghost" type="submit" name="move" value="<%= k %>:up" aria-label="Move colour <%= k + 1 %> up"<%- k === 0 ? ' disabled' : '' %>>↑</button>
+          <button class="btn btn-small btn-ghost" type="submit" name="move" value="<%= k %>:down" aria-label="Move colour <%= k + 1 %> down"<%- k === 4 ? ' disabled' : '' %>>↓</button>
+        </span>
+      </div>
+    <% }) %>
+  </fieldset>
+
+  <details class="tb-roles" <%= ['light', 'dark'].some(function (m) { return def.roles[m].accent !== 'auto' || def.roles[m].heading !== 'auto'; }) || def.roles.embed !== 'auto' ? 'open' : '' %>>
+    <summary>Which colour does what <small class="muted">(Auto picks the best of your 5)</small></summary>
+    <% var roleSelect = function (name, label, value) {
+         var isFixed = value !== 'auto' && !/^s[0-4]$/.test(value); %>
+      <div class="field"><label for="tb-<%= name %>"><%= label %></label>
+        <select id="tb-<%= name %>" name="<%= name %>" data-tb-role>
+          <option value="auto" <%= value === 'auto' ? 'selected' : '' %>>Auto</option>
+          <% [0, 1, 2, 3, 4].forEach(function (k) { %><option value="s<%= k %>" <%= value === 's' + k ? 'selected' : '' %>>Colour <%= k + 1 %></option><% }) %>
+          <% if (isFixed) { %><option value="<%= value %>" selected>Own shade #<%= value %></option><% } %>
+        </select></div>
+    <% }; %>
+    <div class="fields-2">
+      <% roleSelect('lightAccent', 'Light mode: buttons and selected tabs', def.roles.light.accent) %>
+      <% roleSelect('lightHeading', 'Light mode: headings', def.roles.light.heading) %>
+      <% roleSelect('darkAccent', 'Dark and AMOLED: buttons and selected tabs', def.roles.dark.accent) %>
+      <% roleSelect('darkHeading', 'Dark and AMOLED: headings', def.roles.dark.heading) %>
+      <% roleSelect('embed', 'The side bar of the bot’s messages', def.roles.embed) %>
+    </div>
+    <p class="muted small">Text on buttons (near-black or white) is always picked for you. Body text never changes: a theme only tints the site.</p>
+  </details>
+
+  <div class="tb-report" data-tb-report aria-live="polite"><% if (p) { %><%- include('partials/theme-report', { p: p }) %><% } %></div>
+
+  <div class="save-bar tb-bar">
+    <button class="btn btn-ghost" type="submit" name="act" value="preview" data-tb-nojs>Preview</button>
+    <button class="btn" type="submit" name="act" value="save"<%- limitReached ? ' disabled' : '' %>><%- icon('check') %> <%= id ? 'Save changes' : 'Save theme' %></button>
+    <% if (id) { %><span class="muted small">A change shows everywhere this theme is used.</span><% } %>
+  </div>
+</form>
+
+<section class="panel tb-preview" aria-labelledby="tb-prev-title" id="preview">
+  <h2 class="panel-title" id="tb-prev-title">Preview</h2>
+  <% if (p) { %>
+  <p class="muted small">The website (a panel with a heading, a link, a button and tabs), a quote card, a rank card and a message of the bot, as they look with this theme. Pictures are drawn the same way by the bot.</p>
+  <div class="tb-sites">
+    <% ['light', 'dark', 'amoled'].forEach(function (m) { %>
+      <div class="tb-site" data-tb-mock="<%= m %>" data-mode="<%= m %>" style="<%= p.mocks[m] %>">
+        <span class="tb-site-mode"><%= m === 'amoled' ? 'AMOLED' : m === 'light' ? 'Light' : 'Dark' %></span>
+        <div class="tb-site-panel">
+          <p class="tb-site-h">Welcome settings</p>
+          <p class="tb-site-p">Greet new members. <a href="#preview" class="tb-site-a" tabindex="-1">See an example</a>.</p>
+          <div class="tb-site-tabs" aria-hidden="true"><span class="tb-pill on">Options</span><span class="tb-pill">Messages</span></div>
+          <div class="tb-site-row"><span class="tb-site-btn">Save</span><span class="tb-site-switch" aria-hidden="true"></span></div>
+        </div>
+      </div>
+    <% }) %>
+  </div>
+  <div class="tb-cards">
+    <figure class="tb-quote" data-tb-quote style="--tb-ramp: <%= p.gradient %>">
+      <span class="tb-quote-avatar" aria-hidden="true"></span>
+      <span class="tb-quote-plate" data-tb-plate="dark" style="background: <%= p.dark.plate %>; color: <%= p.dark.ink %>">
+        <span class="tb-quote-text">“Themes are free for everyone.”</span>
+        <span class="tb-quote-name" style="color: <%= p.dark.soft %>">— A member</span>
+      </span>
+      <figcaption class="sr-only">A quote card with this theme (dark text plate)</figcaption>
+    </figure>
+    <figure class="tb-quote tb-quote-light" data-tb-quote style="--tb-ramp: <%= p.gradient %>">
+      <span class="tb-quote-avatar" aria-hidden="true"></span>
+      <span class="tb-quote-plate" data-tb-plate="light" style="background: <%= p.light.plate %>; color: <%= p.light.ink %>">
+        <span class="tb-quote-text">“Light text plate.”</span>
+        <span class="tb-quote-name" style="color: <%= p.light.soft %>">— A member</span>
+      </span>
+      <figcaption class="sr-only">A quote card with this theme (light text plate)</figcaption>
+    </figure>
+    <figure class="tb-rank" data-tb-rank style="--tb-ramp: <%= p.gradient %>">
+      <span class="tb-rank-plate" style="background: <%= p.dark.plate %>; color: <%= p.dark.ink %>">
+        <span class="tb-rank-ring" style="border-color: <%= p.dark.accent %>" data-tb-accent-border></span>
+        <span class="tb-rank-text"><b>A member</b><span style="color: <%= p.dark.soft %>">Rank #3</span></span>
+        <span class="tb-rank-level" style="color: <%= p.dark.accent %>" data-tb-accent>Level 12</span>
+        <span class="tb-rank-bar"><span style="background: <%= p.dark.accent %>" data-tb-accent-bg></span></span>
+      </span>
+      <figcaption class="sr-only">A rank card with this theme</figcaption>
+    </figure>
+  </div>
+  <div class="tb-embeds">
+    <% ['dark', 'light'].forEach(function (d) { %>
+      <div class="tb-dc tb-dc-<%= d %>">
+        <span class="tb-dc-mode"><%= d === 'dark' ? 'Discord dark' : 'Discord light' %></span>
+        <div class="tb-embed" data-tb-embed style="border-left-color: <%= p.embed %>"><b>🎉 Giveaway</b><span>A message of the bot with this theme’s colour.</span></div>
+      </div>
+    <% }) %>
+  </div>
+  <% } else { %><p class="muted">Pick 5 colours to see the preview.</p><% } %>
+</section>
+</div>
+
+<% if (serverMode) { %>
+  </div>
+</div>
+<% } %>
+<%- include('partials/footer') %>

@@ -1,0 +1,10 @@
+<%- include('partials/header', { title: 'Error' }) %>
+<% var code = typeof statusCode === 'function' ? statusCode() : 0;
+   var heading = { 403: 'Not allowed', 404: 'Page not found', 413: 'Too much data', 429: 'Slow down a little', 500: 'Something went wrong' }[code] || 'Hmm…'; %>
+<section class="hero">
+  <%- include('partials/kesley', { pose: code === 404 ? 'thinking' : 'wrench', size: 170 }) %>
+  <h1><%= heading %></h1>
+  <p><%= message %></p>
+  <% if (user) { %><a class="btn" href="/servers">Back to servers</a><% } else { %><a class="btn" href="/">Back to the homepage</a><% } %>
+</section>
+<%- include('partials/footer') %>

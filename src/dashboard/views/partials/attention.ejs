@@ -1,0 +1,61 @@
+<%#
+  "Needs attention", on top of a server's home. Each item: a plain sentence and one button, most important first
+  (src/attention.js). "Hide" keeps it off this member's list for 7 days, or until that exact problem changes; the hidden
+  ones fold away below. Works without scripts (plain forms). att: { items, hidden, count, failed }.
+%>
+<% var A = typeof att !== 'undefined' && att ? att : { items: [], hidden: [], count: 0 }; %>
+<% var toneIcon = { problem: 'alert', waiting: 'clock', todo: 'checklist' }; %>
+<% var toneName = { problem: 'Problem', waiting: 'Waiting', todo: 'To do' }; %>
+<section class="attention panel" id="attention" aria-labelledby="att-title" data-attention="<%= A.count %>">
+  <div class="att-head">
+    <h2 class="att-title" id="att-title">Needs attention</h2>
+    <% if (A.count) { %><span class="att-badge" aria-label="<%= A.count %> item<%= A.count === 1 ? '' : 's' %>"><%= A.count %></span><% } %>
+  </div>
+  <% if (A.items.length) { %>
+    <ol class="att-list">
+      <% A.items.forEach(function (it) { %>
+        <li class="att-item att-<%= it.tone %>" data-att="<%= it.key %>">
+          <span class="att-ic" title="<%= toneName[it.tone] %>"><%- icon(toneIcon[it.tone] || 'alert') %><span class="sr-only"><%= toneName[it.tone] %>:</span></span>
+          <p class="att-text"><%= it.text %></p>
+          <div class="att-actions">
+            <a class="btn btn-small" href="<%= it.button.href %>"><%= it.button.label %></a>
+            <details class="att-hide">
+              <summary class="btn btn-small btn-ghost" aria-label="Hide this item">Hide</summary>
+              <form method="post" action="/servers/<%= guild.id %>/attention" class="att-hide-pop">
+                <input type="hidden" name="_csrf" value="<%= csrf %>">
+                <input type="hidden" name="item" value="<%= it.key %>">
+                <button type="submit" name="how" value="week" class="att-hide-btn">Hide for 7 days</button>
+                <button type="submit" name="how" value="never" class="att-hide-btn">Don’t show again<small>Until this exact problem changes</small></button>
+              </form>
+            </details>
+          </div>
+        </li>
+      <% }) %>
+    </ol>
+  <% } else { %>
+    <div class="empty-box att-empty">
+      <span class="empty-ic"><%- icon('check') %></span>
+      <b>Everything looks good</b>
+      <p class="muted"><%= A.failed ? 'The checks couldn’t run just now. Reload the page in a moment.' : 'Nothing needs your attention right now. New problems show up here by themselves.' %></p>
+      <% if (typeof simpleLeft === 'number' && simpleLeft > 0) { %><a class="btn btn-small btn-ghost" href="/servers/<%= guild.id %>/simple-setup"><%- icon('wand') %> Switch on more with Simple setup</a><% } %>
+    </div>
+  <% } %>
+  <%# The checker, for what this list can't know %>
+  <p class="att-why muted small">Something else not doing what you expect? <a href="/servers/<%= guild.id %>/why">Why isn’t this working?</a> checks one feature for you.</p>
+  <% if (A.hidden.length) { %>
+    <details class="att-hidden">
+      <summary class="link-btn small"><%= A.hidden.length %> hidden by you</summary>
+      <ul class="att-hidden-list">
+        <% A.hidden.forEach(function (it) { %>
+          <li>
+            <span class="muted small"><%= it.text %></span>
+            <form method="post" action="/servers/<%= guild.id %>/attention">
+              <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="item" value="<%= it.key %>">
+              <button type="submit" name="how" value="show" class="btn btn-small btn-ghost">Show again</button>
+            </form>
+          </li>
+        <% }) %>
+      </ul>
+    </details>
+  <% } %>
+</section>

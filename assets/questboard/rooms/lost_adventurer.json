@@ -1,0 +1,112 @@
+{
+  "id": "lost_adventurer",
+  "name": "The Lost Adventurer",
+  "kind": "adventurer",
+  "picture": "lost-adventurer",
+  "slot": "room",
+  "depth": [
+    2,
+    8
+  ],
+  "weight": 2,
+  "text": "A young adventurer sits against the wall with a twisted ankle, a snapped sword and a map held upside down. “Is this the way out?” they ask. It is not.",
+  "choices": [
+    {
+      "id": "bind",
+      "type": "skill",
+      "label": "Bind the ankle",
+      "emoji": "🩹",
+      "roll": {
+        "skill": "medicine",
+        "dc": 11
+      },
+      "success": {
+        "text": "A good splint and a better pep talk. They press their purse on you and limp off the right way.",
+        "loot": "medium",
+        "tags": [
+          "helped"
+        ]
+      },
+      "partial": {
+        "text": "It will hold. They thank you with the potion they were too proud to drink.",
+        "potion": 1,
+        "tags": [
+          "helped"
+        ]
+      },
+      "failure": {
+        "text": "You make it slightly worse. They forgive you."
+      }
+    },
+    {
+      "id": "way",
+      "type": "skill",
+      "label": "Show them the way out",
+      "emoji": "🗺️",
+      "roll": {
+        "skill": "survival",
+        "dc": 11
+      },
+      "success": {
+        "text": "“May your dice be kind,” they say as they go, and somehow it sticks.",
+        "bless": true,
+        "tags": [
+          "helped"
+        ]
+      },
+      "partial": {
+        "text": "You turn the map the right way up. They give you what coins they have.",
+        "loot": "small",
+        "tags": [
+          "helped"
+        ]
+      },
+      "failure": {
+        "text": "You argue about the map until you are both lost. You find your own way again, eventually."
+      }
+    },
+    {
+      "id": "share",
+      "type": "safe",
+      "label": "Share your rations",
+      "emoji": "🥖",
+      "success": {
+        "text": "You eat together in the dark. It is the best meal of the dive.",
+        "heal": "little",
+        "tags": [
+          "helped"
+        ]
+      }
+    },
+    {
+      "id": "cheer",
+      "type": "talk",
+      "label": "Sing them back on their feet",
+      "emoji": "🎶",
+      "only": [
+        "bard"
+      ],
+      "roll": {
+        "skill": "performance",
+        "dc": 10
+      },
+      "success": {
+        "text": "One marching song and they are up, limping in step. They press their purse on you and promise to hum it all the way home.",
+        "loot": "medium",
+        "tags": [
+          "helped"
+        ]
+      },
+      "partial": {
+        "text": "They smile for the first time today, and share what they have.",
+        "heal": "little",
+        "tags": [
+          "helped"
+        ]
+      },
+      "failure": {
+        "text": "It is a sad song, as it turns out. You both sit for a moment."
+      }
+    }
+  ]
+}

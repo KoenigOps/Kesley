@@ -1,0 +1,27 @@
+<%- include('partials/header', { title: 'Transcripts' }) %>
+<%# The transcripts this member may read: a panel's "Roles that may read this panel's transcripts", or Ticket management
+    (View). Only closed tickets' transcripts; nothing to change here. %>
+<p class="crumbs"><a href="/servers">← Servers</a><% if (staff) { %> · <a href="/servers/<%= guild.id %>/tickets">Ticket Management</a><% } %></p>
+<h1 class="page-title">Transcripts · <%= guild.name %></h1>
+<p class="muted small"><%= panelNames.length ? 'Panels: ' + panelNames.join(', ') + '.' : 'No panel’s transcripts are open to you.' %></p>
+<form method="get" action="/servers/<%= guild.id %>/transcripts" class="filter-row tr-search">
+  <label class="search-box lt-search"><%- icon('search') %><input type="search" name="q" value="<%= q %>" placeholder="Search by member, ticket number or reason…" aria-label="Search" maxlength="80"></label>
+  <label class="check-box"><input type="checkbox" name="inmsg" value="1"<%= inMsg ? ' checked' : '' %>> Search in messages too</label>
+  <button class="btn btn-small" type="submit">Search</button>
+</form>
+<p class="muted small"><%= total %> transcript<%= total === 1 ? '' : 's' %><%= q ? ' found' : '' %>.</p>
+<% if (rows.length) { %>
+  <ul class="tr-list">
+    <% rows.forEach(function (r) { %>
+      <li class="card tr-row"><a class="tr-open" href="/servers/<%= guild.id %>/transcripts/<%= r.id %>"><b><%= r.label %></b> · <%= r.panel %> · @<%= r.owner %></a>
+        <span class="muted small">Closed <time data-ts="<%= r.closed %>"><%= new Date(r.closed).toUTCString() %></time></span>
+        <% if (r.line) { %><span class="tr-line small"><%- r.line.replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }).replace(/\u0001/g, '<mark>').replace(/\u0002/g, '</mark>') %></span><% } %></li>
+    <% }) %>
+  </ul>
+  <% if (pages > 1) { %>
+    <nav class="pager" aria-label="Pages"><% if (page > 1) { %><a class="btn btn-small btn-ghost" href="?q=<%= encodeURIComponent(q) %><%= inMsg ? '&inmsg=1' : '' %>&page=<%= page - 1 %>">← Newer</a><% } %>
+      <span class="muted small">Page <%= page %> of <%= pages %></span>
+      <% if (page < pages) { %><a class="btn btn-small btn-ghost" href="?q=<%= encodeURIComponent(q) %><%= inMsg ? '&inmsg=1' : '' %>&page=<%= page + 1 %>">Older →</a><% } %></nav>
+  <% } %>
+<% } else { %><div class="card"><p class="muted">No transcripts<%= q ? ' match your search' : ' yet' %>.</p></div><% } %>
+<%- include('partials/footer') %>

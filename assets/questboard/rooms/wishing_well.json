@@ -1,0 +1,82 @@
+{
+  "id": "wishing_well",
+  "name": "The Wishing Well",
+  "kind": "event",
+  "picture": "shrine",
+  "slot": "event",
+  "depth": [
+    2,
+    9
+  ],
+  "weight": 2,
+  "text": "A stone well stands where the passage widens. The bucket is new, the rope is sound, and a wooden sign says WISHES in careful letters and, smaller, NO REFUNDS.",
+  "choices": [
+    {
+      "id": "wish",
+      "type": "luck",
+      "label": "Toss in 5 coins and wish",
+      "emoji": "✨",
+      "cost": {
+        "coins": 5
+      },
+      "roll": {
+        "luck": 10
+      },
+      "success": {
+        "text": "Something far down says “granted”, and sounds as if it means it.",
+        "bless": true
+      },
+      "partial": {
+        "text": "The well burps. You feel a little better, which may have nothing to do with it.",
+        "heal": "little"
+      },
+      "failure": {
+        "text": "Splash. Nothing. The sign did warn you."
+      }
+    },
+    {
+      "id": "drink",
+      "type": "skill",
+      "label": "Drink from the bucket",
+      "emoji": "🪣",
+      "roll": {
+        "save": "con",
+        "dc": 11
+      },
+      "success": {
+        "text": "Cold, clean and a little fizzy. Your legs stop complaining.",
+        "heal": "little"
+      },
+      "partial": {
+        "text": "It tastes of pennies. You have had worse."
+      },
+      "failure": {
+        "text": "It tastes of pennies and regret.",
+        "hit": "light",
+        "floor1": true
+      }
+    },
+    {
+      "id": "fish",
+      "type": "skill",
+      "label": "Fish out old wishes",
+      "emoji": "🎣",
+      "roll": {
+        "skill": "sleight_of_hand",
+        "dc": 13
+      },
+      "success": {
+        "text": "Other people’s wishes come up by the handful. They were not using them.",
+        "loot": "small"
+      },
+      "partial": {
+        "text": "One coin, and a frog who looks disappointed in you.",
+        "coins": 1
+      },
+      "failure": {
+        "text": "The well takes this personally.",
+        "curse": true
+      }
+    }
+  ]
+}

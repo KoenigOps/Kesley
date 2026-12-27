@@ -1,0 +1,132 @@
+<%- include('partials/header', { ownSide: true, title: 'Discord AutoMod' }) %>
+<%- include('partials/shell-open') %>
+<h1 class="page-title">Discord AutoMod rules</h1>
+<p class="muted">These are Discord’s own AutoMod rules (the same as Server Settings → AutoMod). They run on Discord’s side, so they keep working while the bot restarts or is offline. The bot’s own <a href="/servers/<%= guild.id %>#automod">Auto Moderation</a> adds extra filters on top.</p>
+
+<% if (error) { %>
+  <div class="notice"><%= error %></div>
+<% } else { %>
+
+<%
+  function ruleForm(r, isNew, triggerType) {
+    var t = isNew ? triggerType : r.triggerType;
+    var v = r || { name: TYPES[t].label, enabled: true, keywords: '', regex: '', allowList: '', presets: [], mentionLimit: 10, raidProtection: true, block: true, customMessage: '', blockInteraction: true, alertChannel: '', timeout: 0, exemptRoles: [], exemptChannels: [] };
+    return { t: t, v: v };
+  }
+%>
+
+<div class="card">
+  <h2>Add a rule</h2>
+  <p class="muted">Discord allows 6 “Blocked words” rules and 1 of each other type.</p>
+  <div class="am-add">
+    <form method="post" action="/servers/<%= guild.id %>/automod-rules/recommended">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <button class="btn" type="submit">Add recommended rules</button>
+      <p class="muted small">Blocks slurs and sexual content, Discord’s spam filter, and mention spam (10+ mentions, with raid protection). Alerts go to your mod log channel. Only adds what you don’t have yet.</p>
+    </form>
+    <div class="am-types">
+      <% Object.keys(TYPES).forEach(function (t) { var info = TYPES[t]; var used = counts[t] || 0; %>
+        <a class="am-type <%= used >= info.max ? 'disabled' : '' %>" href="<%= used >= info.max ? '#' : '#new-' + info.key %>">
+          <b><%= info.label %></b> <span class="muted small">(<%= used %>/<%= info.max %>)</span>
+          <span class="muted small"><%= info.help %></span>
+        </a>
+      <% }) %>
+    </div>
+  </div>
+</div>
+
+<% var forms = rules.map(function (r) { return { r: r, isNew: false }; });
+   Object.keys(TYPES).forEach(function (t) { if ((counts[t] || 0) < TYPES[t].max) forms.push({ r: null, isNew: true, t: Number(t) }); }); %>
+
+<% forms.forEach(function (entry) {
+     var f = ruleForm(entry.r, entry.isNew, entry.t); var t = f.t; var v = f.v; var info = TYPES[t] || { key: 'other', label: 'Other' };
+     var anchor = entry.isNew ? 'new-' + info.key : 'rule-' + v.id;
+     var action = entry.isNew ? '/servers/' + guild.id + '/automod-rules/new' : '/servers/' + guild.id + '/automod-rules/' + v.id; %>
+  <form class="card am-rule <%= entry.isNew ? 'am-new' : '' %>" id="<%= anchor %>" method="post" action="<%= action %>" <%= entry.isNew ? 'hidden' : '' %>>
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <% if (entry.isNew) { %><input type="hidden" name="triggerType" value="<%= t %>"><% } %>
+    <div class="card-head">
+      <div>
+        <h2><%= entry.isNew ? 'New: ' : '' %><%= v.name %></h2>
+        <p class="muted"><span class="badge"><%= info.label %></span> <%= info.help || '' %></p>
+      </div>
+      <% if (!entry.isNew) { %>
+        <label class="switch" title="Rule on or off"><input type="checkbox" name="enabled" <%= v.enabled ? 'checked' : '' %>><span class="slider"></span></label>
+      <% } %>
+    </div>
+
+    <div class="fields">
+      <div class="field"><label>Rule name</label><input type="text" name="name" value="<%= v.name %>" maxlength="100"></div>
+
+      <% if (t === T.Keyword || t === T.MemberProfile) { %>
+        <div class="field field-textarea"><label>Words to block (one per line, max 60 characters each). <span class="muted">Use *word* to also match inside other words.</span></label>
+          <textarea name="keywords" rows="5"><%= v.keywords %></textarea></div>
+        <div class="field field-textarea"><label>Advanced: patterns (regex), one per line, max 10</label><textarea name="regex" rows="2"><%= v.regex %></textarea></div>
+        <div class="field field-textarea"><label>Allowed words (never blocked), one per line</label><textarea name="allowList" rows="2"><%= v.allowList %></textarea></div>
+      <% } %>
+
+      <% if (t === T.KeywordPreset) { %>
+        <div class="field"><label>Discord’s word lists</label>
+          <% PRESETS.forEach(function (p) { %>
+            <label class="check"><input type="checkbox" name="presets" value="<%= p.id %>" <%= v.presets.indexOf(p.id) !== -1 ? 'checked' : '' %>> <%= p.label %></label>
+          <% }) %>
+        </div>
+        <div class="field field-textarea"><label>Allowed words (never blocked), one per line</label><textarea name="allowList" rows="3"><%= v.allowList %></textarea></div>
+      <% } %>
+
+      <% if (t === T.MentionSpam) { %>
+        <div class="field"><label>Max mentions in one message</label><input type="number" name="mentionLimit" min="1" max="50" value="<%= v.mentionLimit || 10 %>"></div>
+        <div class="field"><label class="check"><input type="checkbox" name="raidProtection" <%= v.raidProtection ? 'checked' : '' %>> Raid protection (Discord spots mention raids)</label></div>
+      <% } %>
+
+      <div class="field am-actions"><label>What happens</label>
+        <% if (t === T.MemberProfile) { %>
+          <label class="check"><input type="checkbox" name="blockInteraction" <%= v.blockInteraction ? 'checked' : '' %>> Stop them from chatting until they change their name</label>
+        <% } else { %>
+          <label class="check"><input type="checkbox" name="block" <%= v.block ? 'checked' : '' %>> Block the message</label>
+          <input type="text" name="customMessage" value="<%= v.customMessage %>" maxlength="150" placeholder="Message the member sees (optional)">
+        <% } %>
+      </div>
+      <div class="field"><label>Send an alert to</label>
+        <select name="alertChannel">
+          <option value="">— no alert —</option>
+          <% channels.forEach(function (c) { %><option value="<%= c.id %>" <%= c.id === v.alertChannel ? 'selected' : '' %>>#<%= c.name %></option><% }) %>
+        </select>
+      </div>
+      <% if (t === T.Keyword || t === T.MentionSpam) { %>
+        <div class="field"><label>Also time out the member</label>
+          <select name="timeout">
+            <% TIMEOUTS.forEach(function (o) { %><option value="<%= o[0] %>" <%= o[0] === v.timeout ? 'selected' : '' %>><%= o[1] %></option><% }) %>
+          </select>
+        </div>
+      <% } %>
+      <div class="field field-roles"><label>Not for these roles</label>
+        <%- include('partials/picker', { name: 'exemptRoles', items: roles, selected: v.exemptRoles, kind: 'roles' }) %></div>
+      <% if (t !== T.MemberProfile) { %>
+        <div class="field field-channels"><label>Not in these channels</label>
+          <%- include('partials/picker', { name: 'exemptChannels', items: channels, selected: v.exemptChannels, kind: 'channels' }) %></div>
+      <% } %>
+    </div>
+
+    <div class="card-foot">
+      <% if (!entry.isNew) { %>
+        <button class="btn btn-ghost btn-danger" type="submit" formaction="<%= action %>/delete" data-confirm="Delete this rule?">Delete</button>
+      <% } %>
+      <button class="btn" type="submit"><%= entry.isNew ? 'Create rule' : 'Save' %></button>
+    </div>
+  </form>
+<% }) %>
+
+<% if (!rules.length) { %><div class="card"><%- include('partials/empty', { ic: 'shield', title: 'No AutoMod rules yet', text: 'Click <b>Add recommended rules</b> for a good start.' }) %></div><% } %>
+<% } %>
+
+<script nonce="<%= typeof nonce !== 'undefined' ? nonce : '' %>">
+  // Show the "new rule" form you picked
+  function showNew() {
+    document.querySelectorAll('.am-new').forEach(function (f) { f.hidden = '#' + f.id !== location.hash; });
+  }
+  window.addEventListener('hashchange', showNew);
+  showNew();
+</script>
+<%- include('partials/shell-close') %>
+<%- include('partials/footer') %>

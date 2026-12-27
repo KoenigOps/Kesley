@@ -1,0 +1,114 @@
+<%- include('partials/header', { ownSide: true, pageCss: 'logsearch.css', title: 'Log search · ' + guild.name }) %>
+<%- include('partials/guild-top', { crumb: true }) %>
+<div class="layout">
+  <%- include('partials/sidebar', { current: 'logging' }) %>
+  <div class="module-page">
+    <div class="module-head">
+      <h1 class="page-title"><a href="/servers/<%= guild.id %>" class="crumb-link">Modules</a> / <a href="/servers/<%= guild.id %>/m/logging" class="crumb-link">Action Log</a> / Log search</h1>
+      <span class="badge"><%= enabled ? 'module is on' : 'module is off' %></span>
+    </div>
+    <p class="muted module-desc">Search saved Action Log and module log entries from the last <%= retentionDays %> days (up to 250,000 entries per server). Deleted and edited message texts are searchable too.</p>
+
+    <% if (brokenLogs && brokenLogs.length) { %>
+      <p class="notice" role="status">⚠️ A log channel stopped working: <% brokenLogs.forEach(function (b, idx) { %><%= idx ? ', ' : '' %><code><%= b.channelId %></code> (<%= b.reason %>)<% }) %>. Posting there is paused for 15 minutes and will resume automatically once permissions are fixed.</p>
+    <% } %>
+
+    <form method="get" action="/servers/<%= guild.id %>/log-search" class="panel ls-form">
+      <div class="ls-field">
+        <label for="ls-words">Words</label>
+        <input id="ls-words" type="search" name="q" value="<%= q.words %>" placeholder="Search headline or message text">
+      </div>
+      <div class="ls-field">
+        <label for="ls-member">Member (name or ID)</label>
+        <input id="ls-member" type="text" name="member" value="<%= q.member %>" placeholder="Name or Discord ID">
+      </div>
+      <div class="ls-field">
+        <label for="ls-cat">Category</label>
+        <select id="ls-cat" name="category">
+          <option value="">All categories</option>
+          <% CATEGORIES.forEach(function (c) { %>
+            <option value="<%= c.id %>" <%= q.category === c.id ? 'selected' : '' %>><%= c.label %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="ls-field">
+        <label for="ls-kind">Kind</label>
+        <select id="ls-kind" name="kind">
+          <option value="">All kinds</option>
+          <% EVENT_GROUPS.forEach(function (grp) { %>
+            <optgroup label="<%= grp.title %>">
+              <% grp.events.forEach(function (pair) { %>
+                <option value="<%= pair[0] %>" <%= q.kind === pair[0] ? 'selected' : '' %>><%= pair[1] %></option>
+              <% }) %>
+            </optgroup>
+          <% }) %>
+          <optgroup label="Other module logs">
+            <% EXTRA_KINDS.forEach(function (pair) { %>
+              <option value="<%= pair[0] %>" <%= q.kind === pair[0] ? 'selected' : '' %>><%= pair[1] %></option>
+            <% }) %>
+          </optgroup>
+        </select>
+      </div>
+      <div class="ls-field">
+        <label for="ls-chan">Channel</label>
+        <select id="ls-chan" name="channel">
+          <option value="">All channels</option>
+          <% (channels || []).forEach(function (c) { %>
+            <option value="<%= c.id %>" <%= q.channel === c.id ? 'selected' : '' %>>#<%= c.name %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="ls-field">
+        <label for="ls-from">From date</label>
+        <input id="ls-from" type="date" name="from" value="<%= q.from %>">
+      </div>
+      <div class="ls-field">
+        <label for="ls-to">To date</label>
+        <input id="ls-to" type="date" name="to" value="<%= q.to %>">
+      </div>
+      <div class="ls-actions">
+        <button class="btn btn-primary" type="submit">Search</button>
+        <a class="btn btn-ghost" href="/servers/<%= guild.id %>/log-search">Clear filters</a>
+        <a class="btn btn-ghost" href="/servers/<%= guild.id %>/m/logging">← Back to Action Log</a>
+      </div>
+    </form>
+
+    <p class="muted small">Showing <b><%= rows.length %></b> of <b><%= total %><%= more ? '+' : '' %></b> matching <%= total === 1 ? 'entry' : 'entries' %> (page <%= page %> of <%= pages %>).</p>
+
+    <% if (!rows.length) { %>
+      <div class="panel"><p class="muted">No saved log entries match your filters.</p></div>
+    <% } else { %>
+      <div class="ls-list">
+        <% rows.forEach(function (r) { %>
+          <article class="ls-item">
+            <div class="ls-top">
+              <div class="ls-meta">
+                <span class="badge"><%= r.category %></span>
+                <span class="badge"><%= r.kindLabel %></span>
+              </div>
+              <time class="muted" data-ts="<%= r.created_at %>"><%= new Date(r.created_at).toUTCString() %></time>
+            </div>
+            <p class="ls-head"><%= r.headline %></p>
+            <% if (r.body) { %><div class="ls-body"><%= r.body.slice(0, 600) %><%= r.body.length > 600 ? '…' : '' %></div><% } %>
+            <div class="ls-foot">
+              <% if (r.actor_id) { %><span>By: <%= r.actorName || '' %> <code><%= r.actor_id %></code></span><% } %>
+              <% if (r.target_id) { %><span>User: <%= r.targetName || '' %> <code><%= r.target_id %></code></span><% } %>
+              <% if (r.channel_id) { %><span>Channel: <%= r.channelName ? '#' + r.channelName : '' %> <code><%= r.channel_id %></code></span><% } %>
+              <% if (r.message_id) { %><span>Message: <code><%= r.message_id %></code></span><% } %>
+              <% if (r.jumpUrl) { %><a href="<%= r.jumpUrl %>" target="_blank" rel="noopener">Open in Discord ↗</a><% } %>
+            </div>
+          </article>
+        <% }) %>
+      </div>
+    <% } %>
+
+    <% if (pages > 1) { %>
+      <nav class="ls-pager" aria-label="Log search pages">
+        <% if (page > 1) { %><a class="btn btn-ghost" href="<%= buildPageUrl(page - 1) %>">← Previous</a><% } else { %><span></span><% } %>
+        <span class="muted small">Page <%= page %> of <%= pages %></span>
+        <% if (page < pages) { %><a class="btn btn-ghost" href="<%= buildPageUrl(page + 1) %>">Next →</a><% } else { %><span></span><% } %>
+      </nav>
+    <% } %>
+  </div>
+</div>
+<%- include('partials/footer') %>

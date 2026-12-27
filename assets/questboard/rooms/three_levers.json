@@ -1,0 +1,90 @@
+{
+  "id": "three_levers",
+  "name": "The Three Levers",
+  "kind": "puzzle",
+  "picture": "puzzle-door",
+  "slot": "room",
+  "depth": [
+    2,
+    9
+  ],
+  "weight": 3,
+  "text": "Three levers stick out of the wall: one iron, one brass, one wood. Above them someone has scratched a helpful arrow. It points at all three.",
+  "choices": [
+    {
+      "id": "pull",
+      "type": "luck",
+      "label": "Pull one and hope",
+      "emoji": "🎰",
+      "roll": {
+        "luck": 11
+      },
+      "success": {
+        "text": "A panel slides open on somebody’s stash.",
+        "loot": "medium"
+      },
+      "partial": {
+        "text": "A door opens. A plain one, but a door."
+      },
+      "failure": {
+        "text": "The floor tilts and tips you down a chute into the next room.",
+        "hit": "medium"
+      }
+    },
+    {
+      "id": "wires",
+      "type": "search",
+      "label": "Follow the wires",
+      "emoji": "🔍",
+      "roll": {
+        "skill": "investigation",
+        "dc": 12
+      },
+      "success": {
+        "text": "Brass, then wood, never iron. The hidden door opens on a shelf of forgotten valuables.",
+        "loot": "medium",
+        "tags": [
+          "door"
+        ]
+      },
+      "partial": {
+        "text": "You find the lever that only opens the way on. Good enough."
+      },
+      "failure": {
+        "text": "You follow the wrong wire to the wrong lever.",
+        "hit": "medium"
+      }
+    },
+    {
+      "id": "rig",
+      "type": "disarm",
+      "label": "Rig all three",
+      "emoji": "🔧",
+      "only": [
+        "rogue"
+      ],
+      "roll": {
+        "skill": "sleight_of_hand",
+        "dc": 11
+      },
+      "success": {
+        "text": "With a bit of string you pull all three at once from a safe distance. Everything opens.",
+        "loot": "large",
+        "tags": [
+          "door"
+        ]
+      },
+      "partial": {
+        "text": "Two of three. One of them was the good one.",
+        "loot": "medium",
+        "tags": [
+          "door"
+        ]
+      },
+      "failure": {
+        "text": "The string snaps at the worst moment.",
+        "hit": "light"
+      }
+    }
+  ]
+}

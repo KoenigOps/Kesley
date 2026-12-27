@@ -1,0 +1,51 @@
+<%# The lists of words and texts joined (animal facts, the /earn lines, Evil twin's lines, the /how meters), and a last part
+    that links to the single messages a server words on their own pages. %>
+<%# The overview of the list editor (src/dashboard/listpages.js): every built-in list this member may look at, with how many
+    of its items are on and how many are the server's own. Links only. %>
+<%- include('partials/header', { ownSide: true, title: 'Lists · ' + guild.name, pageCss: 'listedit.css' }) %>
+<%- include('partials/guild-top', { crumb: true }) %>
+<div class="layout">
+  <%- include('partials/sidebar', { current: null }) %>
+  <div class="module-page le-page">
+    <div class="module-head">
+      <h1 class="page-title">Lists</h1>
+    </div>
+    <p class="muted module-desc">The lists the bot picks from: questions, answers, lines, facts, meters, fish, rooms. Each has built-in items that come with the bot: switch single ones off, add your own, or move a list between servers with a file. The built-in items stay in the bot, so a later version can bring more.</p>
+    <% if (!listGroups.length) { %><div class="notice">You have no access to a module with a list.</div><% } %>
+    <% listGroups.forEach(function (grp) { %>
+    <section class="panel le-panel" aria-labelledby="le-grp-<%= grp.module %>">
+      <h2 class="panel-title" id="le-grp-<%= grp.module %>"><%= grp.label %><% if (!grp.on) { %> <span class="badge">module off</span><% } %></h2>
+      <ul class="le-list le-over">
+        <% grp.lists.forEach(function (l) { %>
+        <li class="le-row le-overrow">
+          <a class="le-overlink" href="<%= base %>/lists/<%= l.id %>"><span class="le-emoji" aria-hidden="true"><%= l.emoji %></span><span class="le-text"><%= l.title %></span></a>
+          <span class="muted small le-cmd"><%= l.command %></span>
+          <span class="le-overcounts">
+            <span class="badge"><%= l.counts.on %> of <%= l.counts.builtin %> built-in on</span>
+            <% if (l.addable) { %><span class="badge"><%= l.counts.own %> of your own</span><% } %>
+          </span>
+        </li>
+        <% }) %>
+      </ul>
+    </section>
+    <% }) %>
+    <% if (typeof textRows !== 'undefined' && textRows.length) { %>
+    <section class="panel le-panel" aria-labelledby="le-texts-title">
+      <h2 class="panel-title" id="le-texts-title">Single messages</h2>
+      <p class="panel-desc">A message with one wording (a welcome, a fake ban, what the bot says after a command) is no list: you word it in its own box, on its own page. Leave a box empty for the bot’s own words. A text is checked when you save it, like a message in your server would be (your blocked words and the words the bot never repeats), and the page tells you when a {placeholder} is one the bot can’t fill in.</p>
+      <ul class="le-list le-over">
+        <% textRows.forEach(function (t) { %>
+        <li class="le-row le-overrow">
+          <a class="le-overlink" href="<%= t.href %>"><span class="le-emoji" aria-hidden="true">✏️</span><span class="le-text"><%= t.label %></span></a>
+          <span class="le-overcounts">
+            <span class="badge"><%= t.n %> <%= t.n === 1 ? 'text' : 'texts' %><%= t.per ? ' for ' + t.per : '' %></span>
+            <% if (!t.on) { %><span class="badge">module off</span><% } %>
+          </span>
+        </li>
+        <% }) %>
+      </ul>
+    </section>
+    <% } %>
+  </div>
+</div>
+<%- include('partials/footer') %>

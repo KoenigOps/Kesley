@@ -1,0 +1,388 @@
+<%
+  var id = 'f_' + f.key + '_' + Math.random().toString(36).slice(2, 7);
+  var arr = Array.isArray(value) ? value : [];
+  var listFor = function (type) { return type === 'category' ? categories : type === 'forum' ? forums : channels; };
+  var optLabel = function (def, o) { return def.labels && def.labels[o] ? def.labels[o] : String(o).charAt(0).toUpperCase() + String(o).slice(1); };
+  var prefixFor = function (type) { return type === 'category' ? '📁 ' : type === 'forum' ? '💬 ' : '#'; };
+  // What the pickers (public/pick.js) read. data-picker names the kind; data-picker-gives marks a setting that makes the bot
+  // give the role to members (the picker then warns about a role above the bot's own). Without scripts nothing changes: the
+  // same <select>, tick list and text box, posting the same values.
+  var givesRole = function (key) { return typeof pickGives === 'function' && typeof moduleName !== 'undefined' && pickGives(moduleName, key) ? ' data-picker-gives' : ''; };
+  var emojiPick = function (def) { return def.picker ? ' data-picker="' + def.picker + '"' : ''; };
+  // the "?" help next to the label (src/helptext.js; the module page passes `help`). Without scripts it is a <details> that
+  // opens under the label; app.js turns it into a button with a popover. It adds no form field.
+  var H = typeof help === 'function' ? help(f.key) : null;
+%>
+<% var qh = function () { if (!H) return ''; var hid = 'qh_' + id; %>
+<details class="qhelp" data-qhelp>
+  <summary class="qhelp-q" aria-label="Help: <%= f.label %>"><span aria-hidden="true">?</span></summary>
+  <div class="qhelp-pop" id="<%= hid %>" role="note" aria-label="Help: <%= f.label %>">
+    <p class="qhelp-text"><%= H.text %></p>
+    <p class="qhelp-ex"><b>In Discord:</b> <%= H.example %></p>
+    <% if (H.rec) { %><p class="qhelp-rec">Recommended: <b><%= H.rec %></b></p><% } %>
+  </div>
+</details>
+<% return ''; }; %>
+<div class="field field-<%= f.type %>" data-key="<%= f.key %>">
+<% if (f.type === 'link') { %>
+  <% if (H) { %><div class="lbl-row"><label><%= f.label %></label><% qh() %></div><% } else { %><label><%= f.label %></label><% } %><%# A link field can have "?" help too (Import levels) %>
+  <a class="btn btn-ghost link-field" href="<%= f.href.charAt(0) === '/' ? f.href.replace('{guild}', guildId) : '/servers/' + guildId + '/' + f.href %>"><%= String(f.text).replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, '') %> <%- icon('back', 'ic-forward') %></a>
+
+<% } else if (f.type === 'messages') { %>
+  <% if (f.label) { %><label><%= f.label %></label><% } %>
+  <div class="msg-grid">
+    <% (messageDefs || []).filter(function (m) { return !f.ids || f.ids.indexOf(m.key) !== -1; }).forEach(function (m) { %>
+      <div class="msg-box">
+        <span class="row-label"><%= m.label %></span>
+        <textarea name="msg:<%= m.id %>" aria-label="<%= m.label %>" rows="2" placeholder="<%= m.default %>"><%= (customMessages || {})[m.id] || '' %></textarea>
+        <% if (m.vars.length) { %><span class="help"><% m.vars.forEach(function (v) { %><code>{<%= v %>}</code> <% }) %></span><% } %>
+      </div>
+    <% }) %>
+  </div>
+  <p class="muted small">Leave a box empty to use the normal text (shown in grey).</p>
+
+<% } else if (f.type === 'logevents') { %>
+  <% var ev = value || {}; %>
+  <% f.groups.forEach(function (grp) { %>
+    <div class="ev-group">
+      <h4 class="ev-title"><%= grp.title %></h4>
+      <div class="ev-grid">
+        <% grp.events.forEach(function (pair) { var k = pair[0]; var cur = ev[k] || ''; %>
+          <div class="ev-item <%= cur ? 'on' : '' %>">
+            <span class="row-label"><%= pair[1] %></span>
+            <select name="ev__<%= k %>" class="ev-select" aria-label="<%= pair[1] %>" data-picker="channel">
+              <option value="" <%= cur === '' ? 'selected' : '' %>>Off</option>
+              <option value="main" <%= cur === 'main' ? 'selected' : '' %>>Main log channel</option>
+              <% channels.forEach(function (c) { %><option value="<%= c.id %>" <%= c.id === cur ? 'selected' : '' %>>#<%= c.name %></option><% }) %>
+            </select>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+  <% }) %>
+  <div class="preset-row">
+    <span class="muted small">Quick fill:</span>
+    <button type="button" class="btn btn-small btn-ghost" data-ev-all="main">All to main channel</button>
+    <button type="button" class="btn btn-small btn-ghost" data-ev-all="">All off</button>
+  </div>
+
+<% } else if (f.type === 'tvinfo') { %>
+  <% var tvInfo = info || {}; var tvMissing = tvInfo.missingPerms || []; %>
+  <% if (tvMissing.length) { %>
+    <div class="tv-banner tv-banner-warn"><b>Missing server permissions:</b> <%= tvMissing.join(', ') %>. Grant these to the bot so temporary voice channels work properly.</div>
+  <% } %>
+  <div class="tv-banner">Open temporary voice channels right now: <b><%= tvInfo.activeCount || 0 %></b> / 50 · Lobbies configured: <b><%= (tvInfo.lobbies || []).length %></b> / <%= tvInfo.maxLobbies || 5 %></div>
+
+<% } else if (f.type === 'tvform') { %>
+  <div class="tv-form">
+    <div class="tv-field">
+      <label for="tv_channel">Lobby voice channel</label>
+      <select id="tv_channel" name="tv_channel" aria-label="Lobby voice channel">
+        <option value="">— choose a voice channel —</option>
+        <% (typeof voiceChannels !== 'undefined' ? voiceChannels : []).forEach(function (c) { %><option value="<%= c.id %>">🔊 <%= c.name %></option><% }) %>
+      </select>
+    </div>
+    <div class="tv-field">
+      <label for="tv_category">Category for new channels (optional)</label>
+      <select id="tv_category" name="tv_category" aria-label="Category for new channels">
+        <option value="">Same category as the lobby</option>
+        <% categories.forEach(function (c) { %><option value="<%= c.id %>"><%= c.name %></option><% }) %>
+      </select>
+    </div>
+    <div class="tv-field">
+      <label for="tv_pattern">Default name pattern ({user}, {count})</label>
+      <input type="text" id="tv_pattern" name="tv_pattern" value="{user}'s channel" maxlength="80" aria-label="Default name pattern">
+    </div>
+    <div class="tv-field">
+      <label for="tv_limit">Default member limit (0 = no limit, max 99)</label>
+      <input type="number" id="tv_limit" name="tv_limit" value="0" min="0" max="99" aria-label="Default member limit">
+    </div>
+    <div class="tv-field">
+      <label for="tv_delay">Remove empty channel after (seconds, 0–300)</label>
+      <input type="number" id="tv_delay" name="tv_delay" value="10" min="0" max="300" aria-label="Remove empty channel after">
+    </div>
+    <div class="tv-actions">
+      <button type="submit" class="btn btn-small" formaction="/servers/<%= guildId %>/m/<%= moduleName %>/action/add">＋ Add lobby</button>
+    </div>
+  </div>
+
+<% } else if (f.type === 'tvlist') { %>
+  <% var tvl = (info || {}).lobbies || []; %>
+  <% if (!tvl.length) { %><p class="muted small">No voice lobbies set up yet. Pick a voice channel above and press Add lobby.</p><% } %>
+  <div class="tv-list">
+    <% tvl.forEach(function (l) { %>
+      <div class="tv-item">
+        <div class="tv-item-main">
+          <div class="tv-item-title">🔊 <%= l.channelName %><% if (l.missingChannel) { %> <span class="tv-item-warn">(deleted)</span><% } %></div>
+          <div class="tv-item-meta">Pattern: <b><%= l.namePattern %></b> · Limit: <b><%= l.userLimit > 0 ? l.userLimit : 'None' %></b> · Category: <b><%= l.categoryName %></b> · Remove: <b><%= l.emptyDelayText %></b></div>
+          <% if (l.missingPerms && l.missingPerms.length) { %>
+            <div class="tv-item-warn">Missing permissions here: <%= l.missingPerms.join(', ') %></div>
+          <% } %>
+        </div>
+        <button type="submit" class="btn btn-small btn-ghost btn-danger" name="tv_remove" value="<%= l.idx %>"
+          formaction="/servers/<%= guildId %>/m/<%= moduleName %>/action/remove" data-confirm="Remove this voice lobby?">Remove</button>
+      </div>
+    <% }) %>
+  </div>
+
+<% } else if (f.type === 'adform') { %>
+  <div class="ad-form">
+    <span class="row-label">Channel</span>
+    <select name="ad_channel" aria-label="Channel" data-picker="channel">
+      <option value="">— choose a channel —</option>
+      <% channels.forEach(function (c) { %><option value="<%= c.id %>">#<%= c.name %></option><% }) %>
+    </select>
+    <span class="row-label">Filters (optional, nothing ticked = all messages)</span>
+    <div class="ad-filters">
+      <% Object.keys(f.filters).forEach(function (k) { %>
+        <label class="check"><input type="checkbox" name="ad_filter" value="<%= k %>" <%= k === 'contains' ? 'data-words-toggle' : '' %>> <%= f.filters[k] %></label>
+      <% }) %>
+    </div>
+    <input type="text" name="ad_words" class="ad-words" placeholder="Words, separated by commas" aria-label="Words, separated by commas" maxlength="300" hidden>
+    <div class="ad-match">
+      <label class="check"><input type="radio" name="ad_match" value="all" checked> Match <b>all</b> filters</label>
+      <label class="check"><input type="radio" name="ad_match" value="any"> Match <b>any</b> filter</label>
+    </div>
+    <span class="row-label">Delete after</span>
+    <div class="ad-delay">
+      <input type="number" name="ad_delay" value="10" min="1" max="2592000" aria-label="Delete after">
+      <select name="ad_unit" aria-label="Unit of time"><option value="seconds">seconds</option><option value="minutes">minutes</option><option value="hours">hours</option><option value="days">days</option></select>
+    </div>
+    <button type="submit" class="btn" formaction="/servers/<%= guildId %>/m/<%= moduleName %>/action/add">＋ Add</button>
+  </div>
+
+<% } else if (f.type === 'adlist') { %>
+  <% var adl = (info || {}).list || []; %>
+  <% if (!adl.length) { %><p class="muted small">No auto delete rules yet.</p><% } %>
+  <% adl.forEach(function (r) { %>
+    <div class="ad-rule">
+      <div><b>#<%= r.channel %></b><br><span class="muted small"><%= r.text %></span></div>
+      <button type="submit" class="btn btn-small btn-ghost btn-danger" name="ad_remove" value="<%= r.n %>"
+        formaction="/servers/<%= guildId %>/m/<%= moduleName %>/action/remove" data-confirm="Remove this auto delete rule?">Remove</button>
+    </div>
+  <% }) %>
+
+<% } else if (f.type === 'sbform') { %>
+  <div class="list-add">
+    <span class="row-label">Starboard channel</span>
+    <select name="sb_channel" aria-label="Starboard channel" data-picker="channel"><option value="">— choose a channel —</option>
+      <% channels.forEach(function (c) { %><option value="<%= c.id %>">#<%= c.name %></option><% }) %>
+    </select>
+    <span class="row-label">Channels it follows</span>
+    <%- include('picker', { name: 'sb_follows', items: channels, selected: [], kind: 'channels' }) %>
+    <span class="row-label">Emoji (empty = the normal one)</span>
+    <input type="text" name="sb_emoji" maxlength="64" placeholder="⭐" aria-label="Emoji" data-picker="emoji">
+    <button type="submit" class="btn btn-small" formaction="/servers/<%= guildId %>/m/<%= moduleName %>/action/addBoard">＋ Add</button>
+  </div>
+
+<% } else if (f.type === 'sblist') { %>
+  <% var sbl = (info || {}).boardList || []; %>
+  <% if (!sbl.length) { %><p class="muted small">No secret starboards yet.</p><% } %>
+  <% sbl.forEach(function (b) { %>
+    <div class="list-row"><span><%= b.text %></span>
+      <button type="submit" class="btn btn-small btn-ghost btn-danger" name="sb_remove" value="<%= b.n %>" formaction="/servers/<%= guildId %>/m/<%= moduleName %>/action/removeBoard" data-confirm="Remove this secret starboard?">Remove</button></div>
+  <% }) %>
+
+<% } else if (f.type === 'color') { %>
+  <label for="<%= id %>"><%= f.label %></label>
+  <div class="color-row">
+    <input id="<%= id %>" type="color" name="<%= f.key %>" value="<%= value || '#5865F2' %>">
+    <% (f.presets || []).forEach(function (c) { %><button type="button" class="swatch" style="background: <%= c %>" title="<%= c %>" data-color-for="<%= id %>" data-color="<%= c %>"></button><% }) %>
+  </div>
+
+<% } else if (f.type === 'preview') { %>
+  <%- include('preview', { kind: f.kind, hint: f.hint || '' }) %>
+
+<% } else if (f.type === 'currencypreview') { %>
+  <% if (f.label) { %><label><%= f.label %></label><% } %>
+  <div class="cur-preview" data-cur-preview>
+    <div class="ee-who"><b><%= typeof botUser !== 'undefined' && botUser ? botUser.username : 'Bot' %></b><span class="ee-app">APP</span></div>
+    <div class="cur-embed">
+      <b>Your name</b>
+      <div class="cur-cols">
+        <div><span>Cash:</span><span data-cur-amount="1000"></span></div>
+        <div><span>Bank:</span><span data-cur-amount="5000"></span></div>
+        <div><span>Total:</span><span data-cur-amount="6000"></span></div>
+      </div>
+    </div>
+  </div>
+
+<% } else if (f.type === 'levelcalc') { %>
+  <div class="levelcalc" data-levelcalc>
+    <div class="fields fields-3">
+      <div class="field"><label>Level</label><input type="number" min="1" max="1000" value="10" data-lc-level></div>
+      <div class="field"><label>Total XP needed</label><b class="lc-out" data-lc-total>—</b></div>
+      <div class="field"><label>Roughly</label><span class="lc-out" data-lc-time>—</span></div>
+    </div>
+    <div class="lc-table" data-lc-table></div>
+    <p class="help">Estimate with message XP only, if someone chats once per cooldown. Uses the values on this page (no need to save).</p>
+  </div>
+
+<% } else if (f.type === 'rankcard') { %>
+  <% if (f.label) { %><label><%= f.label %></label><% } %>
+  <img class="rank-preview" src="/servers/<%= guildId %>/leveling/card-preview.png?t=<%= Date.now() %>" alt="Rank card preview" width="467" height="141">
+  <div class="preset-row">
+    <label class="btn btn-ghost btn-small"><%- icon('upload') %> Upload background<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" data-card-pick hidden></label>
+    <input type="hidden" name="cardImageData">
+    <button type="submit" class="btn btn-small" formaction="/servers/<%= guildId %>/m/leveling/action/cardImage" data-card-save hidden><%- icon('check') %> Save picture</button>
+    <button type="submit" class="btn btn-small btn-ghost btn-danger" formaction="/servers/<%= guildId %>/m/leveling/action/cardImage" name="cardImageRemove" value="on">Remove picture</button>
+  </div>
+  <p class="help">The picture is cut to 934 × 282. Use “Darken” to keep the text readable.</p>
+
+<% } else if (f.type === 'info') { %>
+  <% if (f.label) { %><label><%= f.label %></label><% } %>
+  <% var lines = [].concat((info || {})[f.key] || []); %>
+  <% if (lines.length) { %><ul class="info-list"><% lines.forEach(function (l) { %><li><%= l %></li><% }) %></ul><% } else { %><p class="muted small"><%= f.empty || 'Nothing yet.' %></p><% } %>
+
+<% } else if (f.type === 'actions') { %>
+  <% if (f.label) { %><label><%= f.label %></label><% } %>
+  <div class="preset-row">
+    <% f.buttons.forEach(function (b) { %>
+      <button type="submit" class="btn btn-small <%= b.style === 'danger' ? 'btn-ghost btn-danger' : 'btn-ghost' %>" formaction="/servers/<%= guildId %>/m/<%= moduleName %>/action/<%= b.action %>"
+        <% if (b.confirm) { %>data-confirm="<%= b.confirm %>"<% } %>><%= b.text %></button><%# The site script asks (the security policy blocked the old inline click code, so these two buttons never asked) %>
+    <% }) %>
+  </div>
+
+<% } else if (f.type === 'boolean') { %>
+  <% if (H) { %><div class="lbl-row"><% } %>
+  <label class="check">
+    <input type="checkbox" name="<%= f.key %>" <%= value ? 'checked' : '' %>> <%= f.label %>
+  </label>
+  <% if (H) { %><% qh() %></div><% } %>
+
+<% } else { %>
+  <% if (H) { %><div class="lbl-row"><label for="<%= id %>"><%= f.label %></label><% qh() %></div><% } else { %>
+  <label for="<%= id %>"><%= f.label %></label><% } %>
+
+  <% if (f.type === 'number') { %>
+    <input id="<%= id %>" type="number" name="<%= f.key %>" value="<%= value %>"
+      <% if (f.min !== undefined) { %>min="<%= f.min %>"<% } %> <% if (f.max !== undefined) { %>max="<%= f.max %>"<% } %> <% if (f.decimals) { %>step="<%= 1 / Math.pow(10, f.decimals) %>"<% } %>>
+
+  <% } else if (f.type === 'text') { %>
+    <input id="<%= id %>" type="text" name="<%= f.key %>" value="<%= value %>" maxlength="<%= f.maxLength || 1800 %>"<%- emojiPick(f) %>>
+
+  <% } else if (f.type === 'textarea') { %>
+    <textarea id="<%= id %>" name="<%= f.key %>" rows="3" maxlength="1800"><%= value %></textarea>
+
+  <% } else if (f.type === 'list') { %>
+    <textarea id="<%= id %>" name="<%= f.key %>" rows="4" placeholder="One per line"><%= arr.join('\n') %></textarea>
+    <% if (f.presets) { %>
+      <div class="preset-row">
+        <% Object.keys(f.presets).forEach(function (name) { %>
+          <button type="button" class="btn btn-small btn-ghost" data-add-words="<%= id %>" data-words="<%= f.presets[name].join('\n') %>">+ <%= name %> list</button>
+        <% }) %>
+      </div>
+    <% } %>
+
+  <% } else if (f.type === 'select') { %>
+    <select id="<%= id %>" name="<%= f.key %>">
+      <% f.options.forEach(function (o) { %><option value="<%= o %>" <%= o === value ? 'selected' : '' %>><%= optLabel(f, o) %></option><% }) %>
+    </select>
+
+  <% } else if (f.type === 'channel' || f.type === 'category' || f.type === 'forum') { %>
+    <select id="<%= id %>" name="<%= f.key %>" data-picker="channel">
+      <option value="">— none —</option>
+      <% listFor(f.type).forEach(function (c) { %>
+        <option value="<%= c.id %>" <%= c.id === value ? 'selected' : '' %>><%= prefixFor(f.type) %><%= c.name %></option>
+      <% }) %>
+    </select>
+    <% if (f.type === 'forum' && !forums.length) { %><p class="muted small">This server has no forum channels yet. Create one in Discord first.</p><% } %>
+
+  <% } else if (f.type === 'role') { %>
+    <select id="<%= id %>" name="<%= f.key %>" data-picker="role"<%- givesRole(f.key) %>>
+      <option value="">— none —</option>
+      <% roles.forEach(function (r) { %><option value="<%= r.id %>" data-color="<%= r.color %>" <%= r.id === value ? 'selected' : '' %>>@<%= r.name %></option><% }) %>
+    </select>
+
+  <% } else if (f.type === 'roles' || f.type === 'channels') { %>
+    <div class="picker" data-picker="<%= f.type === 'roles' ? 'role' : 'channel' %>"<%- f.type === 'roles' ? givesRole(f.key) : '' %><%- f.kinds === 'category' ? ' data-picker-word="category,categories"' : '' %> data-picker-label="<%= f.label %>">
+      <input type="search" class="picker-filter" placeholder="Filter…" aria-label="Filter the list">
+      <div class="picker-list">
+        <%# kinds 'category' = a list of categories to tick (Tickets → Tickety categories to leave alone) %>
+        <% (f.type === 'roles' ? roles : (f.kinds === 'lockable' && typeof lockable !== 'undefined' ? lockable : f.kinds === 'category' ? categories : channels)).forEach(function (item) { %>
+          <label class="picker-item">
+            <input type="checkbox" name="<%= f.key %>" value="<%= item.id %>" <%= arr.indexOf(item.id) !== -1 ? 'checked' : '' %>>
+            <% if (f.type === 'roles') { %>
+              <span class="role-dot" style="background: <%= item.color === '#000000' ? '#99aab5' : item.color %>"></span>@<%= item.name %>
+              <% if (!item.assignable) { %><span class="warn" title="This role is above the bot's highest role, so the bot can't assign it">⚠</span><% } %>
+            <% } else { %><%= f.kinds === 'category' ? '📁 ' : item.kind === 'voice' ? '🔊 ' : item.kind === 'forum' ? '💬 ' : '#' %><%= item.name %><% } %>
+          </label>
+        <% }) %>
+      </div>
+    </div>
+
+  <% } else if (f.type === 'rows') { %>
+    <div class="rows">
+      <% var rowList = arr.concat(Array.from({ length: Math.max(0, Math.min(f.extraRows || 1, (f.max || 25) - arr.length)) }, function () { return {}; }));
+         rowList.forEach(function (row, n) { var isNew = n >= arr.length; %>
+        <div class="row-box <%= isNew ? 'row-new' : '' %>">
+          <%
+            var c0 = f.columns[0], v0 = row[c0.key], t0 = v0;
+            if (c0.type === 'role') { var r0 = roles.find(function (r) { return r.id === v0; }); t0 = r0 ? '@' + r0.name : v0; }
+            else if (c0.type === 'channel' || c0.type === 'category' || c0.type === 'forum') { var ch0 = listFor(c0.type).find(function (c) { return c.id === v0; }); t0 = ch0 ? prefixFor(c0.type) + ch0.name : v0; }
+          %>
+          <div class="row-title"><% if (isNew) { %><%- icon('plus') %> New<% } else { %><%= t0 || 'Item' %><% } %></div>
+          <div class="row-grid">
+            <% f.columns.forEach(function (c) { var v = row[c.key]; var nm = c.label + ' (' + (isNew ? 'new item' : (t0 || 'item')) + ')'; %>
+              <div class="row-cell row-<%= c.type %>">
+                <span class="row-label"><%= c.label %></span>
+                <% if (c.type === 'textarea') { %>
+                  <textarea name="<%= f.key %>__<%= c.key %>" aria-label="<%= nm %>" rows="3" maxlength="<%= c.maxLength || 1800 %>"><%= v || '' %></textarea>
+                <% } else if (c.type === 'select') { %>
+                  <select name="<%= f.key %>__<%= c.key %>" aria-label="<%= nm %>">
+                    <% if (c.required) { %><option value="">— none —</option><% } %>
+                    <% c.options.forEach(function (o) { %><option value="<%= o %>" <%= o === v ? 'selected' : '' %>><%= optLabel(c, o) %></option><% }) %>
+                  </select>
+                <% } else if (c.type === 'number') { %>
+                  <input type="number" name="<%= f.key %>__<%= c.key %>" aria-label="<%= nm %>" value="<%= v === undefined || v === null ? '' : v %>" min="<%= c.min %>" max="<%= c.max %>">
+                <% } else if (c.type === 'role') { %>
+                  <select name="<%= f.key %>__<%= c.key %>" aria-label="<%= nm %>" data-picker="role"<%- givesRole(f.key + '.' + c.key) %>>
+                    <option value="">— none —</option>
+                    <% roles.forEach(function (r) { %><option value="<%= r.id %>" data-color="<%= r.color %>" <%= r.id === v ? 'selected' : '' %>>@<%= r.name %></option><% }) %>
+                  </select>
+                <% } else if (c.type === 'channel' || c.type === 'category' || c.type === 'forum') { %>
+                  <select name="<%= f.key %>__<%= c.key %>" aria-label="<%= nm %>" data-picker="channel">
+                    <option value="">— none —</option>
+                    <% listFor(c.type).forEach(function (ch) { %><option value="<%= ch.id %>" <%= ch.id === v ? 'selected' : '' %>><%= prefixFor(c.type) %><%= ch.name %></option><% }) %>
+                  </select>
+                <% } else { %>
+                  <input type="text" name="<%= f.key %>__<%= c.key %>" aria-label="<%= nm %>" value="<%= v || '' %>" maxlength="<%= c.maxLength || 200 %>"<%- emojiPick(c) %>>
+                <% } %>
+              </div>
+            <% }) %>
+          </div>
+          <% if (f.rowActions && !isNew) {
+            var trk = f.rowActions === 'cmd' ? 'cmd:' + String(row.name || '').trim().toLowerCase() : 'auto:' + String(row.trigger || '').trim().toLowerCase();
+            var trc = (typeof triggersMap === 'object' && triggersMap && triggersMap[trk] && Array.isArray(triggersMap[trk].actions)) ? triggersMap[trk].actions.length : 0;
+          %>
+            <p class="small"><a class="btn btn-ghost link-field" href="/servers/<%= guildId %>/triggers?rule=<%= encodeURIComponent(f.rowActions + ':' + n) %>">Actions (<%= trc %>) <%- icon('back', 'ic-forward') %></a></p>
+          <% } %>
+        </div>
+      <% }) %>
+      <p class="muted small">To remove an item, clear its <b><%= f.columns.find(function (c) { return c.required; }).label %></b> and save. Save to get more empty slots.</p>
+    </div>
+
+  <% } else if (f.type === 'levelroles') { %>
+    <div class="levelroles">
+      <% var rows = arr.concat([{}, {}, {}]); rows.forEach(function (row) { %>
+        <div class="levelrole-row">
+          <input type="number" min="1" name="<%= f.key %>_level" value="<%= row.level || '' %>" placeholder="Level" aria-label="Level">
+          <input type="number" min="0" name="<%= f.key %>_coins" value="<%= row.coins || '' %>" placeholder="Coins" aria-label="Coins reward">
+          <select name="<%= f.key %>_bg" aria-label="Card background">
+            <option value="">— card background —</option>
+            <% (f.backgrounds || []).forEach(function (b) { %><option value="<%= b[0] %>" <%= b[0] === row.background ? 'selected' : '' %>><%= b[1] %></option><% }) %>
+          </select>
+          <select name="<%= f.key %>_role" aria-label="Role reward" data-picker="role"<%- givesRole(f.key + '.roleId') %>>
+            <option value="">— role (optional) —</option>
+            <% roles.forEach(function (r) { %><option value="<%= r.id %>" <%= r.id === row.roleId ? 'selected' : '' %>>@<%= r.name %></option><% }) %>
+          </select>
+          <%# How long the reward role lasts; empty = kept %>
+          <input type="text" maxlength="40" name="<%= f.key %>_lasts" value="<%= row.lasts || '' %>" placeholder="Lasts (7d)" aria-label="Role lasts">
+        </div>
+      <% }) %>
+      <p class="muted small">Leave rows empty to ignore them. Save to get more empty rows. <b>Lasts</b> (1m to 365d): the role is given once, at that level, and taken away after that time.</p>
+    </div>
+  <% } %>
+<% } %>
+<% if (f.help) { %><p class="help"><%= f.help %></p><% } %>
+</div>

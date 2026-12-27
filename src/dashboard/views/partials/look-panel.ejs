@@ -1,0 +1,73 @@
+<%#
+  The look, in the options panel with the accessibility options. In this order: Light or dark → Make this site easier to
+  use → Text size (with Spacing) → Themes. The header includes this file three times, one `part` each: 'mode' (Light / Dark
+  / AMOLED / Follow my device), 'spacing' (Comfortable / Compact, under the text size) and 'themes' (a grid with each
+  theme's five colours, name and mood; where the choice is saved). The script (public/app.js "the look") applies a pick at
+  once and saves it: to the Discord account when logged in, else in this browser. A theme only tints the site; the
+  accessibility options still win over it. "Your themes" (custom themes made with the theme builder, /themes) under the
+  grid, for someone logged in. A custom theme that fails a website check shows as "pictures only" and can't be picked here;
+  its stylesheet is loaded when it is picked (data-css), so themes.css never grows.
+%>
+<% var part = typeof part !== 'undefined' ? part : 'mode'; %>
+<% if (part === 'mode') { %>
+<div class="look-sec look-top" data-look-part="mode">
+  <p class="a11y-title">Light or dark</p>
+  <fieldset class="look-seg" data-look-mode>
+    <legend class="sr-only">Light or dark</legend>
+    <div class="seg-row">
+      <label class="seg-opt"><input type="radio" name="look-mode" value="auto"><span>Follow my device</span></label>
+      <label class="seg-opt"><input type="radio" name="look-mode" value="light"><span>Light</span></label>
+      <label class="seg-opt"><input type="radio" name="look-mode" value="dark"><span>Dark</span></label>
+      <label class="seg-opt"><input type="radio" name="look-mode" value="amoled"><span>AMOLED (black)</span></label>
+    </div>
+  </fieldset>
+</div>
+<% } else if (part === 'spacing') { %>
+<div class="look-sec look-mid" data-look-part="spacing">
+  <fieldset class="look-seg" data-look-density>
+    <legend>Spacing</legend>
+    <div class="seg-row">
+      <label class="seg-opt"><input type="radio" name="look-density" value="comfortable"><span>Comfortable</span></label>
+      <label class="seg-opt"><input type="radio" name="look-density" value="compact"><span>Compact</span></label>
+    </div>
+  </fieldset>
+</div>
+<% } else { var tl = typeof themeList !== 'undefined' && themeList ? themeList : []; %>
+<div class="look-sec look-end" data-look-part="themes">
+  <p class="a11y-title">Themes</p>
+  <fieldset class="look-themes" data-look-theme>
+    <legend><span class="sr-only">Theme </span><small>Colours the buttons, links, headings and corners; text stays easy to read</small></legend>
+    <%# The built-in themes in groups: the 20 first, then Pride (13, the flags' colours) under a heading %>
+    <% [{ key: 'main' }, { key: 'pride', label: 'Pride', note: 'The colours of the pride flags.' }].forEach(function (g) { var list = tl.filter(function (t) { return (t.group || 'main') === g.key; }); if (!list.length) return; %>
+    <% if (g.label) { %><p class="tg-group small" id="look-<%= g.key %>-title"><%= g.label %> <span class="muted">· <%= g.note %></span></p><% } %>
+    <div class="tgrid"<%- g.label ? ' role="group" aria-labelledby="look-' + g.key + '-title"' : '' %> data-tgroup="<%= g.key %>">
+      <% list.forEach(function (t) { %>
+        <label class="tg-opt" title="<%= t.name %> (<%= t.desc || t.mood %>)">
+          <input type="radio" name="look-theme" value="<%= t.slug %>">
+          <span class="tg-sw" aria-hidden="true" data-sw="<%= t.slug %>"></span><%# The strip's colours are in themes.css %>
+          <span class="tg-name"><%= t.name %></span>
+          <span class="tg-mood"><%= t.house ? 'house look' : t.mood %></span>
+        </label>
+      <% }) %>
+    </div>
+    <% }) %>
+    <% var own = typeof look !== 'undefined' && look && look.own ? look.own : []; if (typeof user !== 'undefined' && user) { %>
+    <p class="tg-group small" id="look-own-title">Your themes</p>
+    <div class="tgrid" role="group" aria-labelledby="look-own-title">
+      <% own.forEach(function (t) { %>
+        <label class="tg-opt<%= t.web ? '' : ' tg-off' %>" title="<%= t.name %><%= t.web ? '' : ': fails a contrast check, so it is only used for your cards' %>">
+          <input type="radio" name="look-theme" value="<%= t.slug %>" data-css="/look/custom/<%= t.slug %>.css?r=<%= t.rev %>" <%= t.web ? '' : 'disabled' %>>
+          <span class="tg-sw" aria-hidden="true" style="background: linear-gradient(90deg, <%= t.ramp.map(function (c, i) { return c + ' ' + (i * 20) + '% ' + ((i + 1) * 20) + '%'; }).join(', ') %>)"></span>
+          <span class="tg-name"><%= t.name %></span>
+          <span class="tg-mood"><%= t.web ? 'your theme' : 'pictures only' %></span>
+        </label>
+      <% }) %>
+      <a class="tg-opt tg-make" href="/themes"><span class="tg-name"><%= own.length ? 'Your themes…' : 'Make your own…' %></span><span class="tg-mood"><%= own.length %> of 3</span></a>
+    </div>
+    <% } %>
+  </fieldset>
+  <p class="look-where small muted" data-look-where><%= typeof user !== 'undefined' && user ? 'Your look (light or dark, spacing, theme) is saved to your Discord account: it follows you to every device.' : 'Your look (light or dark, spacing, theme) is saved in this browser. Log in to keep it on every device.' %></p>
+  <%# The theme is also the member's personal theme for their cards in Discord %>
+  <p class="look-where small muted" data-look-cards><%= typeof user !== 'undefined' && user ? 'Your theme is also your personal theme in Discord: your rank card and new quote cards use it in every server (Celadon keeps them as they are). /preferences shows the same choice.' : 'Logged in, your theme is also your personal theme in Discord: your rank card and quote cards use it.' %></p>
+</div>
+<% } %>

@@ -1,0 +1,16 @@
+<%
+  var sel = Array.isArray(selected) ? selected : [];
+%>
+<div class="picker" data-picker="<%= kind === 'roles' ? 'role' : 'channel' %>"<%- typeof gives !== 'undefined' && gives ? ' data-picker-gives' : '' %><%- typeof label !== 'undefined' && label ? ' data-picker-label="' + String(label).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;') + '"' : '' %>>
+  <input type="search" class="picker-filter" placeholder="Filter…" aria-label="Filter the list">
+  <div class="picker-list">
+    <% items.forEach(function (item) { %>
+      <label class="picker-item">
+        <input type="checkbox" name="<%= name %>" value="<%= item.id %>" <%= sel.indexOf(item.id) !== -1 ? 'checked' : '' %>>
+        <% if (kind === 'roles') { %>
+          <span class="role-dot" style="background: <%= item.color === '#000000' ? '#99aab5' : item.color %>"></span>@<%= item.name %>
+        <% } else { %>#<%= item.name %><% } %>
+      </label>
+    <% }) %>
+  </div>
+</div>

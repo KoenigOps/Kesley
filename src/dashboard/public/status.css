@@ -1,0 +1,54 @@
+/*
+  The public status page's own styles (/status). A file of its own, loaded only by that page (views/status.ejs → the
+  header's pageCss), so style.css stays byte for byte as it was. Theme variables only: --good, --warning and --critical
+  are the site's state colours (style.css), --panel, --panel-2, --border, --text and --muted follow the visitor's theme.
+  Slow is dotted and down hatched as well as coloured (the patterns are in the drawings themselves,
+  src/dashboard/statuspage.js).
+*/
+.st-page { display: flex; flex-direction: column; gap: 16px; max-width: 1100px; min-width: 0; }
+.st-page > * { min-width: 0; }
+.st-head { display: flex; flex-direction: column; gap: 8px; }
+.st-head p { margin: 0; }
+.st-now { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; font-size: 20px; padding: 14px 16px; border: 1px solid var(--border); border-left-width: 6px; border-radius: var(--radius); background: var(--panel); overflow-wrap: anywhere; }
+.st-now-line { font-size: 15px; color: var(--muted); flex: 1 1 260px; }
+.st-dot { width: 14px; height: 14px; border-radius: 50%; flex: none; background: var(--good); }
+.st-now-up { border-left-color: var(--good); }
+.st-now-slow { border-left-color: var(--warning); }
+.st-now-slow .st-dot { background: var(--warning); border-radius: 3px; }
+.st-now-off { border-left-color: var(--critical); }
+.st-now-off .st-dot { background: var(--critical); border-radius: 0; transform: rotate(45deg); }
+.st-kpis { margin: 0; }
+.st-kpis .kpi-num, .st-kpis .kpi-sub { overflow-wrap: anywhere; }
+.st-page .panel { margin: 0; }
+.st-page .panel-desc { margin: 6px 0 0; }
+.st-viz { margin-top: 12px; }
+.st-svg { display: block; width: 100%; height: auto; }
+.st-svg-hours { height: 44px; }
+.st-svg-days { height: 150px; }
+.st-b { stroke: none; }
+.st-up { fill: var(--good); }
+/* slow and down bars carry their pattern as a fill attribute (statuspage.js look()): no fill is set for them here */
+.st-none { fill: var(--panel-2); stroke: var(--border); stroke-width: 0.5; }
+.st-f-slow { fill: var(--warning); }
+.st-f-down { fill: var(--critical); }
+.st-f-ink { fill: #1a1a1a; }
+.st-f-line { stroke: #fff; stroke-width: 1.2; fill: none; }
+.st-hit { fill: transparent; }
+.st-day:hover .st-hit, .st-svg rect.st-b[data-tip]:hover { stroke: var(--text); stroke-width: 1; }
+.st-mark { fill: none; stroke: var(--muted); stroke-width: 1; }
+.st-mark-update { fill: var(--accent); stroke: var(--accent); }
+.st-ends { display: flex; justify-content: space-between; gap: 12px; margin-top: 4px; }
+.st-legend { margin-top: 10px; }
+.st-legend .lg-item { display: inline-flex; align-items: center; gap: 6px; }
+.st-key { width: 14px; height: 14px; flex: none; }
+.st-sub { margin: 18px 0 0; font-size: 15px; }
+.st-totals { margin: 10px 0 0; }
+.st-starts { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.st-starts li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; min-width: 0; overflow-wrap: anywhere; }
+.st-starts time { color: var(--muted); }
+.st-tag { font-size: 12px; font-weight: 700; padding: 1px 8px; border: 1px solid var(--border); border-radius: 999px; }
+.st-tag-update { border-color: var(--accent); }
+.st-how ul { margin: 10px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+@media (max-width: 600px) {
+  .st-now { font-size: 18px; }
+}

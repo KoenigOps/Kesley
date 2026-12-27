@@ -1,0 +1,39 @@
+/*
+  The starter pages' own styles (views/starters.ejs → the header's pageCss), so style.css stays byte for byte as it was.
+  Theme variables only. A row is a tick box with its name, and under it what the suggestion holds; the state (In your
+  list, Added before) is a word in a badge, never a colour alone.
+*/
+.sg-page { min-width: 0; }
+.sg-rule { margin: 0 0 14px; padding: 10px 14px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: var(--radius-sm); background: var(--panel); overflow-wrap: anywhere; }
+.sg-form { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.sg-form .panel { margin: 0; }
+.sg-panel > .panel-title { font-size: 13px; }
+.sg-list { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.sg-row { border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--panel-2); padding: 10px 14px; min-width: 0; }
+.sg-row.sg-there, .sg-row.sg-blocked { background: transparent; }
+.sg-tick { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; min-height: 32px; font-weight: 600; overflow-wrap: anywhere; }
+label.sg-tick { cursor: pointer; }
+.sg-tick input, .sg-sub input { width: 20px; height: 20px; flex: none; accent-color: var(--accent); margin: 0; }
+.sg-emoji { flex: none; }
+.sg-name { min-width: 0; }
+.sg-badge { font-weight: 600; white-space: nowrap; }
+.sg-state { font-weight: 500; }
+.sg-body { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; min-width: 0; }
+.sg-body p { margin: 0; overflow-wrap: anywhere; }
+.sg-note { color: var(--text); }
+.sg-row.sg-missing .sg-needs { color: var(--text); font-weight: 600; }
+.sg-sample { border-left: 3px solid var(--border); padding: 2px 0 2px 10px; font-size: 14px; white-space: pre-line; }
+.sg-sample-by { display: block; color: var(--muted); font-size: 12px; }
+.sg-subs { border: 0; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sg-subs legend { padding: 0; color: var(--muted); margin-bottom: 4px; }
+.sg-sub { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; min-height: 32px; cursor: pointer; overflow-wrap: anywhere; }
+.sg-sub-blocked { cursor: default; }
+.sg-sub-note { margin: 0; }
+.sg-field { margin-top: 8px; max-width: 420px; }
+.sg-inputs { margin-top: 12px; }
+.sg-bar { flex-wrap: wrap; }
+.sg-done { margin: 0; align-self: center; }
+@media (max-width: 700px) { .sg-inputs { grid-template-columns: 1fr; } .sg-field { max-width: none; } }
+@media (pointer: coarse) { .sg-tick, .sg-sub { min-height: 44px; } .sg-bar .btn { min-height: 44px; } }
+html[data-a11y-clear] :is(.sg-tick, .sg-sub) { min-height: 44px; }
+html[data-a11y-clear] .sg-row { border-width: 2px; }

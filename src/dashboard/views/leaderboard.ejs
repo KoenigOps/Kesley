@@ -1,0 +1,52 @@
+<%- include('partials/header', { title: guild.name + ' leaderboard' }) %>
+<%- include('partials/theme-band', { band: band, title: '' }) %><%# The server's theme as the page's header %>
+<div class="lb-head">
+  <% if (guild.icon) { %><img class="server-icon" src="<%= guild.icon %>" alt=""><% } %>
+  <div><h1 class="page-title"><%= guild.name %> leaderboard</h1>
+  <% var isLevels = board.key === 'levels'; %>
+  <p class="muted"><% if (isLevels) { %><%= list.length ? 'Top ' + list.length + ' members by XP. ' : '' %>Chat (and talk in voice, if the server has that on) to climb the list.<% } else { %><%= board.desc %>.<% if (note) { %> <%= note %><% } %><% } %></p></div>
+</div>
+<%# The boards, as links (they work without scripts); the same boards and rows as /stats leaderboard %>
+<% if (boards.length > 1) { %>
+<nav class="tabs lb-tabs" aria-label="Leaderboards">
+  <% boards.forEach(function (b) { var on = b.key === board.key; %><a class="tab <%= on ? 'active' : '' %>" href="<%= path %>?board=<%= b.key %>"<%- on ? ' aria-current="page"' : '' %>><span aria-hidden="true"><%= b.emoji %></span> <%= b.label %></a><% }) %>
+</nav>
+<% } %>
+<div class="card">
+  <% if (!list.length) { %>
+    <% if (isLevels) { %><%- include('partials/empty', { ic: 'chart', title: 'Nobody has XP yet', text: 'Send a few messages in the server and you’ll be the first one here.' }) %>
+    <% } else { %><%- include('partials/empty', { ic: 'chart', title: 'Nobody here yet', text: empty }) %><% } %>
+  <% } else { var mine = user && list.find(function (r) { return r.id === user.id; }); %>
+    <div class="list-tools">
+      <label class="search-box"><%- icon('search') %><input type="search" name="q" placeholder="Find a member…" data-lf="lb" data-key="search"></label>
+      <% if (mine) { %><a class="btn btn-small btn-ghost" href="#rank-<%= mine.rank %>" data-find-me><%- icon('user') %> Find me (#<%= mine.rank %>)</a><% } %>
+    </div>
+    <table class="table lb-table<%= isLevels ? '' : ' lb-board' %>">
+      <% if (isLevels) { %><thead><tr><th>#</th><th>Member</th><th>Level</th><th>XP</th></tr></thead>
+      <% } else { %><thead><tr><th>#</th><th>Member</th><th><%= board.label %></th></tr></thead><% } %>
+      <tbody data-list="lb">
+        <% list.forEach(function (r) { %>
+          <tr data-item id="rank-<%= r.rank %>" data-search="<%= r.name.toLowerCase() %>" class="<%= user && r.id === user.id ? 'me-row' : '' %>">
+            <td class="rank"><span class="rank-badge <%= r.rank <= 3 ? 'rank-' + r.rank : '' %>"><%= r.rank %></span></td>
+            <td><span class="lb-member"><% if (r.avatar) { %><img class="lb-avatar" src="<%= r.avatar %>" alt=""><% } else { %><span class="avatar-ph lb-avatar"><%= r.name.slice(0, 1).toUpperCase() %></span><% } %><span class="lb-name"><%= r.name %></span></span></td>
+            <% if (isLevels) { %><td><b><%= r.level %></b><span class="lb-bar" title="<%= r.progress %>% to the next level"><span style="width: <%= r.progress %>%"></span></span></td>
+            <td class="nowrap"><%= fmt.num(r.xp, 'en-US') %></td>
+            <% } else { %><td class="nowrap"><%= r.text %></td><% } %>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+    <%- include('partials/empty', { id: 'lb', ic: 'search', title: 'Nobody by that name', text: 'Only the top ' + list.length + ' are shown here.', clear: 'lb' }) %>
+  <% } %>
+</div>
+<script nonce="<%= typeof nonce !== 'undefined' ? nonce : '' %>">
+  var fm = document.querySelector('[data-find-me]');
+  if (fm) fm.addEventListener('click', function (e) {
+    e.preventDefault();
+    var c = document.querySelector('[data-lf-clear="lb"]'); if (c && !c.hidden) c.click();
+    var row = document.querySelector(fm.getAttribute('href'));
+    row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    row.classList.remove('flash-field'); void row.offsetWidth; row.classList.add('flash-field');
+  });
+</script>
+<%- include('partials/footer') %>

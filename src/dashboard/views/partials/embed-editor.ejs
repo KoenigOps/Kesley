@@ -1,0 +1,49 @@
+<%
+  // Discord-style embed editor. Params: p (form name prefix, e.g. "embed"), e (embed), botName, botAvatar
+  var fields = e.fields || [];
+%>
+<div class="ee-msg">
+  <div class="ee-who">
+    <% if (botAvatar) { %><img src="<%= botAvatar %>" alt=""><% } %>
+    <b><%= botName %></b><span class="ee-app">APP</span><span class="muted small">Today</span>
+  </div>
+  <div class="ee" style="--ee-color: <%= e.color %>">
+    <div class="ee-main">
+      <div class="ee-line">
+        <input type="url" name="<%= p %>[authorIcon]" value="<%= e.authorIcon %>" placeholder="Author icon (https://…)" class="ee-small" title="Small round picture before the author">
+        <input type="text" name="<%= p %>[author]" value="<%= e.author %>" placeholder="Author" maxlength="256">
+      </div>
+      <input type="text" class="ee-title" name="<%= p %>[title]" value="<%= e.title %>" placeholder="Title" maxlength="256">
+      <textarea class="ee-desc" name="<%= p %>[description]" rows="5" maxlength="4000" placeholder="Description (Markdown works: **bold**, *italic*, [links](https://…))"><%= e.description %></textarea>
+      <div class="ee-fields" data-repeat="<%= p %>[fields]" data-max="<%= 10 %>">
+        <span class="row-label">Fields <span class="rep-count"><%= fields.length %></span>/10</span>
+        <% fields.forEach(function (f) { %>
+          <div class="rep-item ee-field">
+            <input type="text" data-key="[name]" value="<%= f.name %>" placeholder="Field name" maxlength="256">
+            <textarea data-key="[value]" rows="2" placeholder="Field text" maxlength="1024"><%= f.value %></textarea>
+            <label class="check small"><input type="hidden" data-key="[inline]" value="off"><input type="checkbox" data-key="[inline]" value="on" <%= f.inline ? 'checked' : '' %>> Inline</label>
+            <button type="button" class="icon-btn rep-remove" title="Remove field"><%- icon('trash') %></button>
+          </div>
+        <% }) %>
+        <template>
+          <div class="rep-item ee-field">
+            <input type="text" data-key="[name]" placeholder="Field name" maxlength="256">
+            <textarea data-key="[value]" rows="2" placeholder="Field text" maxlength="1024"></textarea>
+            <label class="check small"><input type="hidden" data-key="[inline]" value="off"><input type="checkbox" data-key="[inline]" value="on"> Inline</label>
+            <button type="button" class="icon-btn rep-remove" title="Remove field"><%- icon('trash') %></button>
+          </div>
+        </template>
+        <button type="button" class="btn btn-small btn-ghost rep-add">⊕ Add Field</button>
+      </div>
+      <input type="url" name="<%= p %>[image]" value="<%= e.image %>" placeholder="Big picture at the bottom (https://…)">
+      <div class="ee-line">
+        <input type="url" name="<%= p %>[footerIcon]" value="<%= e.footerIcon %>" placeholder="Footer icon (https://…)" class="ee-small">
+        <input type="text" name="<%= p %>[footer]" value="<%= e.footer %>" placeholder="Footer" maxlength="2048">
+      </div>
+    </div>
+    <div class="ee-side">
+      <input type="url" name="<%= p %>[thumbnail]" value="<%= e.thumbnail %>" placeholder="Thumbnail (https://…)" title="Small picture top right">
+      <label class="ee-color">Colour <input type="color" name="<%= p %>[color]" value="<%= e.color %>" data-ee-color></label>
+    </div>
+  </div>
+</div>

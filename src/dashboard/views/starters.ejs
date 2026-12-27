@@ -1,0 +1,103 @@
+<%# A starter page (src/starters.js, src/dashboard/starterpages.js). Every suggestion of one list with a tick box. Opening
+    the page adds nothing: only its button does, and only what is ticked. It works without scripts (public/starters.js only
+    unticks what still misses a channel or a role, and counts). %>
+<%- include('partials/header', { ownSide: true, title: sg.k.title + ' · ' + guild.name, pageCss: 'starters.css' }) %>
+<%- include('partials/guild-top', { crumb: true }) %>
+<%
+  var inputWord = { in_rules: 'the rules channel', in_roles: 'the roles channel', in_help: 'the help channel', in_invite: 'the invite link' };
+  var listWords = function (a) { return a.length <= 1 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; };
+  var nouns = sg.k.noun;
+%>
+<div class="layout">
+  <%- include('partials/sidebar', { current: sg.k.module }) %>
+  <div class="module-page sg-page">
+    <div class="module-head">
+      <h1 class="page-title"><% sg.k.crumbs.forEach(function (c) { %><a href="<%= base + c.href %>" class="crumb-link"><%= c.label %></a> / <% }) %><%= sg.k.title %></h1>
+    </div>
+    <p class="muted module-desc"><%= sg.k.intro %></p>
+    <p class="sg-rule"><b>Nothing is added until you press the button at the bottom.</b> What you add is a normal <%= nouns[0] %> of your list: change or delete it afterwards like any other. A suggestion you added before starts unticked.</p>
+    <% sg.notices.forEach(function (n) { %><div class="notice<%= n.block ? ' sg-block' : '' %>"<%- n.block ? ' role="alert"' : '' %>><%= n.text %></div><% }) %>
+
+    <form method="post" action="<%= action %>" class="sg-form" data-sg data-no-unsaved data-noun="<%= nouns[0] %>" data-nouns="<%= nouns[1] %>">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <% if (sg.inputs.length) { %>
+      <section class="panel sg-panel">
+        <h2 class="panel-title"><%= sg.inputs.some(function (f) { return f.type === 'invite'; }) ? 'Your channels and invite link' : 'Your channels' %></h2>
+        <p class="panel-desc">Filled in once, used in the <%= nouns[1] %> below. Leave one empty and the <%= nouns[1] %> that need it are not added.</p>
+        <div class="fields fields-2 sg-inputs">
+          <% sg.inputs.forEach(function (f) { %>
+            <div class="field">
+              <label for="sg-<%= f.name %>"><%= f.label %></label>
+              <% if (f.type === 'channel') { %>
+                <select id="sg-<%= f.name %>" name="<%= f.name %>" data-picker="channel" data-sg-input>
+                  <option value="">— none —</option>
+                  <% f.options.forEach(function (c) { %><option value="<%= c.id %>"<%= c.id === f.value ? ' selected' : '' %>>#<%= c.name %></option><% }) %>
+                </select>
+              <% } else { %>
+                <input id="sg-<%= f.name %>" type="text" name="<%= f.name %>" value="" maxlength="100" placeholder="https://discord.gg/…" autocomplete="off" data-sg-input>
+              <% } %>
+            </div>
+          <% }) %>
+        </div>
+      </section>
+      <% } %>
+
+      <% sg.groups.forEach(function (grp) { %>
+      <section class="panel sg-panel">
+        <h2 class="panel-title"><%= grp.name || sg.k.listName %></h2>
+        <ul class="sg-list">
+          <% grp.rows.forEach(function (r) {
+               var tickable = r.state === 'new' || r.state === 'added';
+               var needs = (r.needs || []).map(function (n) { return 'in_' + n; });
+               var any = (r.any || []).map(function (n) { return 'in_' + n; });
+          %>
+          <li class="sg-row sg-<%= r.state %>" data-sg-row<% if (needs.length) { %> data-needs="<%= needs.join(' ') %>"<% } %><% if (any.length) { %> data-any="<%= any.join(' ') %>"<% } %><% if (r.requires) { %> data-requires="<%= r.requires.join(' ') %>"<% } %>>
+            <% if (tickable) { %>
+              <label class="sg-tick"><input type="checkbox" name="pick" value="<%= r.key %>"<%= r.ticked ? ' checked' : '' %>><span class="sg-emoji" aria-hidden="true"><%= r.emoji %></span><span class="sg-name"><%= r.title %></span><% if (r.badge) { %><span class="badge sg-badge"><%= r.badge %></span><% } %><% if (r.state === 'added') { %><span class="badge sg-state">Added before<%= r.when ? ' (' + r.when + ')' : '' %></span><% } %></label>
+            <% } else { %>
+              <div class="sg-tick sg-static"><span class="sg-emoji" aria-hidden="true"><%= r.emoji %></span><span class="sg-name"><%= r.title %></span><% if (r.badge) { %><span class="badge sg-badge"><%= r.badge %></span><% } %><span class="badge sg-state"><%= r.state === 'there' ? 'In your list' : 'Can’t be added' %></span></div>
+            <% } %>
+            <div class="sg-body">
+              <% r.lines.forEach(function (l) { %><p class="muted small"><%= l %></p><% }) %>
+              <% if (r.list && r.list.length) { %><p class="muted small"><%= r.listLabel %>: <%= r.list.join(' · ') %></p><% } %>
+              <% if (r.sample) { %><p class="sg-sample"><span class="sg-sample-by">The bot answers</span> <span class="sg-sample-text"><%= r.sample %></span></p><% } %>
+              <% if (tickable && needs.length) { %><p class="muted small sg-needs">Needs <%= listWords(needs.map(function (n) { return inputWord[n]; })) %>.</p><% } %>
+              <% if (tickable && any.length) { %><p class="muted small sg-needs">Needs at least one of the fields above.</p><% } %>
+              <% if (r.note) { %><p class="small sg-note"><%= r.note %></p><% } %>
+              <% if (tickable && r.subs) { %>
+                <fieldset class="sg-subs">
+                  <legend class="small">The roles of this menu</legend>
+                  <% r.subs.forEach(function (s) { %>
+                    <label class="sg-sub sg-sub-<%= s.kind %>"><input type="checkbox" name="<%= s.name %>" value="<%= s.value %>"<%= s.ticked ? ' checked' : '' %><%= s.disabled ? ' disabled' : '' %>><span class="sg-sub-name"><%= s.label %></span><span class="muted small sg-sub-note"><%= s.note %></span></label>
+                  <% }) %>
+                </fieldset>
+              <% } %>
+              <% if (tickable && r.fields) { r.fields.forEach(function (f) { %>
+                <div class="field sg-field">
+                  <label for="sg-<%= f.name %>"><%= f.label %></label>
+                  <select id="sg-<%= f.name %>" name="<%= f.name %>" data-picker="role" data-sg-input>
+                    <option value=""><%= f.optional ? '— no role —' : '— pick a role —' %></option>
+                    <% f.options.forEach(function (o) { %><option value="<%= o.id %>">@<%= o.name %></option><% }) %>
+                  </select>
+                </div>
+              <% }) } %>
+            </div>
+          </li>
+          <% }) %>
+        </ul>
+      </section>
+      <% }) %>
+
+      <div class="save-bar sg-bar">
+        <a class="btn btn-ghost" href="<%= base + sg.k.back %>">Cancel</a>
+        <% if (sg.open) { %>
+          <button class="btn" type="submit" data-sg-go<%= sg.blocked ? ' disabled' : '' %>><%- icon('spark') %> <span data-sg-label>Add the ticked <%= nouns[1] %></span></button>
+        <% } else { %>
+          <span class="muted small sg-done">Every suggestion is in your list.</span>
+        <% } %>
+      </div>
+    </form>
+  </div>
+</div>
+<script nonce="<%= typeof nonce !== 'undefined' ? nonce : '' %>" src="/static/starters.js<%= typeof botVersion !== 'undefined' && botVersion ? '?v=' + encodeURIComponent(botVersion) : '' %>" defer></script>
+<%- include('partials/footer') %>

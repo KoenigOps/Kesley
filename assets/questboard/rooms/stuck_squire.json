@@ -1,0 +1,95 @@
+{
+  "id": "stuck_squire",
+  "name": "The Stuck Squire",
+  "kind": "adventurer",
+  "picture": "lost-adventurer",
+  "slot": "room",
+  "depth": [
+    2,
+    8
+  ],
+  "weight": 2,
+  "text": "A pair of armoured legs sticks out of a hole in the wall, kicking. “I can explain,” says a muffled voice. “There was a shortcut.”",
+  "choices": [
+    {
+      "id": "pull",
+      "type": "force",
+      "label": "Pull",
+      "emoji": "💪",
+      "roll": {
+        "skill": "athletics",
+        "dc": 11
+      },
+      "success": {
+        "text": "Out he comes like a cork, holding a pouch he found in there.",
+        "loot": "medium",
+        "tags": [
+          "helped"
+        ]
+      },
+      "partial": {
+        "text": "Out he comes. His dignity stays in the hole.",
+        "loot": "small",
+        "tags": [
+          "helped"
+        ]
+      },
+      "failure": {
+        "text": "You pull off one boot. He is still stuck, and you are holding a boot."
+      }
+    },
+    {
+      "id": "talk",
+      "type": "talk",
+      "label": "Talk him through it",
+      "emoji": "💬",
+      "roll": {
+        "skill": "persuasion",
+        "dc": 12
+      },
+      "success": {
+        "text": "“Breathe out. Now wriggle.” It works. He hands you his spare potion with shaking hands.",
+        "potion": 1,
+        "tags": [
+          "helped"
+        ]
+      },
+      "partial": {
+        "text": "It takes a while, and some singing, but he is out.",
+        "tags": [
+          "helped"
+        ]
+      },
+      "failure": {
+        "text": "He panics and kicks you.",
+        "hit": "light"
+      }
+    },
+    {
+      "id": "grease",
+      "type": "search",
+      "label": "Grease the armour",
+      "emoji": "🧈",
+      "roll": {
+        "skill": "investigation",
+        "dc": 11
+      },
+      "success": {
+        "text": "Lamp oil in the right places and he slides out backwards, with a pouch he found in there.",
+        "loot": "medium",
+        "tags": [
+          "helped"
+        ]
+      },
+      "partial": {
+        "text": "Lamp oil everywhere. He comes out, and so does the smell.",
+        "tags": [
+          "helped"
+        ]
+      },
+      "failure": {
+        "text": "Now he is stuck and slippery."
+      }
+    }
+  ]
+}

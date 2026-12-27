@@ -1,0 +1,295 @@
+<%- include('partials/header', { ownSide: true, title: 'Manage events · ' + guild.name }) %>
+<%- include('partials/guild-top', { crumb: true }) %>
+<%# Upcoming events and the past 30 days; one event's sign-ups, edit form and cancel. Sign-ups per option with each option's
+    waiting list; move, add, remove, give the spot; close or reopen sign-ups; one/more than one choice, who can sign up and
+    when sign-ups close in the edit form. %>
+<div class="layout">
+  <%- include('partials/sidebar', { current: 'events' }) %>
+  <div class="module-page">
+    <div class="module-head">
+      <h1 class="page-title"><a href="/servers/<%= guild.id %>/m/events" class="crumb-link">Events</a> / Manage events</h1>
+      <span class="badge"><%= moduleOn ? 'module is on' : 'module is off' %></span>
+    </div>
+    <p class="muted module-desc">Every event made with <code>/event create</code> or <a href="/servers/<%= guild.id %>/events/new">Create event</a>: who signed up for each option and the waiting lists. Change an event here and its post and Discord event change too. Times show in your own time zone.</p>
+    <% if (!moduleOn) { %><div class="notice">The Events module is <b>off</b>. <a href="/servers/<%= guild.id %>/m/events">Switch it on</a> so members can sign up and reminders go out.</div><% } %>
+
+    <%- include('partials/ev-tabs', { active: tab === 'past' ? 'past' : 'upcoming' }) %>
+    <% if (calendarUrl) { %><p class="small ev-cal-link"><a href="<%= calendarUrl %>">📅 The server’s calendar</a> (what members see)</p><% } %>
+
+    <% if (current) { var ev = current; var open = ev.status === 'open'; %>
+    <section class="panel ev-detail" id="event-<%= ev.id %>">
+      <div class="row-between">
+        <h2 class="panel-title">#<%= ev.id %> <%= ev.title %>
+          <% if (ev.status === 'cancelled') { %><span class="pill pill-closed">Cancelled</span><% } else if (ev.status === 'ended') { %><span class="pill pill-closed">Ended</span><% } else if (ev.closed) { %><span class="pill pill-closed">Sign-ups closed</span><% } %></h2>
+        <a class="icon-btn" href="/servers/<%= guild.id %>/events?tab=<%= open ? 'upcoming' : 'past' %>" title="Close" aria-label="Close"><%- icon('x') %></a>
+      </div>
+      <p class="muted small">
+        <time data-ts="<%= ev.starts_at %>"><%= ev.startValue.replace('T', ' ') %></time><% if (ev.duration) { %> – <time data-ts="<%= ev.starts_at + ev.duration %>" data-style="time"><%= ev.endValue.replace('T', ' ') %></time><% } %>
+        · hosted by <%= ev.host %><% if (ev.place) { %> · <%= ev.place %><% } %><% if (ev.repeatText) { %> · 🔁 <%= ev.repeatText %><%= ev.keep_signups ? ' (sign-ups carry on)' : '' %><% } else if (ev.repeat) { %> · repeats<% } %><% if (ev.attRoleName) { %> · attendee role @<%= ev.attRoleName %> (<%= ev.att_role_at === 'start' ? 'at the start' : 'on sign-up' %>)<% } %>
+        <br><%= ev.holders %><%= ev.max_going ? ' / ' + ev.max_going : '' %> going · <%= ev.multi ? 'more than one choice' : 'one choice' %><% if (ev.roleName) { %> · only @<%= ev.roleName %><% } %><% if (ev.closes_at && !ev.closed) { %> · sign-ups close <time data-ts="<%= ev.closes_at %>"><%= ev.closesValue.replace('T', ' ') %></time><% } %>
+      </p>
+      <p class="tp-actions" style="justify-content: flex-start;">
+        <a class="btn btn-small btn-ghost" href="<%= ev.link %>">Open in Discord</a>
+        <a class="btn btn-small btn-ghost" href="<%= pageUrl(ev) %>">Public page</a>
+        <% if (ev.threadLink) { %><a class="btn btn-small btn-ghost" href="<%= ev.threadLink %>">💬 Discussion thread<%= ev.threadClosed ? ' (archived)' : '' %></a><% } %>
+        <% if (ev.discordLink) { %><a class="btn btn-small btn-ghost" href="<%= ev.discordLink %>">Discord event</a><% } %>
+      </p>
+      <%# Start a discussion thread; save this event's setup as a template %>
+      <div class="ev-extras">
+        <% if (open && !ev.threadLink) { %>
+        <form method="post" action="/servers/<%= guild.id %>/events/thread"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= ev.id %>">
+          <button class="btn btn-small btn-ghost">💬 Start a discussion thread</button></form>
+        <% } %>
+        <form method="post" action="/servers/<%= guild.id %>/events/save-template" class="row-gap"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= ev.id %>">
+          <label class="sr-only" for="ev-tplname">Template name</label><input id="ev-tplname" type="text" name="name" maxlength="60" required placeholder="Template name" value="<%= ev.title %>">
+          <button class="btn btn-small btn-ghost">Save as template</button></form>
+      </div>
+
+      <% if (pending) { %>
+      <div class="notice ev-force" role="alert">
+        <p><b><%= pending.text %></b> <%= pending.kind === 'move' ? 'Move' : pending.kind === 'add' ? 'Add' : 'Give the spot to' %> <%= pending.name %> <%= pending.kind === 'move' ? 'to' : 'on' %> <%= pending.label %> anyway?</p>
+        <form method="post" action="/servers/<%= guild.id %>/events/force" class="tp-actions" style="justify-content: flex-start;">
+          <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= ev.id %>">
+          <button class="btn btn-small" name="go" value="yes"><%- icon('check') %> Add anyway (over the max)</button>
+          <button class="btn btn-small btn-ghost" name="go" value="no">Leave it</button>
+        </form>
+      </div>
+      <% } %>
+
+      <h3 class="gw-sub">Sign-ups</h3>
+      <% if (open) { %>
+      <form method="post" action="/servers/<%= guild.id %>/events/close" class="tp-actions" style="justify-content: flex-start;">
+        <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= ev.id %>"><input type="hidden" name="closed" value="<%= ev.closed ? '0' : '1' %>">
+        <% if (ev.closed) { %>
+          <button class="btn btn-small"><%- icon('check') %> Reopen sign-ups</button><span class="muted small">Sign-ups are closed: the buttons on the post are greyed out.</span>
+        <% } else { %>
+          <button class="btn btn-small btn-ghost" data-confirm="Close sign-ups for “<%= ev.title %>”? The buttons are greyed out; the lists stay."><%- icon('x') %> Close sign-ups</button>
+        <% } %>
+      </form>
+      <% } %>
+      <div class="ev-signups">
+        <% ev.options.forEach(function (grp) { %>
+          <div class="ev-group">
+            <h4><%= grp.label %> <span class="seg-count"><%= grp.people.length %><%= grp.max ? ' / ' + grp.max : '' %></span></h4>
+            <% if (grp.role) { %><p class="muted small">Only @<%= grp.role %></p><% } %>
+            <% if (!grp.people.length) { %><p class="muted small">Nobody.</p><% } %>
+            <ul class="ev-people">
+              <% grp.people.forEach(function (m) { %>
+                <li>
+                  <span><%= m.name %> <span class="muted small"><time data-ts="<%= m.at %>"></time></span></span>
+                  <% if (open) { %><span class="ev-acts">
+                  <% if (ev.choices.length > 1) { %>
+                  <form method="post" action="/servers/<%= guild.id %>/events/move" class="ev-move">
+                    <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= ev.id %>"><input type="hidden" name="user" value="<%= m.id %>"><input type="hidden" name="from" value="<%= grp.pos %>">
+                    <select name="to" aria-label="Move <%= m.name %> to"><% ev.choices.forEach(function (c) { if (c.pos !== grp.pos) { %><option value="<%= c.pos %>"><%= c.label %></option><% } }) %></select>
+                    <button class="btn btn-small btn-ghost" aria-label="Move <%= m.name %>">Move</button>
+                  </form>
+                  <% } %>
+                  <form method="post" action="/servers/<%= guild.id %>/events/remove-signup">
+                    <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= ev.id %>"><input type="hidden" name="user" value="<%= m.id %>"><input type="hidden" name="option" value="<%= grp.pos %>">
+                    <button class="btn btn-small btn-ghost" data-confirm="Take <%= m.name %> off <%= grp.plain %>?<%= grp.attending === 'yes' ? ' If someone is waiting, they get the spot.' : '' %>" aria-label="Remove <%= m.name %>"><%- icon('trash') %> Remove</button>
+                  </form>
+                  </span><% } %>
+                </li>
+              <% }) %>
+            </ul>
+            <% if (grp.waiting.length) { %>
+              <h4 class="ev-wait-h">⏳ Waiting list <span class="seg-count"><%= grp.waiting.length %></span></h4>
+              <ul class="ev-people">
+                <% grp.waiting.forEach(function (m, n) { %>
+                  <li>
+                    <span><b><%= n + 1 %>.</b> <%= m.name %> <span class="muted small"><time data-ts="<%= m.at %>"></time></span></span>
+                    <% if (open) { %><span class="ev-acts">
+                    <form method="post" action="/servers/<%= guild.id %>/events/promote">
+                      <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= ev.id %>"><input type="hidden" name="user" value="<%= m.id %>"><input type="hidden" name="option" value="<%= grp.pos %>">
+                      <button class="btn btn-small btn-ghost" aria-label="Give <%= m.name %> the spot"><%- icon('check') %> Give the spot</button>
+                    </form>
+                    <form method="post" action="/servers/<%= guild.id %>/events/remove-signup">
+                      <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= ev.id %>"><input type="hidden" name="user" value="<%= m.id %>"><input type="hidden" name="option" value="<%= grp.pos %>">
+                      <button class="btn btn-small btn-ghost" data-confirm="Take <%= m.name %> off the waiting list?" aria-label="Remove <%= m.name %> from the waiting list"><%- icon('trash') %> Remove</button>
+                    </form>
+                    </span><% } %>
+                  </li>
+                <% }) %>
+              </ul>
+            <% } %>
+          </div>
+        <% }) %>
+      </div>
+      <% if (open) { %>
+      <form method="post" action="/servers/<%= guild.id %>/events/add" class="ev-add">
+        <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= ev.id %>">
+        <div class="field"><label for="ev-add-member">Add a member (name or user ID)</label><input id="ev-add-member" type="text" name="member" maxlength="40" required autocomplete="off"></div>
+        <div class="field"><label for="ev-add-option">To</label><select id="ev-add-option" name="option"><% ev.choices.forEach(function (c) { %><option value="<%= c.pos %>"><%= c.label %></option><% }) %></select></div>
+        <button class="btn btn-small"><%- icon('plus') %> Add</button>
+      </form>
+      <p class="muted small">Moving, adding or removing sends no DM. Giving a waiting member the spot sends the usual “a spot opened up” DM.</p>
+      <% } %>
+
+      <% if (ev.attRoleName || ev.roleHolders.length) { %><%# Who holds the attendee role through this event %>
+      <h3 class="gw-sub">Attendee role<% if (ev.attRoleName) { %>: @<%= ev.attRoleName %><% } %></h3>
+      <% if (!ev.roleHolders.length) { %><p class="muted small">Nobody holds it through this event yet<%= ev.att_role_at === 'start' && open ? ' (it is given at the start)' : '' %>.</p><% } else { %>
+      <p class="muted small"><%= ev.roleHolders.map(function (h) { return h.name + (h.had ? ' (had it already: keeps it)' : ''); }).join(', ') %></p>
+      <% } %>
+      <% } %>
+
+      <% if (open) { %><%# The event's own notifications %>
+      <h3 class="gw-sub" id="notifications-<%= ev.id %>">Notifications <span class="seg-count"><%= ev.notifications.length %> / <%= ev.maxNotify %></span></h3>
+      <p class="muted small"><%= builtinNote %></p>
+      <% if (ev.notifications.length) { %>
+      <ul class="ev-people ev-notify-list">
+        <% ev.notifications.forEach(function (n) { %>
+        <li>
+          <span><b><%= n.title || ev.title %></b> <span class="muted small"><%= n.line %> · <time data-ts="<%= n.at %>"></time></span><br><span class="small"><%= n.message %></span></span>
+          <span class="ev-acts"><form method="post" action="/servers/<%= guild.id %>/events/notify-remove">
+            <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= ev.id %>"><input type="hidden" name="nid" value="<%= n.id %>">
+            <button class="btn btn-small btn-ghost" data-confirm="Remove this notification?" aria-label="Remove the notification <%= n.title || n.line %>"><%- icon('trash') %> Remove</button>
+          </form></span>
+        </li>
+        <% }) %>
+      </ul>
+      <% } %>
+      <% if (ev.notifications.length < ev.maxNotify) { %>
+      <form method="post" action="/servers/<%= guild.id %>/events/notify-add" class="gw-form">
+        <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= ev.id %>">
+        <%- include('partials/ev-notify-row', { k: '', row: { title: '', message: '', when: '', channel: '', att: true, role: '', arole: false }, channels: postable, roles: roles, idp: 'ev-n' }) %>
+        <p class="muted small">When: <code>1h</code> or <code>1d</code> before the start, <code>at start</code>, or <code>30m after</code> (up to the end). <code>{event}</code>, <code>{time}</code>, <code>{countdown}</code>, <code>{link}</code> and <code>{where}</code> are filled in. Pings: at most 50 members, then “+N more”; a role pings everyone with it; never @everyone.</p>
+        <button class="btn btn-small"><%- icon('plus') %> Add notification</button>
+      </form>
+      <% } %>
+      <% } %>
+
+      <% if (open) { %>
+      <form method="post" action="/servers/<%= guild.id %>/events/save" class="gw-form ev-form" data-ev-form>
+        <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= ev.id %>">
+        <h3 class="gw-sub">Edit</h3>
+        <div class="field"><label for="ev-title">Title</label><input id="ev-title" type="text" name="title" maxlength="100" required value="<%= ev.title %>"></div>
+        <div class="field"><label for="ev-desc">Description</label><textarea id="ev-desc" name="description" rows="3" maxlength="1000"><%= ev.description || '' %></textarea></div>
+        <div class="fields fields-3">
+          <div class="field"><label for="ev-start">Start</label><input id="ev-start" type="datetime-local" name="startsAt" required value="<%= ev.startValue %>" data-ms="startsAtMs" data-init="<%= ev.starts_at %>"><input type="hidden" name="startsAtMs"></div>
+          <div class="field"><label for="ev-end">End (empty = none)</label><input id="ev-end" type="datetime-local" name="endsAt" value="<%= ev.endValue %>" data-ms="endsAtMs" data-init="<%= ev.duration ? ev.starts_at + ev.duration : '' %>"><input type="hidden" name="endsAtMs"></div>
+          <div class="field"><label for="ev-max"><%= ev.builtin ? 'Max people going' : 'Max people in total' %> (empty = no max)</label><input id="ev-max" type="number" name="max" min="1" max="500" value="<%= ev.max_going || '' %>"></div>
+        </div>
+        <div class="fields fields-3">
+          <div class="field"><label for="ev-close">Sign-ups close at (empty = never)</label><input id="ev-close" type="datetime-local" name="closesAt" value="<%= ev.closesValue %>" data-ms="closesAtMs" data-init="<%= ev.closes_at || '' %>"><input type="hidden" name="closesAtMs"></div>
+          <div class="field"><label for="ev-role">Who can sign up</label><select id="ev-role" name="needRole"><option value="">Everyone</option><% roles.forEach(function (r) { %><option value="<%= r.id %>" <%= ev.need_role === r.id ? 'selected' : '' %>>@<%= r.name %></option><% }) %></select></div>
+          <div class="field"><span class="row-label">Choices</span><label class="check small"><input type="checkbox" name="multi" <%= ev.multi ? 'checked' : '' %>> Members may pick more than one option</label></div>
+        </div>
+        <div class="fields fields-3">
+          <div class="field"><label for="ev-att">Attendee role</label><select id="ev-att" name="attRole" data-picker="role" data-picker-gives><option value="">None</option><% attRoles.forEach(function (r) { %><option value="<%= r.id %>" <%= ev.att_role === r.id ? 'selected' : '' %><%- r.problem && ev.att_role !== r.id ? ' disabled' : '' %>>@<%= r.name %><%= r.problem ? ' (I can’t give it)' : '' %></option><% }) %></select></div>
+          <div class="field"><label for="ev-att-at">Given</label><select id="ev-att-at" name="attRoleAt"><option value="signup" <%= ev.att_role_at !== 'start' ? 'selected' : '' %>>On sign-up</option><option value="start" <%= ev.att_role_at === 'start' ? 'selected' : '' %>>At the start</option></select></div>
+          <% if (ev.repeat) { %>
+          <div class="field"><label for="ev-rend">Stop repeating after (empty = never)</label><input id="ev-rend" type="text" name="repeatEnd" maxlength="30" value="<%= ev.repeatEndValue %>" placeholder="4 (more times) or 20 dec"></div>
+          <% } %>
+        </div>
+        <% if (ev.repeat) { %><label class="check small" for="ev-keep"><input id="ev-keep" type="checkbox" name="keepSignups" <%= ev.keep_signups ? 'checked' : '' %>> Keep sign-ups for the next one</label><% } %>
+        <p class="muted small" data-ev-zone>Times are in <%= ev.tz %>.</p>
+        <div class="field">
+          <span class="row-label">Cover picture</span>
+          <div class="ev-cover">
+            <img src="<%= ev.coverSrc || '' %>" alt="" class="ev-cover-img" data-preview="cover" <%= ev.coverSrc ? '' : 'hidden' %>>
+            <span class="tp-actions" style="justify-content: flex-start;">
+              <label class="btn btn-ghost btn-small"><%- icon('upload') %> <%= ev.cover ? 'Replace picture' : 'Upload picture' %><input type="file" accept="image/png,image/jpeg,image/gif,image/webp" data-pick="cover" hidden></label>
+              <% if (ev.cover) { %><label class="check small"><input type="checkbox" name="coverRemove"> Remove the cover</label><% } %>
+            </span>
+            <input type="hidden" name="cover">
+            <span class="muted small">PNG, JPG, GIF or WEBP, 8 MB. It goes up with the event post in Discord.</span>
+          </div>
+          <%- include('partials/theme-select', { id: 'ev-theme-' + ev.id, name: 'theme', value: ev.theme || '', first: null, label: 'Theme', help: 'The post’s colour; without a cover picture, a cover made from the theme with the title on it.' }) %>
+        </div>
+        <p class="muted small">A new start time posts a short “moved” notice that pings everyone attending, and the reminder and the start message go again for the new time.<% if (ev.repeat) { %> This event repeats: the next one is made from this one, so changes carry on.<% } %></p>
+        <div class="save-bar"><button class="btn" type="submit"><%- icon('check') %> Save changes</button></div>
+      </form>
+
+      <form method="post" action="/servers/<%= guild.id %>/events/cancel" class="ev-cancel">
+        <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= ev.id %>">
+        <h3 class="gw-sub">Cancel</h3>
+        <p class="muted small">Same as <code>/event cancel</code>: the post says cancelled, the Discord event is removed and everyone who replied (except Can’t) is pinged.</p>
+        <% if (ev.repeat) { %><label class="check small"><input type="hidden" name="stopRepeating" value="off"><input type="checkbox" name="stopRepeating" value="on" checked> Also stop the next ones</label><% } %>
+        <button class="btn btn-danger btn-small" data-confirm="Cancel “<%= ev.title %>”? Everyone who replied is pinged."><%- icon('x') %> Cancel this event</button>
+      </form>
+      <% } %>
+    </section>
+    <% } %>
+
+    <% if (importable && importable.length) { %>
+    <%# An Import button (automatic import is an Events setting, off by default) %>
+    <section class="panel" id="discord-events" aria-labelledby="de-title">
+      <h2 class="panel-title" id="de-title">Discord events without a post</h2>
+      <p class="muted small">Made in Discord’s own Events list, not by the bot. Import one to give it a post with sign-up buttons; after that the two stay in step (title, time, place, cancel). Discord’s “Interested” stays separate.<%= importAuto ? ' New ones are imported automatically (Events settings).' : ' The Events settings can import new ones automatically.' %></p>
+      <% importable.forEach(function (d) { %>
+        <form method="post" action="/servers/<%= guild.id %>/events/import" class="gw-row ev-row">
+          <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="discordId" value="<%= d.id %>">
+          <span class="gw-main"><span class="gw-ic"><%- icon('clock') %></span><span><b><%= d.name %></b><br><span class="muted small"><time data-ts="<%= d.start %>"></time><%= d.place ? ' · ' + d.place : '' %><%= d.by ? ' · by ' + d.by : '' %></span></span></span>
+          <span><label class="sr-only" for="de-ch-<%= d.id %>">Post in</label><select id="de-ch-<%= d.id %>" name="channel"><% postable.forEach(function (c) { %><option value="<%= c.id %>">#<%= c.name %></option><% }) %></select></span>
+          <span><label class="sr-only" for="de-pr-<%= d.id %>">Sign-up buttons</label><select id="de-pr-<%= d.id %>" name="preset"><option value="">Default buttons</option><% presets.forEach(function (p) { %><option value="<%= p.id %>"><%= p.name %></option><% }) %></select></span>
+          <span class="tp-actions"><button class="btn btn-small">Import</button></span>
+        </form>
+      <% }) %>
+    </section>
+    <% } %>
+
+    <% if (feed && tab === 'upcoming') { %>
+    <%# The server's calendar feed (ICS): every event, for event managers to share or subscribe to %>
+    <section class="panel" id="feed" aria-labelledby="feed-title">
+      <h2 class="panel-title" id="feed-title">Calendar feed</h2>
+      <% if (feed.url) { %>
+        <p class="muted small">Every event of this server (and the planned repeats of the next 90 days) for a calendar app. Anyone with the address sees the events; make a new one and the old one stops working. Members have their own feed on <a href="/calendar/<%= guild.id %>/me">My events</a>.</p>
+        <p class="me-feed"><input type="text" readonly value="<%= feed.url %>" aria-label="The server’s feed address"></p>
+      <% } else { %>
+        <p class="muted small">A feed puts every event of this server in a calendar app (Google, Apple, Outlook). Its address is secret: anyone with it sees the events.</p>
+      <% } %>
+      <form method="post" action="/servers/<%= guild.id %>/events/feed"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-small btn-ghost"<%- feed.url ? ' data-confirm="Make a new address? The old one stops working."' : '' %>><%= feed.url ? 'Make a new address' : 'Make the feed address' %></button></form>
+    </section>
+    <% } %>
+
+    <% if (finders && finders.length) { %>
+    <%# Time Finders (/event find): running ones with Cancel, and the ones that closed in the past 7 days %>
+    <section class="panel" id="finders" aria-labelledby="finders-title">
+      <h2 class="panel-title" id="finders-title">Time Finders</h2>
+      <p class="muted small">Started with <code>/event find</code>: members click ✋ I’m in, the bot picks the 3 best times for everyone’s time zone, a poll decides and the winner becomes an event.</p>
+      <div data-list="tf">
+      <% finders.forEach(function (f) { %>
+        <div class="gw-row ev-row">
+          <span class="gw-main"><span class="gw-ic"><%- icon('clock') %></span><span><b>#<%= f.id %> <%= f.title %></b><br><span class="muted small">#<%= f.channelName %> · <%= f.length %> · <%= f.counted %> in<%= f.waiting ? ' (+' + f.waiting + ' without a time zone)' : '' %></span></span></span>
+          <span class="small"><% if (f.status === 'open') { %>Sign-ups close <time data-ts="<%= f.closesAt %>"></time><% } else if (f.status === 'polling' && f.pollEndsAt) { %>Poll ends <time data-ts="<%= f.pollEndsAt %>"></time><% } else { %><time data-ts="<%= f.from %>"></time> – <time data-ts="<%= f.to %>"></time><% } %></span>
+          <span><span class="pill <%= f.running ? 'pill-on' : 'pill-closed' %>"><%= f.statusText %></span></span>
+          <span class="tp-actions">
+            <% if (f.link) { %><a class="btn btn-small btn-ghost" href="<%= f.link %>">Open in Discord</a><% } %>
+            <% if (f.pollLink) { %><a class="btn btn-small btn-ghost" href="<%= f.pollLink %>">Poll</a><% } %>
+            <% if (f.eventId) { %><a class="btn btn-small btn-ghost" href="?event=<%= f.eventId %>#event-<%= f.eventId %>">Event #<%= f.eventId %></a><% } %>
+            <% if (f.running) { %>
+            <form method="post" action="/servers/<%= guild.id %>/events/finder/cancel">
+              <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= f.id %>">
+              <button class="btn btn-danger btn-small" data-confirm="Cancel the Time Finder “<%= f.title %>”? Sign-ups stop<%= f.status === 'polling' ? ' and its poll ends without an event' : '' %>."><%- icon('x') %> Cancel</button>
+            </form>
+            <% } %>
+          </span>
+        </div>
+      <% }) %>
+      </div>
+    </section>
+    <% } %>
+
+    <section class="panel">
+      <% if (!list.length) { %>
+        <%- include('partials/empty', { ic: 'clock', title: tab === 'past' ? 'No events in the past 30 days' : 'No upcoming events', text: 'Make one with <code>/event create</code> in Discord, or <a href="/servers/' + guild.id + '/events/new">here on the website</a>.' }) %>
+      <% } else { %>
+      <div data-list="ev">
+      <% list.forEach(function (e) { %>
+        <div class="gw-row ev-row">
+          <span class="gw-main"><span class="gw-ic"><%- icon('clock') %></span><span><b>#<%= e.id %> <%= e.title %></b><br><span class="muted small">#<%= e.channelName %> · <%= e.summary %><%= e.closed && e.status === 'open' ? ' · closed' : '' %><%= e.repeatText && e.status === 'open' ? ' · 🔁 ' + e.repeatText : '' %></span></span></span>
+          <span class="small"><time data-ts="<%= e.starts_at %>"></time><% if (e.duration) { %> – <time data-ts="<%= e.starts_at + e.duration %>" data-style="time"></time><% } %></span>
+          <span><span class="pill <%= e.status === 'open' ? 'pill-on' : 'pill-closed' %>"><%= e.status === 'open' ? 'Upcoming' : e.status === 'cancelled' ? 'Cancelled' : 'Ended' %></span></span>
+          <span class="tp-actions">
+            <a class="btn btn-small" href="?tab=<%= tab %>&event=<%= e.id %>#event-<%= e.id %>"><%- icon(e.status === 'open' ? 'pencil' : 'eye') %> <%= e.status === 'open' ? 'Sign-ups & edit' : 'Sign-ups' %></a>
+            <a class="btn btn-small btn-ghost" href="<%= pageUrl(e) %>">Page</a>
+          </span>
+        </div>
+      <% }) %>
+      </div>
+      <% } %>
+    </section>
+  </div>
+</div>
+<%- include('partials/footer') %>

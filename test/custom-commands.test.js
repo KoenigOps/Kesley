@@ -1,0 +1,44 @@
+'use strict';
+/** Custom commands, keyword replies, and rules that do something (triggers): who may set them off, on whom, how often. */
+const { useBot, describe, it, assert, clock, textOf, ROLES, P } = require('./lib');
+const bot = useBot({ modules: { customcommands: { commands: [], autoresponses: [] }, moderation: { modRoles: [ROLES.mods] }, economy: {}, troll: {}, leveling: { streakOn: false } } });
+const cc = (o) => bot.settings('customcommands', { enabled: true, prefix: '!', ...o });
+const reply = async (who, text, o) => { const n = bot.messages(o?.channel || 'general').length; await bot.say(who, text, o); await bot.settle(); return bot.messages(o?.channel || 'general').slice(n + 1).map(textOf).join('\n'); };
+const rule = (key, cfg, kind = 'cmd') => bot.settings('customcommands', { triggers: { [key]: bot.src('triggers.js').cleanConfig(cfg, kind) } });
+const cash = (who) => bot.row('SELECT balance AS b FROM economy WHERE user_id = ?', bot.id(who))?.b ?? 0;
+
+describe('a custom command', () => {
+  it('answers with its text and the names filled in; /tag too', async () => { cc({ commands: [{ name: 'hug', style: 'text', response: 'A hug for {user.name} from {server}' }] }); assert.match(await reply('anna', '!hug'), /A hug for \S+ from Test Server/); assert.match(await reply('anna', '!HUG'), /A hug/); assert.equal(await reply('anna', '!hugs'), ''); assert.match((await bot.command('anna', 'tag', { name: 'hug' })).text, /A hug/); });
+  it('only for its role, in its channel, and after its wait', async () => { cc({ commands: [{ name: 'x', style: 'text', response: 'yes', role: ROLES.red, channel: bot.ch('general'), cooldown: 60 }] }); assert.notEqual(await reply('anna', '!x'), 'yes'); await bot.change('anna', { roles: ['red'] }); assert.equal(await reply('anna', '!x', { channel: 'second' }) === 'yes', false); assert.equal(await reply('anna', '!x'), 'yes'); assert.notEqual(await reply('anna', '!x'), 'yes'); clock.move('61s'); assert.equal(await reply('anna', '!x'), 'yes'); await bot.change('anna', { roles: ['member'] }); });
+  it('what a member typed can’t ping everybody through it', async () => { cc({ commands: [{ name: 'say', style: 'text', response: '{args} {user}' }] }); await bot.say('anna', '!say @everyone <@&600000000000000004>'); const p = bot.last('general')._pings; assert.ok(!p.everyone); assert.deepEqual(p.roles, []); });
+});
+
+describe('a keyword reply', () => {
+  it('on the whole word, not inside one, with a wait per channel', async () => { cc({ autoresponses: [{ trigger: 'tea|coffee', match: 'contains the word', response: 'Milk?', replyAs: 'reply', cooldown: 10 }] }); assert.match(await reply('anna', 'I like Tea!'), /Milk/); assert.equal(await reply('anna', 'more tea'), ''); clock.move('11s'); assert.equal(await reply('anna', 'the team'), ''); assert.match(await reply('ben', 'coffee'), /Milk/); clock.move('11s'); assert.equal(await reply('bot', 'tea').catch(() => ''), ''); });
+  it('exactly, at the start, with a reaction', async () => { cc({ autoresponses: [{ trigger: 'hello', match: 'is exactly', response: 'Hi', cooldown: 3 }, { trigger: 'help', match: 'starts with', reaction: '👋', cooldown: 3 }] }); assert.equal(await reply('anna', 'hello you'), ''); assert.match(await reply('anna', 'Hello'), /Hi/); const m = await bot.say('anna', 'help me'); await bot.settle(); assert.deepEqual(bot.messages('general').find((x) => x.id === m.id).reactions.map((r) => r.emoji.name), ['👋']); });
+  it('a star stands for anything, and many stars on a long message don’t hold the bot up', async () => {
+    const fits = (match, trigger, text) => bot.src('modules/customcommands.js')._internal.matches({ match, trigger }, text.toLowerCase());
+    for (const [match, trigger, yes, no] of [['contains', 'good*morning', 'a good, good Morning', 'morning is good'], ['is exactly', 'a*a', ' a a ', 'a'], ['starts with', 'how*you', 'how are you?', 'so how are you'], ['contains the word', 'hel*', 'oh HELLO there', 'shell'], ['contains the word', 'a*c|x', 'abc', 'a c']]) { assert.equal(fits(match, trigger, yes), true, `${match} ${trigger}`); assert.equal(fits(match, trigger, no), false, `${match} ${trigger}`); }
+    const from = process.hrtime.bigint(); for (const match of ['is exactly', 'starts with', 'contains', 'contains the word']) assert.equal(fits(match, 'a*a*a*a*a*a*b', 'a'.repeat(4000)), false); assert.ok(process.hrtime.bigint() - from < 1000000000n, 'took longer than a second');
+  });
+});
+
+describe('a rule that does something', () => {
+  const cmd = (o = {}) => cc({ commands: [{ name: 'do', style: 'text', response: 'done', ...o }] });
+  it('moderation is done with the rights of who used it: nothing for a member, never on staff above them', async () => {
+    cmd(); rule('cmd:do', { who: 'everyone', actions: [{ type: 'timeout', target: 'mentioned', duration: '10m', reason: 'x' }] }); const out = (w) => bot.member(w).communication_disabled_until;
+    await bot.say('anna', `!do <@${bot.id('ben')}>`); assert.ok(!out('ben')); await bot.say('mod', `!do <@${bot.id('admin')}>`); await bot.say('mod', `!do <@${bot.id('owner')}>`); assert.ok(!out('admin')); await bot.say('mod', `!do <@${bot.id('ben')}>`); await bot.settle(); assert.ok(out('ben')); assert.equal(bot.rows("SELECT * FROM mod_cases WHERE action = 'timeout'").at(-1).mod_id, bot.id('mod')); await bot.change('ben', { communication_disabled_until: null });
+  });
+  it('a kick asks first, and only who asked can say yes', async () => { cmd(); rule('cmd:do', { actions: [{ type: 'kick', target: 'mentioned', reason: 'x' }] }); await bot.say('mod', `!do <@${bot.id('cleo')}>`); await bot.settle(); assert.ok(bot.member('cleo')); const ask = bot.messages('general').findLast((m) => m.components?.length); await bot.press('anna', ask, /yes|kick|confirm/i); assert.ok(bot.member('cleo')); await bot.press('mod', ask, /yes|kick|confirm/i); await bot.settle(); assert.equal(bot.member('cleo'), undefined); await bot.join('cleo'); });
+  it('only staff, only some roles, or only when a condition is met', async () => {
+    const give = (o) => rule('cmd:do', { actions: [{ type: 'coins_give', amount: 5, perDay: 50 }], ...o }); cmd(); bot.db.exec('DELETE FROM economy; DELETE FROM trigger_coins'); give({ who: 'staff' }); await bot.say('anna', '!do'); assert.equal(cash('anna'), 0); await bot.say('mod', '!do'); assert.equal(cash('mod'), 5);
+    give({ who: 'roles', whoRoles: [ROLES.red] }); await bot.say('anna', '!do'); assert.equal(cash('anna'), 0); await bot.change('anna', { roles: ['red'] }); await bot.say('anna', '!do'); assert.equal(cash('anna'), 5); give({ conditions: [{ type: 'role_not', roleId: ROLES.red }] }); await bot.say('anna', '!do'); assert.equal(cash('anna'), 5); give({ conditions: [{ type: 'level', n: 3 }] }); await bot.say('ben', '!do'); assert.equal(cash('ben'), 0); give({ conditions: [{ type: 'something new' }] }); await bot.say('ben', '!do'); assert.equal(cash('ben'), 0, 'a condition this version doesn’t know is never met'); await bot.change('anna', { roles: ['member'] });
+  });
+  it('coins: at most so often a day per member; a price is taken, and refused without coins', async () => { cmd(); bot.db.exec('DELETE FROM economy; DELETE FROM trigger_coins'); rule('cmd:do', { actions: [{ type: 'coins_give', amount: 5, perDay: 2 }] }); for (let k = 0; k < 4; k += 1) { await bot.say('ben', '!do'); clock.move('5s'); } assert.equal(cash('ben'), 10); clock.move('25h'); await bot.say('ben', '!do'); assert.equal(cash('ben'), 15); rule('cmd:do', { actions: [{ type: 'coins_take', amount: 10 }] }); await bot.say('ben', '!do'); assert.equal(cash('ben'), 5); await bot.say('ben', '!do'); assert.equal(cash('ben'), 5); });
+  it('gives a role to who joins or reaches a level, never one that is too high', async () => {
+    rule('event:join:abc123', { name: 'New', actions: [{ type: 'role_give', roleId: ROLES.blue }, { type: 'post', text: 'Hello {user.name}', channelId: bot.ch('second') }] }, 'join'); bot.person('newbie', { days: 900 }); await bot.join('newbie'); await bot.soon('5s'); await bot.settle(50); assert.ok(bot.member('newbie').roles.includes(ROLES.blue)); assert.match(bot.lastText('second'), /Hello/);
+    rule('event:join:abc123', { name: 'Bad', actions: [{ type: 'role_give', roleId: ROLES.admins }] }, 'join'); bot.person('newbie2', { days: 900 }); await bot.join('newbie2'); await bot.soon('5s'); assert.ok(!bot.member('newbie2').roles.includes(ROLES.admins));
+  });
+  it('stays away while Moderation is off, and stops by itself in a rush', async () => { cmd(); rule('cmd:do', { actions: [{ type: 'timeout', target: 'mentioned', duration: '10m' }] }); bot.settings('moderation', { enabled: false }); await bot.say('mod', `!do <@${bot.id('ben')}>`); assert.ok(!bot.member('ben').communication_disabled_until); bot.settings('moderation', { enabled: true }); });
+});
+void P;

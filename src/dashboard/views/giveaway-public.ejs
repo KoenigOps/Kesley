@@ -1,0 +1,28 @@
+<%- include('partials/header', { title: gw.prize }) %>
+<div class="gw-public">
+  <div class="gw-server">
+    <% if (server.icon) { %><img src="<%= server.icon %>" alt=""><% } %>
+    <span class="muted">Giveaway in <b><%= server.name %></b></span>
+  </div>
+  <%- include('partials/theme-band', { band: band, title: '' }) %><%# The server's theme as the page's header %>
+  <div class="panel gw-card">
+    <% if (gw.image) { %><img class="gw-image" src="<%= gw.image %>" alt=""><% } %>
+    <h1 class="page-title"><%= gw.prize %></h1>
+    <% if (gw.description) { %><p class="gw-desc"><%= gw.description %></p><% } %>
+    <div class="gw-facts">
+      <div><span class="muted small">Status</span><b><%= gw.ended ? 'Ended' : 'Running' %></b></div>
+      <div><span class="muted small"><%= gw.ended ? 'Ended' : 'Ends' %></span><b><time data-ts="<%= gw.ends_at %>"></time></b></div>
+      <div><span class="muted small">Winners</span><b><%= gw.winners %></b></div>
+      <div><span class="muted small">Entries</span><b><%= gw.use_buttons === 0 && !gw.ended ? 'react with 🎉' : gw.entries %></b></div>
+      <div><span class="muted small">Hosted by</span><b><%= gw.host %></b></div>
+    </div>
+    <% if (gw.ended && gw.winners.length) { %><p><b>Winner<%= gw.winners.length === 1 ? '' : 's' %>:</b> <%= gw.winners.join(', ') %></p><% } %>
+    <% if (gw.ended && !gw.winners.length) { %><p class="muted">Nobody won this giveaway.</p><% } %>
+    <% if (gw.entered) { %><p class="pill pill-on">✓ You entered this giveaway</p><% } %>
+    <div class="tp-actions" style="justify-content: flex-start; margin-top: 14px;">
+      <% if (gw.link && !gw.ended) { %><a class="btn" href="<%= gw.link %>">Enter in Discord</a><% } else if (gw.link) { %><a class="btn btn-ghost" href="<%= gw.link %>">Open in Discord</a><% } %>
+      <% if (!isMember && gw.invite_link) { %><a class="btn btn-ghost" href="<%= gw.invite_link %>">Join <%= server.name %></a><% } %>
+    </div>
+  </div>
+</div>
+<%- include('partials/footer') %>

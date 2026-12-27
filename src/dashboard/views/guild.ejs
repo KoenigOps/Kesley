@@ -1,0 +1,77 @@
+<%- include('partials/header', { ownSide: true, title: guild.name }) %>
+<%- include('partials/guild-top', { hideMissing: true }) %><%# The missing permissions are an item of the list below %>
+<%#
+  The setup guide, for administrators only. The banner stays until every must-do step is done; the pop-up shows once per
+  server, the first time, and only while a step is missing.
+%>
+<% var sg = typeof setupGuide !== 'undefined' && setupGuide ? setupGuide : null; %>
+<%# With only setup steps to do, the banner says it all and the empty "Needs attention" box stays away %>
+<% var attNow = typeof attention !== 'undefined' && attention ? attention : null;
+   var bareHome = Boolean(sg && sg.left > 0 && attNow && !attNow.items.length && !attNow.hidden.length && !attNow.failed); %>
+<% if (sg && sg.left > 0) { %>
+  <div class="notice setup-banner" role="status" data-setup-left="<%= sg.left %>"<%- bareHome ? ' id="attention"' : '' %>>
+    <span><b><%= sg.left %> setup step<%= sg.left === 1 ? '' : 's' %> left.</b> Finish <%= sg.left === 1 ? 'it' : 'them' %> so every feature of the bot works.</span>
+    <a class="btn btn-small" href="/servers/<%= guild.id %>/setup-guide">Open the setup guide</a>
+  </div>
+<% } %>
+<% if (sg && sg.left > 0 && !sg.seen) { %><%- include('partials/setup-pop', { sg: sg }) %><% } %>
+
+<div class="layout">
+  <%- include('partials/sidebar', { current: null }) %>
+
+  <div class="modules page-main">
+    <% if (!bareHome) { %><%- include('partials/attention', { att: attNow }) %><% } %>
+    <%# The tiles of the modules this member may open; the switch only with Edit on that module %>
+    <% var canDo = typeof can === 'function' ? can : function () { return true; };
+       var allMods = !(typeof access !== 'undefined' && access && !access.full);
+       var groups = allMods ? locals.groups : locals.groups.map(function (grp) { return { key: grp.key, label: grp.label, modules: grp.modules.filter(function (n) { return canDo(n); }) }; }).filter(function (grp) { return grp.modules.length; }); %>
+    <% if (!allMods) { %><p class="muted small home-scope">You see the modules you have access to. <a href="/servers/<%= guild.id %>/my-access">Your access</a> lists what you may open and change.</p><% } %>
+    <% var onTotal = 0, allTotal = 0; groups.forEach(function (grp) { grp.modules.forEach(function (n) { allTotal++; if (modules[n].alwaysOn || settings[n].enabled) onTotal++; }); }); %>
+    <h2 class="group-title home-mods-title" id="modules">Modules</h2>
+    <%# This box finds settings too. Typing filters the tiles (as before) and lists matching settings under the box; without
+        scripts, Enter sends the form and the page lists the settings (?q=). %>
+    <form class="list-tools overview-tools" method="get" action="/servers/<%= guild.id %>#modules" role="search" data-setsearch>
+      <label class="search-box"><%- icon('search') %><input type="search" name="q" value="<%= typeof q !== 'undefined' ? q : '' %>" placeholder="Find a module or setting…" aria-label="Find a module or setting" data-lf="mods" data-key="search" aria-controls="set-hits" autocomplete="off"></label>
+      <div class="seg" role="radiogroup" aria-label="Show">
+        <% [['', 'All', allTotal], ['on', 'On', onTotal], ['off', 'Off', allTotal - onTotal]].forEach(function (o, n) { %>
+          <label><input type="radio" name="show" value="<%= o[0] %>" data-lf="mods" data-key="state" <%= n === 0 ? 'checked' : '' %>><span><%= o[1] %> <span class="seg-count"><%= o[2] %></span></span></label>
+        <% }) %>
+      </div>
+      <button type="button" class="link-btn small" data-lf-clear="mods" hidden>Clear filters</button>
+      <noscript><button type="submit" class="btn btn-small btn-ghost">Search settings</button></noscript>
+    </form>
+    <%- include('partials/setting-hits', { q: typeof q !== 'undefined' ? q : '', found: typeof found !== 'undefined' ? found : null }) %>
+    <div data-list="mods" class="mod-groups">
+    <% groups.forEach(function (grp) { %>
+      <section data-group id="group-<%= grp.key %>">
+      <h2 class="group-title"><%= grp.label %></h2>
+      <div class="tiles">
+        <% grp.modules.forEach(function (name) {
+             var mod = modules[name]; var on = mod.alwaysOn || settings[name].enabled; %>
+          <div class="tile <%= on ? 'is-on' : '' %>" id="<%= name %>" data-item data-state="<%= on ? 'on' : 'off' %>" data-search="<%= (mod.label + ' ' + mod.description + ' ' + grp.label).toLowerCase() %>">
+            <div class="tile-head">
+              <a class="tile-title" href="/servers/<%= guild.id %>/m/<%= name %>"><%= mod.label %></a>
+              <% if (mod.alwaysOn) { %>
+                <span class="badge">always on</span>
+              <% } else if (!canDo(name, 'edit')) { %>
+                <span class="badge" title="You can look at this module but not change it"><%= on ? 'on' : 'off' %> · view only</span>
+              <% } else { %>
+                <form method="post" action="/servers/<%= guild.id %>/m/<%= name %>/toggle" class="tile-toggle">
+                  <input type="hidden" name="_csrf" value="<%= csrf %>">
+                  <% if (!on) { %><input type="hidden" name="enabled" value="on"><% } %>
+                  <button type="submit" class="mini-switch <%= on ? 'on' : '' %>" title="<%= on ? 'Switch off' : 'Switch on' %>" aria-label="<%= on ? 'Switch off' : 'Switch on' %>"><span></span></button>
+                </form>
+              <% } %>
+            </div>
+            <p class="tile-desc"><%= mod.description.length > 150 ? mod.description.slice(0, mod.description.lastIndexOf(' ', 150)) + '…' : mod.description %></p>
+            <a class="btn btn-small <%= on ? '' : 'btn-ghost' %>" href="/servers/<%= guild.id %>/m/<%= name %>"><%- icon('gear') %> Settings</a>
+          </div>
+        <% }) %>
+      </div>
+      </section>
+    <% }) %>
+    </div>
+    <%- include('partials/empty', { id: 'mods', ic: 'search', title: 'No modules match', text: 'Try another word. Settings that match are listed above the modules; Ctrl+K searches commands and pages too.', clear: 'mods' }) %>
+  </div>
+</div>
+<%- include('partials/footer') %>

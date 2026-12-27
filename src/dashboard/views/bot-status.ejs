@@ -1,0 +1,57 @@
+<%- include('partials/header', { side: true, title: 'Bot status' }) %>
+<%# The preview of the two places in Discord, and "Full text in the member list". Styles here, not in style.css: only the bot owner loads this page. %>
+<style>
+.bs-preview { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 14px; margin-top: 6px; }
+.bs-box { background: #2b2d31; color: #dbdee1; border-radius: 10px; padding: 12px 14px; min-width: 0; }
+.bs-where { margin: 0 0 8px; font-size: .8rem; color: #b5bac1; text-transform: uppercase; letter-spacing: .04em; }
+.bs-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.bs-av { width: 32px; height: 32px; border-radius: 50%; flex: none; background: #5865f2; object-fit: cover; }
+.bs-name { margin: 0; font-weight: 600; color: #f2f3f5; overflow-wrap: anywhere; }
+.bs-line { margin: 0; font-size: .85rem; color: #b5bac1; overflow-wrap: anywhere; }
+.bs-card { background: #1e1f22; border-radius: 8px; padding: 10px 12px; margin-top: 8px; }
+.bs-head { margin: 0 0 4px; font-size: .75rem; font-weight: 700; color: #b5bac1; }
+.bs-body { margin: 0; color: #f2f3f5; overflow-wrap: anywhere; }
+@media (pointer: coarse) { .bs-form .check-box { min-height: 44px; } }
+</style>
+<h1 class="page-title">Bot status</h1>
+<p class="muted">What people see under the bot’s name, in every server. <code>{servers}</code> is replaced by the number of servers.</p>
+<form class="card bs-form" method="post" action="/bot-status">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <div class="fields">
+    <div class="field"><label for="bs-type">Type</label>
+      <select id="bs-type" name="type"><% TYPES.forEach(function (t) { %><option value="<%= t %>" <%= p.type === t ? 'selected' : '' %>><%= t %></option><% }) %></select></div>
+    <div class="field"><label for="bs-text">Text (empty = no activity)</label><input id="bs-text" type="text" name="text" maxlength="120" value="<%= p.text %>" placeholder="/help · {servers} servers"></div>
+    <div class="field"><label for="bs-status">Online status</label>
+      <select id="bs-status" name="status"><% STATUSES.forEach(function (s) { %><option value="<%= s %>" <%= p.status === s ? 'selected' : '' %>><%= s === 'dnd' ? 'do not disturb' : s %></option><% }) %></select></div>
+  </div>
+  <label class="check-box"><input type="checkbox" name="full" value="1" <%= p.full ? 'checked' : '' %>> Full text in the member list</label>
+  <p class="muted small">Discord’s member list may show only the text (with <b>Listening to</b> and <b>you.</b> it shows only “you.”); the profile shows the type above it. Tick this to send the whole sentence (“Listening to you.”) as a custom status: the member list shows it whole, and the profile shows it as a custom status, without the “Listening to” card. With the type <b>Custom</b> the text is shown exactly as typed anyway.</p>
+  <div class="card-foot"><button class="btn" type="submit">Save</button></div>
+</form>
+
+<section class="card" aria-labelledby="bs-prev-title">
+  <h2 class="panel-title" id="bs-prev-title">How Discord shows it now</h2>
+  <% if (!shown) { %>
+    <p class="muted">No activity: the text is empty, so nothing shows under the bot’s name.</p>
+  <% } else { %>
+    <p class="muted small">The saved status, drawn the way Discord draws it. Save to see a change here.</p>
+    <div class="bs-preview">
+      <div class="bs-box" data-bs="list">
+        <p class="bs-where">In the member list</p>
+        <div class="bs-row">
+          <% if (botAvatar) { %><img class="bs-av" src="<%= botAvatar %>" alt="" width="32" height="32"><% } else { %><span class="bs-av" aria-hidden="true"></span><% } %>
+          <div style="min-width: 0"><p class="bs-name"><%= botName %></p><p class="bs-line"><%= shown.list %></p></div>
+        </div>
+      </div>
+      <div class="bs-box" data-bs="profile">
+        <p class="bs-where">On the profile</p>
+        <p class="bs-name"><%= botName %></p>
+        <div class="bs-card">
+          <% if (shown.head) { %><p class="bs-head"><%= shown.head %></p><% } else { %><p class="bs-head">Custom status</p><% } %>
+          <p class="bs-body"><%= shown.body %></p>
+        </div>
+      </div>
+    </div>
+  <% } %>
+</section>
+<%- include('partials/footer') %>

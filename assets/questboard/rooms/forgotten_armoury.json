@@ -1,0 +1,100 @@
+{
+  "id": "forgotten_armoury",
+  "name": "The Forgotten Armoury",
+  "kind": "treasure",
+  "picture": "treasure",
+  "slot": "room",
+  "depth": [
+    2,
+    9
+  ],
+  "weight": 2,
+  "text": "Racks of rusted spears line the walls, and a locked cabinet stands at the back. Whoever kept the key kept it very well.",
+  "choices": [
+    {
+      "id": "key",
+      "type": "search",
+      "label": "Look for the key",
+      "emoji": "🔍",
+      "roll": {
+        "skill": "perception",
+        "dc": 12
+      },
+      "success": {
+        "text": "Under the third helmet. Of course. Inside the cabinet: the paymaster’s box and a healer’s flask.",
+        "loot": "medium",
+        "potion": 1,
+        "tags": [
+          "chest"
+        ]
+      },
+      "partial": {
+        "text": "No key, but a decent dagger someone forgot.",
+        "loot": "small"
+      },
+      "failure": {
+        "text": "You search every helmet. There are a great many helmets."
+      }
+    },
+    {
+      "id": "break",
+      "type": "force",
+      "label": "Break the cabinet",
+      "emoji": "💪",
+      "roll": {
+        "skill": "athletics",
+        "dc": 12
+      },
+      "success": {
+        "text": "The door comes off in one piece. So does the paymaster’s box.",
+        "loot": "medium",
+        "tags": [
+          "chest"
+        ]
+      },
+      "partial": {
+        "text": "The door comes off, and so does a shelf, onto your foot.",
+        "loot": "medium",
+        "hit": "light",
+        "tags": [
+          "chest"
+        ]
+      },
+      "failure": {
+        "text": "The cabinet has outlasted better soldiers than you.",
+        "hit": "light"
+      }
+    },
+    {
+      "id": "pick",
+      "type": "lock",
+      "label": "Pick the lock",
+      "emoji": "🗝️",
+      "only": [
+        "rogue"
+      ],
+      "roll": {
+        "skill": "sleight_of_hand",
+        "dc": 11
+      },
+      "success": {
+        "text": "An army lock. You have opened harder ones with a fork.",
+        "loot": "large",
+        "tags": [
+          "chest"
+        ],
+        "drop": "chest"
+      },
+      "partial": {
+        "text": "Stiff with rust, but it turns.",
+        "loot": "medium",
+        "tags": [
+          "chest"
+        ]
+      },
+      "failure": {
+        "text": "Rust has welded it shut, and your pick with it."
+      }
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+'use strict';
+/** Temporary voice channels: made when somebody joins the lobby, theirs to change, gone when empty. */
+const { useBot, describe, it, assert, discord, clock, textOf, P } = require('./lib');
+const bot = useBot({ modules: { tempvoice: { lobbies: [{ id: 'l1', channelId: '700000000000000006', categoryId: '', namePattern: "{user}'s channel", userLimit: 0, emptyDelaySec: 10 }] }, moderation: {} } });
+const LOBBY = 'voice'; const rows = () => bot.rows('SELECT * FROM temp_voice_channels'); const ch = (id) => discord.state.channels.get(id);
+async function open(who = 'anna') { clock.move('2m'); await bot.voice(who, LOBBY); await bot.settle(80); const id = bot.member(who).voice; assert.ok(rows().some((r) => r.channel_id === id), 'a channel of their own'); return id; }
+async function empty() { for (const w of ['anna', 'ben', 'cleo', 'mod']) if (bot.member(w)?.voice) await bot.voice(w, null); await bot.soon('20s'); await bot.settle(50); }
+const panel = (id) => bot.messages(id).find((m) => m.components?.length); const press = (who, id, what) => bot.press(who, panel(id), what);
+
+describe('a channel of your own', () => {
+  it('is made, named after you, and goes ten seconds after the last one left', async () => { const id = await open(); assert.match(ch(id).name, /Anna/); await bot.voice('ben', id); await bot.voice('anna', null); await bot.soon('15s'); assert.ok(ch(id), 'Ben is still in it'); await bot.voice('ben', null); await bot.soon('5s'); assert.ok(ch(id)); await bot.soon('10s'); await bot.settle(50); assert.ok(!ch(id)); assert.equal(rows().length, 0); });
+  it('the owner renames, limits and locks it; others can’t', async () => {
+    const id = await open(); await bot.voice('ben', id); const no = await press('ben', id, 'Rename'); assert.equal(no.popup, null); const a = await press('anna', id, 'Rename'); await bot.fill('anna', a, { [a.popup.fields[0].id]: 'Quiet room' }); assert.equal(ch(id).name, 'Quiet room'); const l = await press('anna', id, 'Limit'); await bot.fill('anna', l, { [l.popup.fields[0].id]: '3' }); assert.equal(ch(id).user_limit, 3);
+    await press('anna', id, 'Lock'); assert.equal(bot.can('cleo', id, 'Connect'), false); assert.ok(bot.can('ben', id, 'Connect') || bot.member('ben').voice === id); await press('anna', id, /Unlock|Open/); assert.equal(bot.can('cleo', id, 'Connect'), true); await empty();
+  });
+  it('letting somebody in, sending somebody away, handing it over', async () => {
+    const id = await open(); await press('anna', id, 'Lock'); const a = await press('anna', id, 'Let in'); await bot.choose('anna', a, a.menus[0].custom_id, 'cleo'); assert.equal(bot.can('cleo', id, 'Connect'), true); await bot.voice('ben', id); const r = await press('anna', id, 'Remove'); await bot.choose('anna', r, r.menus[0].custom_id, 'ben').catch(() => bot.choose('anna', r, r.menus[0].custom_id, bot.id('ben'))); await bot.settle(); assert.notEqual(bot.member('ben').voice, id); assert.equal(bot.can('ben', id, 'Connect'), false);
+    await bot.voice('cleo', id); const h = await press('anna', id, 'Hand over'); await bot.choose('anna', h, h.menus[0].custom_id, 'cleo').catch(() => bot.choose('anna', h, h.menus[0].custom_id, bot.id('cleo'))); await bot.settle(); assert.equal(rows()[0].owner_id, bot.id('cleo')); await empty();
+  });
+  it('claimed only when the owner has been away for a while', async () => { const id = await open(); await bot.voice('ben', id); await press('ben', id, 'Claim'); assert.equal(rows()[0].owner_id, bot.id('anna')); await bot.voice('anna', null); await press('ben', id, 'Claim'); assert.equal(rows()[0].owner_id, bot.id('anna')); await bot.soon('61s'); clock.move('5s'); await press('ben', id, 'Claim'); assert.equal(rows()[0].owner_id, bot.id('ben')); await empty(); });
+  it('joining twice fast makes one; an empty one from before a restart goes', async () => { await Promise.all([bot.voice('anna', LOBBY), bot.voice('ben', LOBBY)]); await bot.settle(100); assert.equal(rows().length, 2); const mine = rows().map((r) => r.owner_id).sort(); assert.deepEqual(mine, [bot.id('anna'), bot.id('ben')]); await bot.restart(() => { for (const w of ['anna', 'ben']) bot.server.members.get(bot.id(w)).voice = null; }); await bot.soon('30s'); await bot.timer('tempvoice cleanup'); await bot.settle(50); assert.equal(rows().length, 0); });
+  it('when the bot can’t: nobody is stuck, and no channel is left behind', async () => { bot.rights(discord.ALL & ~P.Administrator & ~P.ManageChannels); await bot.voice('cleo', LOBBY); await bot.settle(80); assert.equal(rows().length, 0); assert.ok(![...discord.state.channels.values()].some((c) => /Cleo/.test(c.name || ''))); bot.rights(); await empty(); void textOf; });
+});

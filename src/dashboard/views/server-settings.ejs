@@ -1,0 +1,250 @@
+<%- include('partials/header', { ownSide: true, title: 'Server settings · ' + guild.name }) %>
+<%- include('partials/guild-top', { crumb: true }) %>
+<%
+  function sw(name, on, label, help, attrs) { %>
+    <div class="sw-row">
+      <div class="sw-text"><span class="sw-label"><%= label %></span><% if (help) { %><span class="help"><%= help %></span><% } %></div>
+      <label class="switch"><input type="hidden" name="<%= name %>" value="off"><input type="checkbox" name="<%= name %>" value="on" <%= on ? 'checked' : '' %> <%- attrs || '' %>><span class="slider"></span></label>
+    </div>
+<% } %>
+<div class="layout">
+  <%- include('partials/sidebar', { current: 'system' }) %>
+  <div class="module-page">
+    <h1 class="page-title"><a href="/servers/<%= guild.id %>/m/system" class="crumb-link">Bot status &amp; privacy</a> / Server settings</h1>
+    <nav class="tabs" aria-label="Server settings">
+      <%# The access grid has its own page; the tab leads straight to it (for its editors only) %>
+      <% if (typeof editor !== 'undefined' && editor) { %><a class="tab <%= tab === 'access' ? 'active' : '' %>" href="/servers/<%= guild.id %>/access"<%- tab === 'access' ? ' aria-current="page"' : '' %>>Access control</a><% } %>
+      <a class="tab <%= tab === 'http' ? 'active' : '' %>" href="?tab=http"<%- tab === 'http' ? ' aria-current="page"' : '' %>>HTTP events</a>
+      <a class="tab <%= tab === 'personalizer' ? 'active' : '' %>" href="?tab=personalizer"<%- tab === 'personalizer' ? ' aria-current="page"' : '' %>>Bot personalizer</a>
+      <a class="tab <%= tab === 'public' ? 'active' : '' %>" href="?tab=public"<%- tab === 'public' ? ' aria-current="page"' : '' %>>Public page</a>
+      <a class="tab" href="/servers/<%= guild.id %>/themes">Themes</a><%# This server's own themes (src/dashboard/themebuilder.js) %>
+      <% if (typeof editor !== 'undefined' && editor) { %><a class="tab <%= tab === 'delete' ? 'active' : '' %>" href="?tab=delete"<%- tab === 'delete' ? ' aria-current="page"' : '' %>>Delete data</a><% } %>
+    </nav>
+
+<% if (tab === 'access' && typeof editor !== 'undefined' && editor) { %>
+    <%# The access grid has its own page; this tab leads there. Only the grid's editors (Administrators and the server
+        owner) get this tab at all. %>
+    <div class="panel access" data-access-tab>
+      <h3 class="panel-title">Access control</h3>
+      <p class="panel-desc">Who else may open and change what on this website: per role or member, per module, with None, View or Edit. People with Manage Server always have full access and can’t be restricted.</p>
+      <p>Access control is <b><%= access.enabled ? 'on' : 'off' %></b>, with <b><%= access.rules %></b> of <%= MAX_RULES %> rows.</p>
+      <p><a class="btn" href="/servers/<%= guild.id %>/access"><%- icon('users') %> Open the access grid</a></p>
+    </div>
+
+<% } else if (tab === 'delete' && typeof wipe !== 'undefined' && wipe) { %>
+    <%# Everything of this server, for Administrators and the server owner (src/serverdata.js). They type the name to confirm. %>
+    <section class="panel" id="delete-data">
+      <h3 class="panel-title">Delete everything the bot keeps of this server</h3>
+      <% if (wipe.busy) { %><div class="notice"><%- icon('clock') %> It is being deleted right now. With a lot of data that takes a few minutes.</div>
+      <% } else if (wipe.first) { %><div class="notice notice-warn"><%- icon('alert') %> <%= wipe.first %></div><% } %>
+      <%- include('partials/server-delete-what', { what: wipe.what, running: wipe.running, keep: wipe.keep, botIn: true }) %>
+      <p>The bot stays in the server and starts again as in a new one. If you don’t want that, remove it from the server afterwards: what little it kept by then goes by itself <%= wipe.days === null ? 'when whoever runs the bot deletes it' : wipe.days + ' days later' %>.</p>
+      <p>Want to keep the settings? <a href="/servers/<%= guild.id %>/backup">Save them to a file</a> first.</p>
+      <form method="post" action="/servers/<%= guild.id %>/server-settings/delete-data" data-no-unsaved>
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <div class="field">
+          <label for="wipe_name">Type the name of the server to confirm: <b><%= guild.name %></b></label>
+          <input id="wipe_name" type="text" name="name" autocomplete="off" required maxlength="100">
+        </div>
+        <button class="btn btn-danger-solid" type="submit"<%= wipe.busy || wipe.first ? ' disabled' : '' %>><%- icon('trash') %> Delete everything for good</button>
+      </form>
+    </section>
+
+<% } else if (tab === 'public' && typeof pub !== 'undefined' && pub) { %>
+    <%# The public server page, off by default. Only pages that are themselves open to everyone are listed; a page that is
+        off says where to switch it on. Never copied to another server. %>
+    <form method="post" action="/servers/<%= guild.id %>/server-settings/public" class="panel pubpage-form" data-pubpage>
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <h3 class="panel-title">Public server page</h3>
+      <p class="panel-desc">A page about this server that anyone with the link can open, with links to your public pages and a preview picture when the link is shared in Discord. Off until you switch it on. It shows nothing about members.</p>
+      <% sw('on', pub.setting.on, 'Show the server page', pub.setting.on ? 'On: anyone with the link can open it.' : 'Off: the address shows “Nothing here”, the same as for a server that doesn’t use the bot.') %>
+      <p class="pubpage-url"><span class="muted small">Address</span> <code><%= pub.url %></code>
+        <% if (pub.setting.on) { %><a class="btn btn-small btn-ghost" href="<%= pub.path %>" target="_blank" rel="noopener">Open the page</a><% } %></p>
+      <% if (pub.short) { %><p class="muted small">It uses the Leveling short address “<%= pub.short %>”. Change it under Leveling → Leaderboard.</p><% } else { %><p class="muted small">Want a short address like <code>/server/yourname</code>? Set a short address under <a href="/servers/<%= guild.id %>/m/leveling">Leveling</a> (it is shared with the leaderboard).</p><% } %>
+      <fieldset class="pubpage-pages">
+        <legend class="sw-label">Pages it lists</legend>
+        <p class="help">Only pages that are open to everyone are shown on it.</p>
+        <% pub.pages.forEach(function (p) { %>
+          <label class="check"><input type="checkbox" name="pages" value="<%= p.key %>" <%= p.picked ? 'checked' : '' %>> <%= p.label %>
+            <% if (p.open) { %><span class="pill pill-on">public</span><% } else { %><span class="pill">not public</span><% } %></label>
+          <% if (!p.open) { %><p class="help pubpage-fix">Not shown while it’s off: <a href="/servers/<%= guild.id %><%= p.fix %>"><%= p.where %></a>.</p><% } %>
+        <% }) %>
+      </fieldset>
+      <div class="field">
+        <label for="pub_desc">Description (optional, at most <%= pub.max %> characters)</label>
+        <textarea id="pub_desc" name="description" rows="3" maxlength="<%= pub.max %>" placeholder="What your server is about, in a sentence or two."><%= pub.setting.description %></textarea>
+        <p class="help">Plain text. Shown on the page and in the link preview.</p>
+      </div>
+      <div class="field">
+        <label for="pub_invite">Invite link (optional)</label>
+        <input id="pub_invite" type="url" name="invite" value="<%= pub.setting.invite %>" placeholder="https://discord.gg/abc123" maxlength="200" inputmode="url">
+        <p class="help">Shown as a “Join” button. Only discord.gg or discord.com/invite links. Make one that never expires in Discord (Invite people → Edit invite link).</p>
+      </div>
+      <div class="save-row"><button class="btn" type="submit">Save</button></div>
+    </form>
+
+<% } else if (tab === 'http') { %>
+    <form method="post" action="/servers/<%= guild.id %>/server-settings/http" class="panel">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <h3 class="panel-title">HTTP Events (<%= http.used %>/<%= http.limit %> today)</h3>
+      <p class="panel-desc">For people with their own website or tools: the bot sends a JSON message (POST) to your address when something happens. Only <code>https://</code> addresses on the public internet.</p>
+      <div class="http-url">
+        <%# For someone who can only look, the address and the token are not in the page at all %>
+        <input type="url" name="url" value="<%= http.url %>" placeholder="<%= http.hidden ? (http.hasUrl ? 'An address is set (hidden: you can only look here)' : 'No address set') : 'e.g. https://example.com/api' %>" maxlength="500">
+        <label class="switch" title="On/off"><input type="hidden" name="enabled" value="off"><input type="checkbox" name="enabled" value="on" <%= http.enabled ? 'checked' : '' %>><span class="slider"></span></label>
+      </div>
+      <h3 class="panel-title">HTTP events token <span class="hint" title="Sent as “Authorization: Bearer <token>”. Check it on your side so nobody else can send you fake events.">ⓘ</span></h3>
+      <div class="token-box"><code data-token="<%= http.token || '' %>"><%= http.token ? '•'.repeat(28) : http.hidden && http.hasToken ? 'A token is set (hidden: you can only look here)' : 'No token generated' %></code></div>
+      <div class="token-tools">
+        <button type="button" class="icon-btn" data-token-show title="Show" <%= http.token ? '' : 'disabled' %>>Show</button>
+        <button type="button" class="icon-btn" data-token-copy title="Copy" <%= http.token ? '' : 'disabled' %>>Copy</button>
+        <button type="submit" class="icon-btn accent" formaction="/servers/<%= guild.id %>/server-settings/http/token" title="Make a new token" data-confirm="Make a new token? The old one stops working right away.">⟳</button>
+      </div>
+      <h3 class="panel-title">Event categories</h3>
+      <div class="cat-list">
+        <% Object.keys(http.categories).forEach(function (k) { var c = http.categories[k]; %>
+          <div class="sw-row cat">
+            <span class="cat-icon"><%= c.icon %></span>
+            <div class="sw-text"><span class="sw-label"><%= c.label %></span><span class="help"><%= c.description %></span></div>
+            <label class="switch"><input type="hidden" name="events[<%= k %>]" value="off"><input type="checkbox" name="events[<%= k %>]" value="on" <%= http.events[k] ? 'checked' : '' %>><span class="slider"></span></label>
+          </div>
+        <% }) %>
+      </div>
+      <details class="table-view"><summary>What does a message look like?</summary>
+<pre class="code">POST https://your-address
+Authorization: Bearer &lt;token&gt;
+X-Bot-Signature: sha256=&lt;HMAC-SHA256 of the body, with the token as key&gt;
+Content-Type: application/json
+
+{ "event": "ticket.created", "category": "tickets",
+  "guild": { "id": "…", "name": "<%= guild.name %>" },
+  "timestamp": "2026-11-24T14:00:00.000Z",
+  "data": { "ticket": { "number": 42, "panel": { "name": "Support" }, … } } }</pre>
+        <p class="help">Events: ticket.created / claimed / unclaimed / renamed / moved / rated / closed · application.submitted / interview / accepted / denied · verification.passed / failed · member.joined / left · giveaway.started / joined / ended / rerolled. The bot waits at most 5 seconds and never follows redirects.</p>
+      </details>
+      <div class="save-bar">
+        <button class="btn btn-ghost" type="submit" name="test" value="1">Save and send a test event</button>
+        <button class="btn" type="submit"><%- icon('check') %> Save</button>
+      </div>
+    </form>
+
+<% } else { %>
+    <form method="post" action="/servers/<%= guild.id %>/server-settings/personalizer" class="panel personalizer" id="look-form">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <h3 class="panel-title">Bot Personalizer</h3>
+      <p class="panel-desc">Give the bot its own look in <b><%= guild.name %></b> only. Other servers keep the normal look. The status (Playing …) is the same everywhere: the bot owner sets it on the Bot status page.</p>
+      <div class="look-grid">
+        <div class="look-avatar">
+          <span class="row-label">Bot avatar</span>
+          <img src="<%= look.avatar %>" alt="" class="look-img" data-preview="avatar">
+          <label class="btn btn-ghost btn-small"><%- icon('upload') %> Upload image<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" data-pick="avatar" hidden></label>
+          <input type="hidden" name="avatar">
+          <% if (look.hasOwnAvatar) { %><label class="check small"><input type="checkbox" name="avatarReset"> Use the normal avatar</label><% } %>
+          <span class="muted small">PNG, JPG, GIF or WEBP, 8 MB</span>
+        </div>
+        <div class="look-fields">
+          <div class="field"><label>Bot name in this server</label><input type="text" name="nick" value="<%= look.nick %>" maxlength="32" placeholder="<%= botUser ? botUser.username : 'Bot' %>" data-look-name></div>
+          <div class="field"><label>About me (bio) in this server</label><textarea name="bio" rows="3" maxlength="190"><%= look.bio %></textarea></div>
+          <div class="field"><label>Banner</label>
+            <div class="look-banner" data-preview="banner" <% if (look.banner) { %>style="background-image: url('<%= look.banner %>')"<% } %>></div>
+            <label class="btn btn-ghost btn-small"><%- icon('upload') %> Upload banner<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" data-pick="banner" hidden></label>
+            <input type="hidden" name="banner">
+            <label class="check small"><input type="checkbox" name="bannerReset"> No banner</label>
+          </div>
+        </div>
+        <div class="look-preview">
+          <span class="row-label">Preview</span>
+          <div class="dc-member">
+            <span class="dc-av"><img src="<%= look.avatar %>" alt="" data-preview="avatar"><i class="st st-<%= look.status %>"></i></span>
+            <span><b data-look-preview><%= look.name %></b> <span class="ee-app">APP</span><br><span class="muted small"><%= look.activity || 'No status set' %></span></span>
+          </div>
+        </div>
+      </div>
+      <div class="save-bar"><button class="btn" type="submit"><%- icon('check') %> Save</button></div>
+    </form>
+    <%# The theme of this server's public pages, for visitors who never picked one. Theme only: light, dark or AMOLED still
+        follows the visitor. Its own form, so saving it never touches the bot's name. %>
+    <form method="post" action="/servers/<%= guild.id %>/server-settings/pagetheme" class="panel pagetheme" id="pagetheme-form">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <h3 class="panel-title">Theme of this server’s public pages</h3>
+      <p class="panel-desc">Used on the event pages, the calendar, the giveaway pages and the leaderboard for visitors who never picked a theme themselves. Light or dark still follows each visitor.</p>
+      <fieldset class="look-themes">
+        <legend class="sr-only">Theme of this server’s public pages</legend>
+        <div class="tgrid">
+          <% look.themeList.filter(function (t) { return (t.group || 'main') === 'main'; }).forEach(function (t) { var v = t.house ? '' : t.slug; %>
+            <label class="tg-opt">
+              <input type="radio" name="pageTheme" value="<%= v %>" <%= look.pageTheme === v ? 'checked' : '' %>>
+              <span class="tg-sw" aria-hidden="true" data-sw="<%= t.slug %>"></span>
+              <span class="tg-name"><%= t.name %></span>
+              <span class="tg-mood"><%= t.house ? 'house look (default)' : t.mood %></span>
+            </label>
+          <% }) %>
+          <% look.serverThemes.forEach(function (t) { %>
+            <label class="tg-opt<%= t.web ? '' : ' tg-off' %>" title="<%= t.web ? t.name : t.name + ': fails a contrast check for the website' %>">
+              <input type="radio" name="pageTheme" value="<%= t.value %>" <%= look.pageTheme === t.value ? 'checked' : '' %> <%= t.web ? '' : 'disabled' %>>
+              <span class="tg-sw" aria-hidden="true" style="background: linear-gradient(90deg, <%= t.ramp.map(function (c, i) { return c + ' ' + (i * 20) + '% ' + ((i + 1) * 20) + '%'; }).join(', ') %>)"></span>
+              <span class="tg-name"><%= t.name %></span>
+              <span class="tg-mood"><%= t.web ? 'this server' : 'pictures only' %></span>
+            </label>
+          <% }) %>
+        </div>
+        <%# The pride themes in a group of their own, under a heading %>
+        <p class="tg-group small" id="pageTheme-pride-title">Pride <span class="muted">· The colours of the pride flags.</span></p>
+        <div class="tgrid" role="group" aria-labelledby="pageTheme-pride-title" data-tgroup="pride">
+          <% look.themeList.filter(function (t) { return t.group === 'pride'; }).forEach(function (t) { %>
+            <label class="tg-opt" title="<%= t.name %> (<%= t.desc %>)">
+              <input type="radio" name="pageTheme" value="<%= t.slug %>" <%= look.pageTheme === t.slug ? 'checked' : '' %>>
+              <span class="tg-sw" aria-hidden="true" data-sw="<%= t.slug %>"></span>
+              <span class="tg-name"><%= t.name %></span>
+              <span class="tg-mood"><%= t.mood %></span>
+            </label>
+          <% }) %>
+        </div>
+      </fieldset>
+      <p class="small muted">This server’s own themes are made on <a href="/servers/<%= guild.id %>/themes">Server settings → Themes</a>.</p>
+      <div class="save-bar"><button class="btn" type="submit"><%- icon('check') %> Save the theme</button></div>
+    </form>
+    <%# The theme for the bot's messages in this server. Its own form, like the one above. %>
+    <form method="post" action="/servers/<%= guild.id %>/server-settings/embedtheme" class="panel pagetheme" id="embedtheme-form">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <h3 class="panel-title">Theme of the bot’s messages</h3>
+      <p class="panel-desc">The colour of the bot’s embeds in this server (giveaways, polls, welcome messages, events, achievements, the introduction, tickets…) and the level-up picture. <b>Success, warning, error, moderation and log colours never change</b>, and colours you typed yourself (welcome, starboard, ticket panels, announcements) stay. An event can have its own theme.</p>
+      <fieldset class="look-themes">
+        <legend class="sr-only">Theme of the bot’s messages</legend>
+        <div class="tgrid">
+          <% look.themeList.filter(function (t) { return (t.group || 'main') === 'main'; }).forEach(function (t) { var v = t.house ? '' : t.slug; %>
+            <label class="tg-opt">
+              <input type="radio" name="embedTheme" value="<%= v %>" <%= look.embedTheme === v ? 'checked' : '' %>>
+              <span class="tg-sw" aria-hidden="true" data-sw="<%= t.slug %>"></span>
+              <span class="tg-name"><%= t.name %></span>
+              <span class="tg-mood"><%= t.house ? 'house colour (default)' : t.mood %></span>
+            </label>
+          <% }) %>
+          <% look.serverThemes.forEach(function (t) { %>
+            <label class="tg-opt">
+              <input type="radio" name="embedTheme" value="<%= t.value %>" <%= look.embedTheme === t.value ? 'checked' : '' %>>
+              <span class="tg-sw" aria-hidden="true" style="background: linear-gradient(90deg, <%= t.ramp.map(function (c, i) { return c + ' ' + (i * 20) + '% ' + ((i + 1) * 20) + '%'; }).join(', ') %>)"></span>
+              <span class="tg-name"><%= t.name %></span>
+              <span class="tg-mood">this server</span>
+            </label>
+          <% }) %>
+        </div>
+        <%# The pride themes in a group of their own, under a heading %>
+        <p class="tg-group small" id="embedTheme-pride-title">Pride <span class="muted">· The colours of the pride flags.</span></p>
+        <div class="tgrid" role="group" aria-labelledby="embedTheme-pride-title" data-tgroup="pride">
+          <% look.themeList.filter(function (t) { return t.group === 'pride'; }).forEach(function (t) { %>
+            <label class="tg-opt" title="<%= t.name %> (<%= t.desc %>)">
+              <input type="radio" name="embedTheme" value="<%= t.slug %>" <%= look.embedTheme === t.slug ? 'checked' : '' %>>
+              <span class="tg-sw" aria-hidden="true" data-sw="<%= t.slug %>"></span>
+              <span class="tg-name"><%= t.name %></span>
+              <span class="tg-mood"><%= t.mood %></span>
+            </label>
+          <% }) %>
+        </div>
+      </fieldset>
+      <div class="save-bar"><button class="btn" type="submit"><%- icon('check') %> Save the theme</button></div>
+    </form>
+<% } %>
+  </div>
+</div>
+<%- include('partials/footer') %>

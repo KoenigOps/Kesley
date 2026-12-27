@@ -1,0 +1,67 @@
+{
+  "id": "lost_map",
+  "name": "The Pinned Map",
+  "kind": "event",
+  "picture": "entrance",
+  "slot": "event",
+  "depth": [
+    2,
+    8
+  ],
+  "weight": 2,
+  "text": "A scrap of parchment is pinned to the wall with a rusty knife: a map of this very dungeon, drawn by someone in a hurry. Half of it is a stain.",
+  "choices": [
+    {
+      "id": "read",
+      "type": "search",
+      "label": "Work out the map",
+      "emoji": "🗺️",
+      "roll": {
+        "skill": "investigation",
+        "dc": 11
+      },
+      "success": {
+        "text": "The stain is only tea. You know the next turns before you take them.",
+        "bless": true
+      },
+      "partial": {
+        "text": "You get the gist: left is bad. That is something."
+      },
+      "failure": {
+        "text": "You hold it upside down for quite a while. The short cut it shows is a cupboard.",
+        "hit": "light",
+        "floor1": true
+      }
+    },
+    {
+      "id": "shortcut",
+      "type": "skill",
+      "label": "Follow its short cut",
+      "emoji": "🧭",
+      "roll": {
+        "skill": "survival",
+        "dc": 12
+      },
+      "success": {
+        "text": "The short cut is real, and so is the little cache marked with a cross.",
+        "loot": "small"
+      },
+      "partial": {
+        "text": "The short cut takes just as long. At least nothing bit you."
+      },
+      "failure": {
+        "text": "You are lost for a while. The dungeon enjoys it.",
+        "curse": true
+      }
+    },
+    {
+      "id": "leave",
+      "type": "safe",
+      "label": "Leave it for the next one",
+      "emoji": "🚶",
+      "success": {
+        "text": "You leave it pinned there. Somebody else may need it more."
+      }
+    }
+  ]
+}

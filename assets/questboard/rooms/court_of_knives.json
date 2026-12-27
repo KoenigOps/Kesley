@@ -1,0 +1,109 @@
+{
+  "id": "court_of_knives",
+  "name": "The Court of Knives",
+  "kind": "boss",
+  "picture": "boss",
+  "slot": "boss",
+  "depth": [
+    10,
+    10
+  ],
+  "weight": 2,
+  "text": "Someone has swept the throne hall and hung it with stolen tapestries. On the throne lounges the Bandit Queen, flipping a coin. “You walked through all that to rob me?” she says. “I am flattered.”",
+  "choices": [
+    {
+      "id": "duel",
+      "type": "fight",
+      "label": "Duel her",
+      "emoji": "⚔️",
+      "roll": {
+        "attack": 14
+      },
+      "success": {
+        "text": "Her sword spins away across the tiles. She laughs, bows, and pays her forfeit like a professional.",
+        "loot": "huge",
+        "tags": [
+          "boss",
+          "defeat:bandit:1"
+        ],
+        "drop": "boss"
+      },
+      "partial": {
+        "text": "You win on the last exchange. She salutes; you bleed a little on her carpet.",
+        "loot": "huge",
+        "hit": "heavy",
+        "floor1": true,
+        "tags": [
+          "boss",
+          "defeat:bandit:1"
+        ],
+        "drop": "boss",
+        "textFamily": "You win on the last exchange. She salutes; you lean on a pillar until the hall stops turning."
+      },
+      "failure": {
+        "text": "She is better than you, and enjoying it.",
+        "hit": "heavy",
+        "again": true
+      }
+    },
+    {
+      "id": "coin",
+      "type": "luck",
+      "label": "Call her coin toss",
+      "emoji": "🪙",
+      "roll": {
+        "luck": 11
+      },
+      "success": {
+        "text": "“Heads,” you say. It is heads. She looks at the coin, then at you, and waves a hand at the treasury.",
+        "loot": "large"
+      },
+      "partial": {
+        "text": "It lands on its edge. She has never seen that before.",
+        "again": true,
+        "next": 2
+      },
+      "failure": {
+        "text": "Tails. Her guards show you why that matters.",
+        "hit": "medium",
+        "again": true
+      }
+    },
+    {
+      "id": "rob",
+      "type": "sneak",
+      "label": "Rob her blind",
+      "emoji": "🤫",
+      "roll": {
+        "skill": "stealth",
+        "dc": 14
+      },
+      "success": {
+        "text": "While she watches your left hand, your right has been busy. You are out before she counts her rings.",
+        "loot": "large"
+      },
+      "partial": {
+        "text": "A handful, and then you run.",
+        "loot": "medium",
+        "end": true
+      },
+      "failure": {
+        "text": "She catches your wrist without looking.",
+        "hit": "heavy",
+        "again": true
+      }
+    },
+    {
+      "id": "flee",
+      "type": "flee",
+      "label": "Flee",
+      "emoji": "🏃",
+      "success": {
+        "text": "You bow and back out. “Come again,” she calls. “Bring more next time.”",
+        "hit": "light",
+        "floor1": true,
+        "end": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+<%# The details of one entry of the Moderation log: the reason in full, the case number, the people %>
+<div class="tk-detail tk-one lt-case">
+  <dl class="tk-facts">
+    <dt><%= d.note ? 'Entry' : 'Case' %></dt><dd><span aria-hidden="true"><%= d.emoji %></span> <%= d.note ? 'Staff note' : d.type + ' · case #' + d.num %></dd>
+    <dt>Member</dt><dd><%= d.member %> <span class="muted small"><%= d.memberId %></span> · <a href="<%= d.allOfMember %>">Every entry about this member</a> · <a href="https://discord.com/users/<%= d.memberId %>" rel="noopener">Profile in Discord</a></dd>
+    <dt><%= d.note ? 'Written by' : 'Moderator' %></dt><dd><%= d.mod %> <span class="muted small"><%= d.modId %></span></dd>
+    <dt><%= d.note ? 'Note' : 'Reason' %></dt><dd class="lt-reason"><%= d.reason || 'No reason given' %></dd>
+    <% if (d.length) { %><dt>Length</dt><dd><%= d.length %><% if (d.ends) { %> · ends <time data-ts="<%= d.ends %>"><%= list.stamp(d.ends) %></time><% } %><%= d.running ? ' · still running' : '' %></dd><% } %>
+    <dt>Date</dt><dd><time data-ts="<%= d.at %>"><%= list.stamp(d.at) %></time></dd>
+    <% if (d.logLink) { %><dt>Mod log</dt><dd><a href="<%= d.logLink %>" rel="noopener">Open the mod-log message in Discord</a></dd><% } %>
+  </dl>
+</div>

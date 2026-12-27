@@ -1,0 +1,69 @@
+<%- include('partials/header', { side: true, title: title }) %>
+<%# A member's own event page for one server: their sign-ups (favourites first) and starred events, their event settings
+    (event DMs, pings for "Pinged only" options, being added to threads), their personal feed (one per server: on/off, a new
+    address), and where /time set and /preferences keep the rest. Only for members of the server. %>
+<div class="cal-page">
+  <div class="gw-server">
+    <% if (server.icon) { %><img src="<%= server.icon %>" alt=""><% } %>
+    <span class="muted">Events in <b><%= server.name %></b></span>
+  </div>
+  <h1 class="page-title">My events</h1>
+  <% if (calendarOn) { %><%- include('partials/cal-tabs', { active: 'me', base: '/calendar/' + server.id, q: '', showMe: true }) %><% } %>
+
+  <section class="panel">
+    <h2 class="panel-title">Signed up</h2>
+    <% if (!list.length) { %><p class="muted">You aren’t signed up for an event here (from a week ago on). Sign up with the buttons on an event post in Discord.</p><% } else { %>
+    <ul class="me-list">
+      <% list.forEach(function (e) { %><li>
+        <a href="/event/<%= e.id %>"><b><%= e.fav ? '⭐ ' : '' %><%= e.title %></b></a>
+        <span class="muted small"><time data-ts="<%= e.start %>" data-style="long"><%= new Date(e.start).toISOString().slice(0, 16).replace('T', ' ') %> UTC</time><%= e.status === 'cancelled' ? ' · cancelled' : e.status === 'ended' ? ' · ended' : '' %><%= e.held.length ? ' · ' + e.held.join(', ') : '' %></span>
+      </li><% }) %>
+    </ul>
+    <% } %>
+  </section>
+
+  <section class="panel">
+    <h2 class="panel-title">⭐ Starred events</h2>
+    <% if (!favs.length) { %><p class="muted">Star an event on its page (⭐ Star) to keep it here and in your feed, also without signing up. Starred events you’re signed up for are at the top of the list above.</p><% } else { %>
+    <ul class="me-list">
+      <% favs.forEach(function (e) { %><li>
+        <a href="/event/<%= e.id %>"><b>⭐ <%= e.title %></b></a>
+        <span class="muted small"><time data-ts="<%= e.start %>" data-style="long"><%= new Date(e.start).toISOString().slice(0, 16).replace('T', ' ') %> UTC</time><%= e.status === 'cancelled' ? ' · cancelled' : e.status === 'ended' ? ' · ended' : '' %></span>
+      </li><% }) %>
+    </ul>
+    <% } %>
+  </section>
+
+  <section class="panel" id="settings">
+    <h2 class="panel-title">My event settings</h2>
+    <form method="post" action="/calendar/<%= server.id %>/me" class="gw-form">
+      <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="do" value="switches">
+      <% Object.keys(switches).forEach(function (k) { %>
+        <div class="field"><label class="check" for="me-<%= k %>"><input id="me-<%= k %>" type="checkbox" name="<%= k %>" <%= prefs[k] ? 'checked' : '' %>> <b><%= switches[k].label %></b></label>
+          <span class="muted small"><%= switches[k].what %>.</span></div>
+      <% }) %>
+      <div class="save-bar"><button class="btn" type="submit">Save</button></div>
+    </form>
+    <p class="muted small">Your time zone: <b><%= zone || 'not set' %></b> (change it with <code>/time set</code> in Discord; times on the posts always show in your own zone).
+      Your reminders arrive in <b><%= remindPlace %></b> (change it with <code>/preferences reminders:</code>).</p>
+  </section>
+
+  <section class="panel" id="feed">
+    <h2 class="panel-title">My calendar feed</h2>
+    <% if (!feedsOn) { %><p class="muted">This server switched calendar feeds off.</p><% } else if (feedUrl) { %>
+      <p>Add this address to your calendar app (Google Calendar: “From URL”; Apple Calendar: “New calendar subscription”; Outlook: “Subscribe from web”). It holds the events of <b><%= server.name %></b> you’re signed up for (not waiting lists, not Can’t) and the ones you starred.</p>
+      <p class="me-feed"><input type="text" readonly value="<%= feedUrl %>" aria-label="Your feed address"></p>
+      <p class="notice small"><b>Keep it to yourself:</b> anyone with this address sees which events you signed up for. Made a mistake? Make a new address: the old one stops working.</p>
+      <form method="post" action="/calendar/<%= server.id %>/me" class="tp-actions" style="justify-content: flex-start;">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <button class="btn btn-ghost btn-small" name="do" value="feed-new">Make a new address</button>
+        <button class="btn btn-ghost btn-small" name="do" value="feed-off">Switch my feed off</button>
+      </form>
+    <% } else { %>
+      <p>Your own feed puts the events you signed up for (and the ones you starred) in your calendar app. It is off.</p>
+      <form method="post" action="/calendar/<%= server.id %>/me"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-small" name="do" value="feed-on">Switch my feed on</button></form>
+      <p class="muted small">The address it gets is secret: anyone who has it sees which events you signed up for.</p>
+    <% } %>
+  </section>
+</div>
+<%- include('partials/footer') %>

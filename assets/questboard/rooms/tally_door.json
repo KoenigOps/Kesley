@@ -1,0 +1,98 @@
+{
+  "id": "tally_door",
+  "name": "The Tally Door",
+  "kind": "puzzle",
+  "picture": "puzzle-door",
+  "slot": "room",
+  "depth": [
+    2,
+    9
+  ],
+  "weight": 2,
+  "text": "A door with no handle, only three brass dials and a slate. On the slate, in a goblin’s careful chalk, is a little sum. The door wants the answer.",
+  "riddles": [
+    {
+      "text": "“Three goblins share a pie. Each cuts his own piece in two to make it last. One piece falls on the floor and nobody owns up. How many pieces are on the table?”",
+      "answers": [
+        "Five",
+        "Six",
+        "Three"
+      ],
+      "right": 0
+    },
+    {
+      "text": "“A torch burns for one hour. I light two at once when I set out, and a third when those two go out. For how long do I have light?”",
+      "answers": [
+        "Two hours",
+        "Three hours",
+        "One hour"
+      ],
+      "right": 0
+    },
+    {
+      "text": "“The rat runs ahead of the cat. The cat runs ahead of the goblin. The goblin runs ahead of me, and something behind me is breathing. How many of us are ahead of it?”",
+      "answers": [
+        "Four",
+        "Three",
+        "Five"
+      ],
+      "right": 0
+    },
+    {
+      "text": "“I pay the toll with ten coins: some for the troll and the rest for his mother, who gets four more than he does. How many coins does the troll get?”",
+      "answers": [
+        "Three",
+        "Four",
+        "Six"
+      ],
+      "right": 0
+    }
+  ],
+  "solved": {
+    "text": "The dials spin, the door swings, and the slate wipes itself clean for the next one. On the sill lies the last visitor’s deposit.",
+    "loot": "small",
+    "tags": [
+      "door"
+    ]
+  },
+  "wrong": {
+    "text": "The door opens anyway, after the dials have pinched your fingers for the trouble.",
+    "hit": "light",
+    "floor1": true,
+    "tags": [
+      "door"
+    ]
+  },
+  "choices": [
+    {
+      "id": "dials",
+      "type": "lock",
+      "label": "Pick the dials",
+      "emoji": "🗝️",
+      "only": [
+        "rogue"
+      ],
+      "roll": {
+        "skill": "sleight_of_hand",
+        "dc": 11
+      },
+      "success": {
+        "text": "You do not solve it. You go round it. The door is a little hurt, and opens.",
+        "loot": "small",
+        "tags": [
+          "door"
+        ]
+      },
+      "partial": {
+        "text": "It opens. You could not say why.",
+        "tags": [
+          "door"
+        ]
+      },
+      "failure": {
+        "text": "A dial bites back.",
+        "hit": "light"
+      }
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+# The bot as a systemd service. deploy/install-service.sh fills in the @...@ parts (your user and this folder) and installs it.
+[Unit]
+Description=Kesley, a Discord bot (@FOLDER@)
+Wants=network-online.target
+After=network-online.target
+# Never locked out after a few quick failures (the default stops trying after 5 starts in 10 seconds).
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=@USER@
+WorkingDirectory=@FOLDER@
+ExecStart=@NODE@ src/index.js
+# Started again after any stop that systemd did not ask for, also a clean exit. "systemctl stop" still stops it.
+Restart=always
+RestartSec=20
+# The bot stops at once on SIGTERM (timers stopped, database closed); 15 s is plenty.
+TimeoutStopSec=15
+Environment=NODE_ENV=production
+# Fewer memory pools in the C library, and big pieces of memory (a decoded picture) go straight back to the system.
+Environment=MALLOC_ARENA_MAX=2
+Environment=MALLOC_MMAP_THRESHOLD_=1048576
+# The JavaScript heap stays near 40 MB under load; this keeps it from growing lazily far past that.
+Environment=NODE_OPTIONS=--max-old-space-size=256
+# Normal use is 190 to 300 MB; the largest picture job adds 210 to 350 MB for a few seconds. Above MemoryHigh the
+# system slows the bot instead of stopping it; only a runaway leak reaches MemoryMax, and then it is started again.
+MemoryHigh=700M
+MemoryMax=800M
+MemorySwapMax=768M
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,147 @@
+{
+  "id": "owlbear_nest",
+  "name": "The Owlbear’s Nest",
+  "kind": "lair",
+  "picture": "monster-lair",
+  "slot": "guardian",
+  "depth": [
+    5,
+    5
+  ],
+  "weight": 2,
+  "text": "A nest of branches and old banners fills the cavern, and in it sits an owlbear with a look that says you are late for dinner. Behind it are the stairs.",
+  "choices": [
+    {
+      "id": "fight",
+      "type": "fight",
+      "label": "Fight",
+      "emoji": "⚔️",
+      "roll": {
+        "attack": 11
+      },
+      "success": {
+        "text": "A roar, a flurry, and the owlbear backs into the dark to sulk. The nest is lined with a lost knight’s purse.",
+        "loot": "large",
+        "tags": [
+          "defeat:owlbear:1",
+          "guardian"
+        ],
+        "drop": "guardian"
+      },
+      "partial": {
+        "text": "It backs off at last. You will be picking feathers out of your wounds for days. The nest hides a knight’s purse.",
+        "loot": "large",
+        "hit": "medium",
+        "tags": [
+          "defeat:owlbear:1",
+          "guardian"
+        ]
+      },
+      "failure": {
+        "text": "It is all beak and claws, and it throws you clear across the cavern. The stairs are nearer now, at least.",
+        "hit": "heavy"
+      }
+    },
+    {
+      "id": "calm",
+      "type": "talk",
+      "label": "Back away slowly",
+      "emoji": "🪶",
+      "roll": {
+        "skill": "animal_handling",
+        "dc": 11
+      },
+      "success": {
+        "text": "You make yourself big, then boring. It loses interest and lets you circle to the stairs.",
+        "tags": [
+          "guardian"
+        ]
+      },
+      "partial": {
+        "text": "It watches you all the way round, clicking its beak."
+      },
+      "failure": {
+        "text": "You were neither big nor boring enough.",
+        "hit": "medium"
+      }
+    },
+    {
+      "id": "sneak",
+      "type": "sneak",
+      "label": "Sneak along the wall",
+      "emoji": "🤫",
+      "roll": {
+        "skill": "stealth",
+        "dc": 12
+      },
+      "success": {
+        "text": "Along the wall, past the nest, and a knight’s purse out of the nest lining on your way.",
+        "loot": "medium",
+        "tags": [
+          "guardian"
+        ]
+      },
+      "partial": {
+        "text": "Along the wall and down the stairs. It never turns its head."
+      },
+      "failure": {
+        "text": "It turns its head all the way round. Owls can do that.",
+        "hit": "heavy"
+      }
+    },
+    {
+      "id": "decoy",
+      "type": "disarm",
+      "label": "Rig a noisy decoy",
+      "emoji": "🔧",
+      "only": [
+        "rogue"
+      ],
+      "roll": {
+        "skill": "sleight_of_hand",
+        "dc": 10
+      },
+      "success": {
+        "text": "A pot, a string and a pebble, clattering away down the far tunnel. The owlbear goes to see about it, and you see about its nest.",
+        "loot": "medium",
+        "tags": [
+          "guardian"
+        ]
+      },
+      "partial": {
+        "text": "It looks at the clatter, then at you, then at the clatter. You are down the stairs by then."
+      },
+      "failure": {
+        "text": "The string was shorter than you thought. The clatter is right beside you.",
+        "hit": "medium"
+      }
+    },
+    {
+      "id": "lights",
+      "type": "skill",
+      "label": "Dazzle it with lights",
+      "emoji": "✨",
+      "only": [
+        "wizard"
+      ],
+      "roll": {
+        "skill": "arcana",
+        "dc": 10
+      },
+      "success": {
+        "text": "Four little lights dance off down the side tunnel, and the owlbear pads after them like a kitten. Its nest is full of other people’s things.",
+        "loot": "medium",
+        "tags": [
+          "guardian"
+        ]
+      },
+      "partial": {
+        "text": "It watches the lights long enough for you to reach the stairs."
+      },
+      "failure": {
+        "text": "It turns out owlbears hunt lights.",
+        "hit": "medium"
+      }
+    }
+  ]
+}

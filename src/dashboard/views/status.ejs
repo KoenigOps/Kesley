@@ -1,0 +1,85 @@
+<%- include('partials/header', { side: true, title: 'Status', pageCss: 'status.css' }) %>
+<%#
+  The public status page. Public, no login; nothing about servers, members or the owner. Built by
+  src/dashboard/statuspage.js from src/statuslog.js (a reading a minute, a row an hour, 90 days) and src/health.js (first
+  answers per day, counts only). Its styles are public/status.css, loaded only here.
+%>
+<div class="st-page">
+  <header class="st-head">
+    <% if (st.now.state === 'off') { %><%- include('partials/kesley', { pose: 'asleep', size: 104 }) %><% } %>
+    <h1 class="page-title">Status</h1>
+    <p class="st-now st-now-<%= st.now.state %>" role="status"><span class="st-dot" aria-hidden="true"></span><b><%= st.now.word %></b><span class="st-now-line"><%= st.now.line %></span></p>
+    <p class="muted small"><%= botUser ? botUser.username : 'The bot' %> · <a href="/changelog">version <%= st.version %></a> · this page as of <time data-ts="<%= st.v.at %>"><%= new Date(st.v.at).toISOString().slice(0, 16).replace('T', ' ') %> UTC</time><% if (st.now.state !== 'off' && st.now.ping !== null) { %> · gateway ping <%= st.now.ping %> ms<% } %></p>
+  </header>
+
+  <div class="kpis st-kpis" aria-label="Uptime">
+    <% st.uptime.forEach(function (u) { %>
+      <div class="kpi"><span class="kpi-label">Uptime, <%= u.label %></span><b class="kpi-num"><%= u.text %></b><span class="kpi-sub"><%= u.sub %></span></div>
+    <% }) %>
+  </div>
+
+  <section class="panel">
+    <h2 class="panel-title">The last 48 hours</h2>
+    <p class="panel-desc muted small">One bar an hour, the newest on the right. Hours are in UTC.</p>
+    <div class="viz st-viz"><%- st.hoursSvg %></div>
+    <div class="st-ends muted small"><span>48 hours ago</span><span>now</span></div>
+    <div class="legend st-legend"><% st.legend.forEach(function (l) { %><span class="lg-item"><%- l.swatch %><%= l.word %></span><% }) %></div>
+    <%- st.hoursTable %>
+  </section>
+
+  <section class="panel">
+    <h2 class="panel-title">The last 90 days</h2>
+    <p class="panel-desc muted small">One bar a day, split from top to bottom into its 24 hours (00:00 UTC at the top, 23:00 at the bottom). A small mark under a day: the bot was restarted or updated that day.</p>
+    <div class="viz st-viz"><%- st.daysSvg %></div>
+    <div class="st-ends muted small"><span><%= st.daysFrom %></span><span>today</span></div>
+    <div class="legend st-legend"><% st.legend.forEach(function (l) { %><span class="lg-item"><%- l.swatch %><%= l.word %></span><% }) %><span class="lg-item"><svg class="st-key" viewBox="0 0 14 14" aria-hidden="true"><path class="st-mark st-mark-update" d="M1,13 l6,-10 l6,10 z"/></svg>Update</span><span class="lg-item"><svg class="st-key" viewBox="0 0 14 14" aria-hidden="true"><path class="st-mark" d="M1,13 l6,-10 l6,10 z"/></svg>Restart</span></div>
+    <% if (!st.since) { %><p class="muted small">No readings yet: the first one comes within a minute or two of the bot’s start.</p><% } else if (st.trackedDays < 90) { %><p class="muted small">The readings start on <time data-ts="<%= st.since %>"><%= new Date(st.since).toISOString().slice(0, 16).replace('T', ' ') %> UTC</time>, when this page was added; the days before it have none.</p><% } %>
+    <%- st.daysTable %>
+  </section>
+
+  <section class="panel">
+    <h2 class="panel-title">Restarts and updates</h2>
+    <% if (!st.starts.length) { %><p class="muted small">None noted yet.</p><% } else { %>
+      <ul class="st-starts">
+        <% st.starts.slice(0, 8).forEach(function (s) { %><li><span class="st-tag<%= s.update ? ' st-tag-update' : '' %>"><%= s.update ? 'Update' : 'Restart' %></span><time data-ts="<%= s.at %>"><%= s.when %></time><span><%= s.update ? s.text.replace(/^Update to /, 'to ') : 'the bot started again' %></span></li><% }) %>
+      </ul>
+      <% if (st.starts.length > 8) { %><details class="table-view"><summary>Show the <%= st.starts.length - 8 %> older ones</summary><ul class="st-starts">
+        <% st.starts.slice(8).forEach(function (s) { %><li><span class="st-tag<%= s.update ? ' st-tag-update' : '' %>"><%= s.update ? 'Update' : 'Restart' %></span><time data-ts="<%= s.at %>"><%= s.when %></time><span><%= s.update ? s.text.replace(/^Update to /, 'to ') : 'the bot started again' %></span></li><% }) %>
+      </ul></details><% } %>
+      <p class="muted small">An update is a start on another version than the one before it; what each version changed is on <a href="/changelog">What’s new</a>.</p>
+    <% } %>
+  </section>
+
+  <section class="panel">
+    <h2 class="panel-title">Response times</h2>
+    <p class="panel-desc muted small">The <b>response delay</b> is how long the bot’s own program made a waiting task wait: it is near zero when the bot is free and grows when it is busy. The <b>gateway ping</b> is how long Discord takes to answer the bot’s heartbeat.</p>
+    <h3 class="st-sub">The last 24 hours</h3>
+    <% if (st.day) { %><div class="viz"><%- st.day.svg %></div><%- st.day.table %><p class="muted small">In quarters of an hour, since the bot last started: the minute readings are kept in memory only.</p><% } else { %><p class="empty-chart">No readings yet since the bot last started.</p><% } %>
+    <h3 class="st-sub">Response delay per day</h3>
+    <% if (st.delay) { %><% if (st.delay.one) { %><p class="st-totals"><%= st.delay.one %> The chart starts with the second day.</p><% } else { %><div class="viz"><%- st.delay.svg %></div><% } %><%- st.delay.table %><% } else { %><p class="empty-chart">No readings yet.</p><% } %>
+    <h3 class="st-sub">Discord’s gateway ping per day</h3>
+    <% if (st.ping) { %><% if (st.ping.one) { %><p class="st-totals"><%= st.ping.one %> The chart starts with the second day.</p><% } else { %><div class="viz"><%- st.ping.svg %></div><% } %><%- st.ping.table %><% } else { %><p class="empty-chart">No readings yet.</p><% } %>
+  </section>
+
+  <section class="panel">
+    <h2 class="panel-title">Late first answers</h2>
+    <p class="panel-desc muted small">Discord wants the first answer to a command, a button or a form within 3 seconds. <b>Slow</b>: the answer left the bot 2 seconds or more after the press and still arrived in time. <b>Late</b>: Discord refused it as too late, so the member saw “The application did not respond”.</p>
+    <% if (st.late) { %>
+      <p class="st-totals">In the <%= st.late.totals.days %> day<%= st.late.totals.days === 1 ? '' : 's' %> kept: <b><%= st.late.totals.n %></b> first answers, <b><%= st.late.totals.slow %></b> slow, <b><%= st.late.totals.late %></b> late.</p>
+      <% if (!st.late.one) { %><div class="viz"><%- st.late.svg %></div><% } %><%- st.late.table %>
+    <% } else { %><p class="empty-chart">No first answers counted yet.</p><% } %>
+  </section>
+
+  <section class="panel st-how">
+    <h2 class="panel-title">How this page counts</h2>
+    <ul>
+      <li>The bot takes <b>one reading a minute</b>: its worst response delay in that minute, Discord’s gateway ping, and whether it was connected to Discord.</li>
+      <li>A minute is <b>slow</b> when the response delay was <%= st.rules.slowDelayMs / 1000 %> second or more, or the gateway ping <%= st.slowPingText %> ms or more. A minute is <b>down</b> when the bot was not connected to Discord, or when there is no reading at all.</li>
+      <li>An hour is drawn <b>slow</b> with <%= st.rules.hourSlowMin %> or more slow minutes and <b>down</b> with <%= st.rules.hourDownMin %> or more down minutes. The uptime percentages count every minute.</li>
+      <li><b>This page runs inside the bot.</b> While the bot is down, this page is down too; the gap shows here once the bot is back.</li>
+      <li>The hours are kept for <%= st.rules.keepDays %> days and written every <%= st.rules.flushMin %> minutes, so after a crash the last few minutes before it can show as down.</li>
+      <li>Nothing here is about a server or a member: these are numbers about the bot’s own program. See <a href="/privacy">Privacy</a>.</li>
+    </ul>
+  </section>
+</div>
+<%- include('partials/footer') %>

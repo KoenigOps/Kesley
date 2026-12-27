@@ -1,0 +1,31 @@
+<%- include('partials/header', { title: 'Verify' }) %>
+<div class="verify-box card">
+  <% if (vguild.icon) { %><img class="server-icon" src="<%= vguild.icon %>" alt=""><% } %>
+  <h1 class="page-title">Verify for <%= vguild.name %></h1>
+
+  <% if (result && result.ok || done) { %>
+    <p class="big-ok">✅</p>
+    <p><%= result ? result.message : 'You’re already verified.' %></p>
+    <p class="muted">You can close this page and go back to Discord.</p>
+  <% } else if (!member) { %>
+    <p>You’re logged in as <b><%= user.username %></b>, but you’re not in <b><%= vguild.name %></b> yet.</p>
+    <p class="muted">Join the server first, then click the verify button again. Wrong account? <a href="/logout">Log out</a>.</p>
+  <% } else { %>
+    <% if (result && !result.ok) { %><div class="flash flash-error"><%= result.message %></div><% } %>
+    <p>Hi <b><%= user.username %></b>! Click the button to get access.</p>
+    <form method="post" action="/verify/<%= vguild.id %>">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <% if (siteKey) { %>
+        <div class="cf-turnstile" data-sitekey="<%= siteKey %>" data-theme="dark"></div>
+        <script nonce="<%= typeof nonce !== 'undefined' ? nonce : '' %>">
+          // The captcha follows the site's theme (it was always dark)
+          document.querySelector('.cf-turnstile').setAttribute('data-theme', document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark');
+        </script>
+        <script nonce="<%= typeof nonce !== 'undefined' ? nonce : '' %>" src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+      <% } %>
+      <button class="btn btn-lg" type="submit">Verify me</button>
+    </form>
+    <p class="muted small">We only use your Discord ID to give you the role. <a href="/privacy">Privacy</a></p>
+  <% } %>
+</div>
+<%- include('partials/footer') %>

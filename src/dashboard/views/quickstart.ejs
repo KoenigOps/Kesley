@@ -1,0 +1,58 @@
+<%- include('partials/header', { side: true, title: guide ? guide.title : 'Quickstart' }) %>
+<div class="site qs">
+<% if (!guide) { %>
+  <%- include('partials/kesley', { pose: 'waving', size: 120 }) %>
+  <h1 class="page-title">Quickstart</h1>
+  <p class="site-lede">Pick the guide that fits you.</p>
+  <section class="site-guides">
+    <a class="guide-card" href="/quickstart/members"><span class="guide-kicker">For members</span><span class="guide-title">Start using it in two minutes</span><span class="guide-text">Commands, preferences, roles, squads, coins, pictures and your data.</span></a>
+    <a class="guide-card" href="/quickstart/admins"><span class="guide-kicker">For admins and moderators</span><span class="guide-title">Set up your server in fifteen</span><span class="guide-text">Inviting, permissions, features, moderation, panels and the introduction.</span></a>
+  </section>
+<% } else { %>
+  <nav class="qs-switch" aria-label="Guides">
+    <a href="/quickstart/members" class="<%= kind === 'members' ? 'current' : '' %>">Members</a>
+    <a href="/quickstart/admins" class="<%= kind === 'admins' ? 'current' : '' %>">Admins and moderators</a>
+  </nav>
+  <h1 class="page-title"><%= guide.title %></h1>
+  <p class="site-lede"><%= guide.lede %></p>
+
+  <ol class="qs-steps">
+    <% guide.steps.forEach(function (s) { %>
+      <li>
+        <h2><%= s.title %></h2>
+        <p><%- s.html %></p>
+        <% if (s.off) { %><p class="qs-note">Needs <b><%= s.off %></b>, which each server switches on itself.</p><% } %>
+
+        <% if (s.showPermissions) { %>
+          <% if (inviteUrl) { %><p><a class="btn" href="<%= inviteUrl %>">Invite the bot</a></p><%- include('partials/invite-note') %><% } %>
+          <details class="qs-more">
+            <summary>The permissions the bot's role needs, and why</summary>
+            <table class="qs-table">
+              <% permissions.forEach(function (p) { %><tr><th><%= p[0] %></th><td><%= p[1] %></td></tr><% }) %>
+            </table>
+            <p class="qs-note">If one is missing, the dashboard shows a warning and Bot errors says which.</p>
+          </details>
+        <% } %>
+
+        <% if (s.showDefaults) { %>
+          <div class="qs-defaults">
+            <% defaults.forEach(function (g) { %>
+              <div class="qs-def-group">
+                <b><%= g.label %></b>
+                <% if (g.on.length) { %><div><span class="qs-pill on">On from the start</span> <%= g.on.join(', ') %></div><% } %>
+                <% if (g.off.length) { %><div><span class="qs-pill">Switch on yourself</span> <%= g.off.join(', ') %></div><% } %>
+              </div>
+            <% }) %>
+          </div>
+        <% } %>
+      </li>
+    <% }) %>
+  </ol>
+
+  <p class="site-sub">
+    <% if (kind === 'members') { %>Running a server? Read the <a href="/quickstart/admins">admin quickstart</a>.<% } else { %>Share the <a href="/quickstart/members">member quickstart</a> with your server.<% } %>
+    Every command is on the <a href="/commands">command list</a>, and the <a href="/">homepage</a> lists every feature.
+  </p>
+<% } %>
+</div>
+<%- include('partials/footer') %>

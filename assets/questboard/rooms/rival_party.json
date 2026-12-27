@@ -1,0 +1,103 @@
+{
+  "id": "rival_party",
+  "name": "The Rival Party",
+  "kind": "adventurer",
+  "picture": "lost-adventurer",
+  "slot": "room",
+  "depth": [
+    4,
+    9
+  ],
+  "weight": 2,
+  "text": "Three adventurers in matching cloaks are arguing over a door you were about to use. Their leader sees you and puts on a smile like a drawn sword.",
+  "choices": [
+    {
+      "id": "share",
+      "type": "talk",
+      "label": "Propose to share",
+      "emoji": "💬",
+      "roll": {
+        "skill": "persuasion",
+        "dc": 13
+      },
+      "success": {
+        "text": "They do the fighting behind that door; you split the takings.",
+        "loot": "medium"
+      },
+      "partial": {
+        "text": "They let you through first. “To test for traps,” says the leader."
+      },
+      "failure": {
+        "text": "They charge you for the use of the door.",
+        "toll": 20
+      }
+    },
+    {
+      "id": "slip",
+      "type": "sneak",
+      "label": "Slip past",
+      "emoji": "🤫",
+      "roll": {
+        "skill": "stealth",
+        "dc": 12
+      },
+      "success": {
+        "text": "They are still arguing when you close the door behind you, with something one of them dropped.",
+        "loot": "small"
+      },
+      "partial": {
+        "text": "They are still arguing when you close the door behind you."
+      },
+      "failure": {
+        "text": "The quiet one was not arguing.",
+        "hit": "light"
+      }
+    },
+    {
+      "id": "race",
+      "type": "force",
+      "label": "Race them to it",
+      "emoji": "🏁",
+      "roll": {
+        "skill": "athletics",
+        "dc": 13
+      },
+      "success": {
+        "text": "You are through the door and have barred it before they finish drawing straws.",
+        "loot": "medium"
+      },
+      "partial": {
+        "text": "A dead heat. Everybody pretends that was the plan."
+      },
+      "failure": {
+        "text": "You come third. Of four.",
+        "hit": "light"
+      }
+    },
+    {
+      "id": "boast",
+      "type": "talk",
+      "label": "Out-boast their leader",
+      "emoji": "🎭",
+      "only": [
+        "bard"
+      ],
+      "roll": {
+        "skill": "performance",
+        "dc": 10
+      },
+      "success": {
+        "text": "Your tale of this very dungeon is better than theirs. They pay to hear how it ends.",
+        "loot": "medium"
+      },
+      "partial": {
+        "text": "A draw. Both of you bow, and you go through first.",
+        "loot": "small"
+      },
+      "failure": {
+        "text": "Their leader tells it better. It will bother you for some time.",
+        "curse": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,371 @@
+<%- include('partials/header', { ownSide: true, pageCss: 'triggers.css', title: 'Triggers & Actions · ' + guild.name }) %>
+<%- include('partials/guild-top', { crumb: true }) %>
+<div class="layout">
+  <%- include('partials/sidebar', { current: 'customcommands' }) %>
+  <div class="module-page trg">
+    <div class="module-head">
+      <h1 class="page-title"><a href="/servers/<%= guild.id %>" class="crumb-link">Modules</a> / <a href="/servers/<%= guild.id %>/m/customcommands" class="crumb-link">Custom Commands</a> / Triggers &amp; Actions</h1>
+      <span class="badge"><%= enabled ? 'module is on' : 'module is off' %></span>
+    </div>
+    <p class="muted module-desc">Attach up to <%= MAX_ACTIONS %> actions to a custom command or an autoresponder rule: pranks, moderation, a post or coins. Rules can also start by themselves when a member joins or levels up. Moderation actions only run when the person who set off the rule is allowed to do them; pranks follow all Troll &amp; locks rules (opt-outs, Troll shields, protected roles). A rule that tries to act on more than <%= RATE_MAX %> members in a minute (<%= EVENT_RATE_MAX %> for joins and level-ups) pauses itself for a minute.</p>
+
+    <% if (modulesOff.length) { %><p class="notice" role="status">Switched off in this server: <b><%= modulesOff.join(', ') %></b>. Actions that belong to <%= modulesOff.length === 1 ? 'it' : 'them' %> don’t run until <%= modulesOff.length === 1 ? 'it is' : 'they are' %> switched on.</p><% } %>
+    <p class="muted small">Actions belong to a command’s name or a rule’s keywords: renaming a command or changing a keyword removes its actions when you save Custom Commands. Two keyword rules with the same keywords share their actions. Export, import and Copy settings don’t carry actions, conditions, or join and level-up rules (another server’s roles wouldn’t fit).</p>
+
+    <div class="rr-layout">
+      <aside class="panel rr-list">
+        <a class="btn btn-ghost rr-new" href="/servers/<%= guild.id %>/m/customcommands">← Back to Custom Commands</a>
+        <% if (!rules.length) { %><p class="muted small empty-inline">No commands or autoresponder rules yet. Add one under Custom Commands, or make a rule for joins or level-ups here.</p><% } %>
+        <% [['Commands', ['cmd']], ['Keywords', ['auto']], ['Joins and level-ups', ['join', 'level']]].forEach(function (grp) {
+          var mine = rules.filter(function (r) { return grp[1].indexOf(r.kind) !== -1; });
+          if (!mine.length && grp[1][0] !== 'join') return; %>
+          <h2 class="trg-group"><%= grp[0] %></h2>
+          <% if (!mine.length) { %><p class="muted small empty-inline">None yet.</p><% } %>
+          <% mine.forEach(function (r) {
+            var bits = [r.kind === 'cmd' ? 'Command' : r.kind === 'auto' ? 'Autoresponder' : r.kind === 'join' ? 'When a member joins' : r.cfg.level ? 'At level ' + r.cfg.level : 'At every level-up'];
+            if (r.cfg.conditions.length) bits.push(r.cfg.conditions.length + ' condition' + (r.cfg.conditions.length === 1 ? '' : 's'));
+            bits.push(r.cfg.actions.length + ' action' + (r.cfg.actions.length === 1 ? '' : 's')); %>
+          <a class="rr-item <%= current && current.id === r.id ? 'current' : '' %>" href="/servers/<%= guild.id %>/triggers?rule=<%= encodeURIComponent(r.id) %>">
+            <b><%= r.label %></b>
+            <span class="muted small"><%= bits.join(' · ') %></span>
+          </a>
+          <% }) %>
+        <% }) %>
+        <% if (eventCount < MAX_EVENT_RULES) { %><a class="btn btn-ghost rr-new" href="/servers/<%= guild.id %>/triggers?rule=new">+ New join or level-up rule</a><% } else { %><p class="muted small">That’s all <%= MAX_EVENT_RULES %> join and level-up rules a server can have.</p><% } %>
+      </aside>
+
+      <div>
+      <% if (!current) { %>
+        <section class="panel"><p class="muted">Pick a custom command or autoresponder rule on the left to set up its actions.</p></section>
+      <% } else { var cfg = current.cfg; var actionKeys = Object.keys(ACTIONS).filter(function (k) { return allowedOn(current.kind, ACTIONS[k]); });
+        var qh = function (key, label, n) { %><%- include('partials/qhelp', { H: helpFor(key), label: label, hid: key + (n || '') }) %><% }; %>
+        <form method="post" action="/servers/<%= guild.id %>/triggers/save" class="panels">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <input type="hidden" name="rule" value="<%= current.id %>">
+
+          <% if (isEvent) { %>
+          <section class="panel">
+            <div class="lbl-row"><h3 class="panel-title">Rule</h3><% qh('trgEvents', 'Join and level-up rules') %></div>
+            <div class="fields fields-2">
+              <div class="field">
+                <label for="trg-name">Name</label>
+                <input id="trg-name" type="text" name="name" value="<%= cfg.name %>" maxlength="<%= NAME_MAX %>" required placeholder="e.g. Newcomer role">
+              </div>
+              <div class="field">
+                <label for="trg-starts">Starts when</label>
+                <select id="trg-starts" name="starts">
+                  <option value="join" <%= current.kind === 'join' ? 'selected' : '' %>>A member joins</option>
+                  <option value="level" <%= current.kind === 'level' ? 'selected' : '' %>>A member levels up</option>
+                </select>
+              </div>
+              <div class="field" data-on="level">
+                <label for="trg-level">Which level (empty = every level)</label>
+                <input id="trg-level" type="number" name="level" min="1" max="1000" value="<%= cfg.level || '' %>" placeholder="e.g. 10">
+              </div>
+            </div>
+            <p class="panel-desc" data-on="join"><%= verifyOn ? 'Verification is on in this server, so this rule waits until the member is verified.' : 'It runs a few seconds after they join, when they are still here.' %> Just a role or a welcome for everyone? <a href="/servers/<%= guild.id %>/m/welcome">Welcome &amp; Goodbye</a> does that without a rule. Coins for joining are given once per member, ever.</p>
+            <p class="panel-desc" data-on="level"><%= levelsOff ? 'Leveling is switched off in this server, so nobody levels up now. ' : '' %>Only levels a member earns count, not levels staff give or import. Just a role or coins at a level? <a href="/servers/<%= guild.id %>/m/leveling?tab=<%= encodeURIComponent('Level-ups & rewards') %>">Level rewards</a> do that without a rule. Coins are given once per level, ever.</p>
+            <p class="panel-desc">These rules stay silent while Autoban’s raid mode or a lockdown is on. Bots never set them off.</p>
+          </section>
+          <% } else { %>
+          <section class="panel">
+            <h3 class="panel-title">Trigger settings · <%= current.label %></h3>
+            <p class="panel-desc"><%= current.kind === 'cmd' ? 'Custom command: can target the person who ran it or the mentioned member (!name @user or /tag member:).' : 'Autoresponder keyword rule: it always acts on the person who said the keyword, so it can run pranks, post a message and give coins. Moderation actions need a custom command (!name @member or /tag member:).' %></p>
+            <div class="fields fields-2">
+              <div class="field">
+                <label for="trg-who">Who may set off these actions</label>
+                <select id="trg-who" name="who">
+                  <option value="everyone" <%= cfg.who === 'everyone' ? 'selected' : '' %>>Everyone (moderation still checks permissions)</option>
+                  <option value="staff" <%= cfg.who === 'staff' ? 'selected' : '' %>>Staff only (mod roles or action permission)</option>
+                  <option value="roles" <%= cfg.who === 'roles' ? 'selected' : '' %>>Chosen roles</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="trg-rcd">Rule cooldown (seconds, 0 = none)</label>
+                <input id="trg-rcd" type="number" name="ruleCooldown" min="0" max="86400" value="<%= cfg.ruleCooldown %>">
+              </div>
+              <div class="field">
+                <label for="trg-mcd">Cooldown per member (seconds, 0 = none)</label>
+                <input id="trg-mcd" type="number" name="memberCooldown" min="0" max="86400" value="<%= cfg.memberCooldown %>">
+              </div>
+            </div>
+            <div class="field" data-who="roles">
+              <label>Chosen roles (only used when “Chosen roles” is selected above)</label>
+              <div class="picker-list">
+                <% roles.forEach(function (role) { %>
+                  <label class="picker-item">
+                    <input type="checkbox" name="whoRoles" value="<%= role.id %>" <%= cfg.whoRoles.indexOf(role.id) !== -1 ? 'checked' : '' %>>
+                    <span class="role-dot" style="background: <%= role.color === '#000000' ? '#99aab5' : role.color %>"></span>@<%= role.name %>
+                  </label>
+                <% }) %>
+              </div>
+            </div>
+          </section>
+          <% } %>
+
+          <section class="panel">
+            <div class="lbl-row"><h3 class="panel-title">Only when</h3><% qh('trgConditions', 'Conditions') %></div>
+            <p class="panel-desc">All of these must be true for the member who sets it off, staff too. Leave them empty for no conditions. For “or”, make a second rule.<%= levelsOff ? ' Leveling is switched off in this server, so a level condition is never met.' : '' %></p>
+            <% for (var cs = 0; cs < MAX_CONDITIONS; cs++) { var c = cfg.conditions[cs] || {}; var cr = c.roleId && !roles.some(function (r) { return r.id === c.roleId; }); %>
+            <div class="fields fields-2 trg-cond">
+              <div class="field">
+                <label for="c-type-<%= cs %>">Condition <%= cs + 1 %></label>
+                <select id="c-type-<%= cs %>" name="c_type">
+                  <option value="">— none —</option>
+                  <% Object.keys(CONDITIONS).forEach(function (k) { %><option value="<%= k %>" <%= c.type === k ? 'selected' : '' %><%- CONDITIONS[k].noJoin ? ' class="trg-nojoin"' : '' %>><%= CONDITIONS[k].label %></option><% }) %>
+                </select>
+              </div>
+              <div class="field" data-for="role_has role_not">
+                <label for="c-role-<%= cs %>">Role</label>
+                <select id="c-role-<%= cs %>" name="c_role">
+                  <option value="">— pick a role —</option>
+                  <% if (cr) { %><option value="<%= c.roleId %>" selected>(a role that no longer exists)</option><% } %>
+                  <% roles.forEach(function (r) { %><option value="<%= r.id %>" <%= c.roleId === r.id ? 'selected' : '' %>>@<%= r.name %></option><% }) %>
+                </select>
+              </div>
+              <div class="field" data-for="level account_days server_days chance">
+                <label for="c-num-<%= cs %>"><span data-for="level">Level</span><span data-for="account_days server_days"> Days</span><span data-for="chance"> 1 in …</span></label>
+                <input id="c-num-<%= cs %>" type="number" name="c_num" min="1" max="1000000" value="<%= c.n || '' %>">
+              </div>
+            </div>
+            <% } %>
+            <% if (current.kind === 'cmd') { %>
+            <div class="fields fields-2">
+              <div class="field">
+                <div class="lbl-row"><label for="trg-unmet">When a condition isn’t met</label><% qh('trgUnmet', 'When a condition isn’t met') %></div>
+                <select id="trg-unmet" name="unmet">
+                  <option value="reply" <%= cfg.unmet !== 'note' ? 'selected' : '' %>>Give the normal reply, without the actions</option>
+                  <option value="note" <%= cfg.unmet === 'note' ? 'selected' : '' %>>Say why in a short note</option>
+                </select>
+              </div>
+            </div>
+            <% } else { %><p class="muted small">When a condition isn’t met, nothing is said.</p><% } %>
+          </section>
+
+          <% for (var slot = 0; slot < MAX_ACTIONS; slot++) { var a = cfg.actions[slot] || {}; %>
+            <section class="panel trg-act">
+              <h3 class="panel-title">Action <%= slot + 1 %></h3>
+              <div class="fields fields-2">
+                <div class="field">
+                  <label for="a-type-<%= slot %>">Action</label>
+                  <select id="a-type-<%= slot %>" name="a_type">
+                    <option value="">— none —</option>
+                    <optgroup label="<%= isEvent ? 'What it does' : 'Posts and coins' %>">
+                      <% actionKeys.filter(function (k) { return ACTIONS[k].group === 'other' || isEvent; }).forEach(function (k) { %>
+                        <option value="<%= k %>" <%= a.type === k ? 'selected' : '' %>><%= isEvent && k === 'role_give' ? 'Give a role (it may end by itself)' : ACTIONS[k].label %></option>
+                      <% }) %>
+                    </optgroup>
+                    <% if (!isEvent) { %>
+                    <optgroup label="Pranks">
+                      <% actionKeys.filter(function (k) { return ACTIONS[k].group === 'prank'; }).forEach(function (k) { %>
+                        <option value="<%= k %>" <%= a.type === k ? 'selected' : '' %>><%= ACTIONS[k].label %></option>
+                      <% }) %>
+                    </optgroup>
+                    <% } %>
+                    <% if (current.kind === 'cmd') { %>
+                    <optgroup label="Moderation">
+                      <% actionKeys.filter(function (k) { return ACTIONS[k].group === 'mod'; }).forEach(function (k) { %>
+                        <option value="<%= k %>" <%= a.type === k ? 'selected' : '' %>><%= ACTIONS[k].label %></option>
+                      <% }) %>
+                    </optgroup>
+                    <% } %>
+                  </select>
+                </div>
+
+                <% if (current.kind === 'cmd') { %>
+                  <div class="field" data-for="voice_lock prank_fake_timeout prank_fake_kick prank_fake_warn prank_fake_ban prank_react prank_title prank_echo prank_nick warn timeout kick ban role_give role_take">
+                    <label for="a-target-<%= slot %>">Target</label>
+                    <select id="a-target-<%= slot %>" name="a_target">
+                      <option value="author" <%= a.target !== 'mentioned' ? 'selected' : '' %>>Person who ran the command</option>
+                      <option value="mentioned" <%= a.target === 'mentioned' ? 'selected' : '' %>>Mentioned member (!name @user / member:)</option>
+                    </select>
+                  </div>
+                <% } else { %>
+                  <input type="hidden" name="a_target" value="author">
+                <% } %>
+
+                <div class="field" data-for="voice_lock prank_fake_timeout prank_react prank_title prank_echo prank_nick timeout role_give">
+                  <label for="a-dur-<%= slot %>"><%= isEvent ? 'Ends after (empty = it stays)' : 'Duration (for a role: empty = it stays)' %></label>
+                  <input id="a-dur-<%= slot %>" type="text" name="a_duration" value="<%= a.duration || '' %>" maxlength="32" placeholder="e.g. 10m, 1h, 7d">
+                </div>
+
+                <div class="field" data-for="role_give role_take">
+                  <label for="a-role-<%= slot %>">Role</label>
+                  <select id="a-role-<%= slot %>" name="a_role">
+                    <option value="">— none —</option>
+                    <% safeRoles.forEach(function (r) { %>
+                      <option value="<%= r.id %>" <%= a.roleId === r.id ? 'selected' : '' %>>@<%= r.name %></option>
+                    <% }) %>
+                  </select>
+                </div>
+
+                <div class="field" data-for="voice_lock prank_echo">
+                  <label for="a-voice-<%= slot %>">Voice (for voice lock / echo)</label>
+                  <select id="a-voice-<%= slot %>" name="a_voice">
+                    <% voices.forEach(function (v) { %>
+                      <option value="<%= v.key %>" <%= (a.voice || 'uwu') === v.key ? 'selected' : '' %>><%= v.label %></option>
+                    <% }) %>
+                  </select>
+                </div>
+
+                <div class="field" data-for="voice_lock prank_echo">
+                  <label for="a-int-<%= slot %>">Voice intensity (1–10)</label>
+                  <input id="a-int-<%= slot %>" type="number" name="a_intensity" min="1" max="10" value="<%= a.intensity || 5 %>">
+                </div>
+
+                <div class="field" data-for="prank_fake_timeout prank_fake_kick prank_fake_warn prank_fake_ban warn timeout kick ban">
+                  <label for="a-reason-<%= slot %>">Reason (optional; checked against blocked words)</label>
+                  <input id="a-reason-<%= slot %>" type="text" name="a_reason" value="<%= a.reason || '' %>" maxlength="200" placeholder="Optional reason">
+                </div>
+
+                <div class="field" data-for="prank_react">
+                  <label for="a-emoji-<%= slot %>">Emoji (for auto-react prank)</label>
+                  <input id="a-emoji-<%= slot %>" type="text" name="a_emoji" value="<%= a.emoji || '' %>" maxlength="60" placeholder="e.g. 🤡">
+                </div>
+
+                <div class="field" data-for="prank_title">
+                  <label for="a-title-<%= slot %>">Title (for funny nickname title, max 16)</label>
+                  <input id="a-title-<%= slot %>" type="text" name="a_title" value="<%= a.title || '' %>" maxlength="16" placeholder="e.g. Sir">
+                </div>
+
+                <div class="field" data-for="prank_nick">
+                  <label for="a-nick-<%= slot %>">Nickname (for timed joke nickname, max 32)</label>
+                  <input id="a-nick-<%= slot %>" type="text" name="a_nick" value="<%= a.nick || '' %>" maxlength="32" placeholder="e.g. Goober">
+                </div>
+
+                <%# A post and coins %>
+                <div class="field" data-for="post">
+                  <label for="a-channel-<%= slot %>">Channel to post in</label>
+                  <select id="a-channel-<%= slot %>" name="a_channel">
+                    <option value=""><%= isEvent ? '— pick a channel —' : 'Where it was used' %></option>
+                    <% if (a.channelId && !channels.some(function (ch) { return ch.id === a.channelId; })) { %><option value="<%= a.channelId %>" selected>(a channel that no longer exists)</option><% } %>
+                    <% channels.forEach(function (ch) { %><option value="<%= ch.id %>" <%= a.channelId === ch.id ? 'selected' : '' %>>#<%= ch.name %></option><% }) %>
+                  </select>
+                </div>
+                <div class="field trg-wide" data-for="post">
+                  <div class="lbl-row"><label for="a-text-<%= slot %>">Message</label><% qh('trgPost', 'Post a message', slot) %></div>
+                  <textarea id="a-text-<%= slot %>" name="a_text" rows="3" maxlength="<%= TEXT_MAX %>" placeholder="<%= current.kind === 'level' ? '🎉 {user} reached level {level}!' : current.kind === 'join' ? 'Say hi to {user}!' : '🎉 {user} found the secret command!' %>"><%= a.text || '' %></textarea>
+                  <span class="help"><code>{user}</code> <code>{username}</code> <code>{nickname}</code> <code>{server}</code> <code>{channel}</code> <code>{memberCount}</code> <% if (!isEvent) { %><code>{args}</code> <% } %><% if (isEvent) { %><span data-on="level"><code>{level}</code></span> <% } %><code>{date}</code> <code>{time}</code> <code>{random:a|b|c}</code></span>
+                </div>
+                <div class="field" data-for="post">
+                  <label for="a-pingrole-<%= slot %>">Ping a role</label>
+                  <select id="a-pingrole-<%= slot %>" name="a_pingrole">
+                    <option value="">No role</option>
+                    <% if (a.pingRole && !roles.some(function (r) { return r.id === a.pingRole; })) { %><option value="<%= a.pingRole %>" selected>(a role that no longer exists)</option><% } %>
+                    <% roles.forEach(function (r) { %><option value="<%= r.id %>" <%= a.pingRole === r.id ? 'selected' : '' %>>@<%= r.name %></option><% }) %>
+                  </select>
+                </div>
+                <div class="field" data-for="post">
+                  <span class="row-label">Ping the member</span>
+                  <label class="picker-item"><input type="checkbox" name="a_pingme" value="<%= slot %>" <%= a.pingMember ? 'checked' : '' %>> Notify the member it is about</label>
+                </div>
+                <div class="field" data-for="coins_give coins_take">
+                  <div class="lbl-row"><label for="a-amount-<%= slot %>">Amount</label><% qh('trgCoins', 'Coins', slot) %></div>
+                  <input id="a-amount-<%= slot %>" type="number" name="a_amount" min="1" max="<%= COINS_MAX %>" value="<%= a.amount || '' %>" placeholder="e.g. 100">
+                </div>
+                <% if (!isEvent) { %>
+                <div class="field" data-for="coins_give">
+                  <label for="a-perday-<%= slot %>">Times a day, per member</label>
+                  <input id="a-perday-<%= slot %>" type="number" name="a_perday" min="1" max="<%= PER_DAY_MAX %>" value="<%= a.perDay || 1 %>">
+                </div>
+                <% } %>
+                <% if (current.kind === 'cmd') { %><p class="muted small trg-wide" data-for="coins_take">A price: with too little cash nothing runs, and nothing is taken when the other actions can’t be done.</p><% } %>
+              </div>
+            </section>
+          <% } %>
+
+          <div class="card-foot">
+            <button type="submit" class="btn"><%= isEvent ? 'Save rule' : 'Save actions' %></button>
+          </div>
+        </form>
+        <% if (isEvent && !current.isNew) { %>
+        <form method="post" action="/servers/<%= guild.id %>/triggers/save" class="trg-del">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <input type="hidden" name="rule" value="<%= current.id %>">
+          <button type="submit" class="btn btn-ghost btn-danger" name="do" value="delete" data-confirm="Delete the rule “<%= current.label %>”?">Delete this rule</button>
+        </form>
+        <% } %>
+
+        <% if (!current.isNew) { %>
+        <section class="panel">
+          <h3 class="panel-title">Test this rule (dry run)</h3>
+          <p class="panel-desc">Simulates what would happen to whom using the saved rule above. Nothing is sent or changed in Discord.</p>
+          <form method="post" action="/servers/<%= guild.id %>/triggers/test" class="fields fields-2">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <input type="hidden" name="rule" value="<%= current.id %>">
+            <div class="field">
+              <label for="test-actor">Who sets it off</label>
+              <select id="test-actor" name="testActor">
+                <option value="me" <%= dryInput.actorKind === 'me' ? 'selected' : '' %>>You (your real roles, level and account age)</option>
+                <option value="other" <%= dryInput.actorKind === 'other' ? 'selected' : '' %>>Another member, by ID</option>
+                <option value="staff" <%= dryInput.actorKind === 'staff' ? 'selected' : '' %>>Staff member (has mod permissions)</option>
+                <option value="member" <%= dryInput.actorKind === 'member' ? 'selected' : '' %>>Regular member (no mod permissions)</option>
+              </select>
+            </div>
+            <div class="field" data-actor="other">
+              <label for="test-member">Member ID (for “Another member”)</label>
+              <input id="test-member" type="text" name="testMember" inputmode="numeric" maxlength="25" value="<%= dryInput.memberId %>" placeholder="e.g. 123456789012345678">
+            </div>
+            <% if (current.kind === 'cmd') { %>
+            <div class="field">
+              <label for="test-target">Target member</label>
+              <select id="test-target" name="testTarget">
+                <option value="normal" <%= dryInput.targetKind === 'normal' ? 'selected' : '' %>>Regular member</option>
+                <option value="protected" <%= dryInput.targetKind === 'protected' ? 'selected' : '' %>>Member with a protected / higher role</option>
+                <option value="owner" <%= dryInput.targetKind === 'owner' ? 'selected' : '' %>>Server owner</option>
+              </select>
+            </div>
+            <% } %>
+            <% if (!isEvent) { %>
+            <div class="field">
+              <label for="test-ch">Channel</label>
+              <select id="test-ch" name="testChannel">
+                <% channels.forEach(function (ch) { %>
+                  <option value="<%= ch.id %>" <%= dryInput.channelId === ch.id ? 'selected' : '' %>>#<%= ch.name %></option>
+                <% }) %>
+              </select>
+            </div>
+            <% } %>
+            <% if (current.kind === 'cmd') { %>
+              <div class="field">
+                <label for="test-msg">Words after the command</label>
+                <input id="test-msg" type="text" name="testMessage" value="<%= dryInput.sampleMessage || '' %>" maxlength="200" placeholder="For {args}, e.g. hello everyone">
+              </div>
+            <% } %>
+            <% if (current.kind === 'auto') { %>
+              <div class="field">
+                <label for="test-msg">Sample message</label>
+                <input id="test-msg" type="text" name="testMessage" value="<%= dryInput.sampleMessage || '' %>" maxlength="200" placeholder="Type a sample message">
+              </div>
+            <% } %>
+            <div class="field">
+              <button type="submit" class="btn btn-ghost">Run dry test</button>
+            </div>
+          </form>
+
+          <% if (dryResult) { %>
+            <div class="card">
+              <p><b>Dry run result</b> (nothing was changed)</p>
+              <% dryResult.steps.forEach(function (st) { %>
+                <p class="small"><%= st.ok ? '✅' : '⛔' %> <%= st.text %></p>
+              <% }) %>
+              <% if (!dryResult.actions.length && current.cfg.actions.length) { %><% } else if (!dryResult.actions.length) { %>
+                <p class="muted small">No actions configured for this rule yet.</p>
+              <% } else { %>
+                <% dryResult.actions.forEach(function (act) { %>
+                  <p class="small">
+                    <span class="pill <%= act.wouldRun ? 'pill-on' : 'pill-closed' %>"><%= act.wouldRun ? 'Would run' : 'Blocked' %></span>
+                    <b>Action <%= act.index %> (<%= act.label %>):</b> <%= act.detail %>
+                  </p>
+                <% }) %>
+              <% } %>
+            </div>
+          <% } %>
+        </section>
+        <% } %>
+      <% } %>
+      </div>
+    </div>
+  </div>
+</div>
+<%- include('partials/footer') %>

@@ -1,0 +1,54 @@
+{
+  "name": "kesley-discord-bot",
+  "version": "1.0.0",
+  "description": "Kesley, a free all-in-one Discord bot with its own website: moderation, tickets, events, levels, games and more",
+  "main": "src/index.js",
+  "license": "MIT",
+  "homepage": "https://github.com/KoenigOps/kesley",
+  "engines": {
+    "node": "20 || 22"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "test": "node test/run.js",
+    "test:full": "node test/run.js --full",
+    "test:one": "node test/run.js --one",
+    "measure": "node test/measure.js"
+  },
+  "dependencies": {
+    "@fontsource/anton": "^5.3.0",
+    "@fontsource/caveat": "^5.3.0",
+    "@fontsource/comic-neue": "^5.3.0",
+    "@fontsource/jetbrains-mono": "^5.3.0",
+    "@fontsource/montserrat": "^5.3.0",
+    "@fontsource/noto-sans-math": "^5.3.0",
+    "@fontsource/noto-sans-symbols": "^5.3.0",
+    "@fontsource/noto-sans-symbols-2": "^5.3.0",
+    "@fontsource/playfair-display": "^5.3.0",
+    "@napi-rs/canvas": "^1.2.0",
+    "@twemoji/svg": "^15.0.0",
+    "better-sqlite3": "^11.7.0",
+    "dejavu-fonts-ttf": "^2.37.3",
+    "discord.js": "^14.16.3",
+    "dotenv": "^16.4.7",
+    "ejs": "^3.1.10",
+    "express": "^4.21.2",
+    "express-session": "^1.18.1",
+    "flag-icons": "^7.6.0",
+    "sharp": "^0.35.5",
+    "word-list": "^4.1.0"
+  },
+  "author": "KoenigOps",
+  "keywords": [
+    "discord",
+    "discord-bot",
+    "moderation",
+    "tickets",
+    "leveling",
+    "dashboard"
+  ],
+  "devDependencies": {
+    "puppeteer-core": "^26.3.0"
+  }
+}

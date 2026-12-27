@@ -1,0 +1,44 @@
+{
+  "id": "crack_of_daylight",
+  "name": "The Crack of Daylight",
+  "kind": "rest",
+  "picture": "exit",
+  "slot": "room",
+  "depth": [
+    3,
+    9
+  ],
+  "weight": 1,
+  "text": "A split in the rock lets in a blade of real daylight and a breath of fresh air. Moss grows where it falls. You could squeeze out here, if you wanted to.",
+  "choices": [
+    {
+      "id": "rest",
+      "type": "safe",
+      "label": "Rest in the light",
+      "emoji": "🌤️",
+      "success": {
+        "text": "You sit in the sun for a while. It helps more than it should.",
+        "heal": "little"
+      }
+    },
+    {
+      "id": "out",
+      "type": "flee",
+      "label": "Squeeze out",
+      "emoji": "🚪",
+      "success": {
+        "text": "You squeeze out into the open air with everything you carry.",
+        "end": true
+      }
+    },
+    {
+      "id": "on",
+      "type": "safe",
+      "label": "Go on down",
+      "emoji": "🚶",
+      "success": {
+        "text": "You give the daylight one last look and turn back to the dark."
+      }
+    }
+  ]
+}

@@ -1,0 +1,559 @@
+{
+ "about": "v0.58.24: the Action Log's icons (Material Symbols, rounded, filled, weight 600; Apache 2.0, THIRD_PARTY.md). Drawn by scripts/emoji-build.js; uploaded by src/appemoji.js.",
+ "prefix": "gl_",
+ "colours": {
+  "red": "#e5484d",
+  "orange": "#d9730d",
+  "green": "#2f9e5f",
+  "grey": "#7d8590",
+  "blue": "#3b82f6",
+  "purple": "#9b6bdf",
+  "pink": "#d6409f"
+ },
+ "icons": [
+  {
+   "key": "msg_delete",
+   "src": "delete.svg",
+   "colour": "red",
+   "fallback": "🗑️",
+   "file": "msg_delete.png",
+   "for": "message deleted"
+  },
+  {
+   "key": "pic_delete",
+   "src": "hide_image.svg",
+   "colour": "red",
+   "fallback": "🖼️",
+   "file": "pic_delete.png",
+   "for": "picture / video deleted"
+  },
+  {
+   "key": "msg_edit",
+   "src": "edit.svg",
+   "colour": "orange",
+   "fallback": "✏️",
+   "file": "msg_edit.png",
+   "for": "message edited"
+  },
+  {
+   "key": "bulk_delete",
+   "src": "mop.svg",
+   "colour": "red",
+   "fallback": "🧹",
+   "file": "bulk_delete.png",
+   "for": "bulk delete"
+  },
+  {
+   "key": "invite_post",
+   "src": "link.svg",
+   "colour": "orange",
+   "fallback": "🔗",
+   "file": "invite_post.png",
+   "for": "invite posted"
+  },
+  {
+   "key": "invite_make",
+   "src": "add_link.svg",
+   "colour": "green",
+   "fallback": "🔗",
+   "file": "invite_make.png",
+   "for": "invite made"
+  },
+  {
+   "key": "invite_delete",
+   "src": "link_off.svg",
+   "colour": "red",
+   "fallback": "🔗",
+   "file": "invite_delete.png",
+   "for": "invite deleted"
+  },
+  {
+   "key": "join",
+   "src": "person_add.svg",
+   "colour": "green",
+   "fallback": "📥",
+   "file": "join.png",
+   "for": "joined"
+  },
+  {
+   "key": "leave",
+   "src": "person_remove.svg",
+   "colour": "grey",
+   "fallback": "📤",
+   "file": "leave.png",
+   "for": "left"
+  },
+  {
+   "key": "role_give",
+   "src": "add_moderator.svg",
+   "colour": "blue",
+   "fallback": "➕",
+   "file": "role_give.png",
+   "for": "role given"
+  },
+  {
+   "key": "role_take",
+   "src": "remove_moderator.svg",
+   "colour": "blue",
+   "fallback": "➖",
+   "file": "role_take.png",
+   "for": "role taken"
+  },
+  {
+   "key": "nickname",
+   "src": "sell.svg",
+   "colour": "blue",
+   "fallback": "🏷️",
+   "file": "nickname.png",
+   "for": "nickname"
+  },
+  {
+   "key": "timeout",
+   "src": "timer_off.svg",
+   "colour": "purple",
+   "fallback": "🔇",
+   "file": "timeout.png",
+   "for": "timed out"
+  },
+  {
+   "key": "timeout_end",
+   "src": "timer.svg",
+   "colour": "green",
+   "fallback": "🔊",
+   "file": "timeout_end.png",
+   "for": "timeout removed"
+  },
+  {
+   "key": "ban",
+   "src": "gavel.svg",
+   "colour": "purple",
+   "fallback": "🔨",
+   "file": "ban.png",
+   "for": "banned"
+  },
+  {
+   "key": "unban",
+   "src": "how_to_reg.svg",
+   "colour": "green",
+   "fallback": "✅",
+   "file": "unban.png",
+   "for": "unbanned"
+  },
+  {
+   "key": "role_make",
+   "src": "shield.svg",
+   "colour": "green",
+   "fallback": "🆕",
+   "file": "role_make.png",
+   "for": "role made"
+  },
+  {
+   "key": "role_delete",
+   "src": "shield.svg",
+   "colour": "red",
+   "fallback": "🗑️",
+   "file": "role_delete.png",
+   "for": "role deleted"
+  },
+  {
+   "key": "role_change",
+   "src": "shield.svg",
+   "colour": "blue",
+   "fallback": "✏️",
+   "file": "role_change.png",
+   "for": "role changed"
+  },
+  {
+   "key": "channel_make",
+   "src": "tag.svg",
+   "colour": "green",
+   "fallback": "🆕",
+   "file": "channel_make.png",
+   "for": "channel made"
+  },
+  {
+   "key": "channel_delete",
+   "src": "tag.svg",
+   "colour": "red",
+   "fallback": "🗑️",
+   "file": "channel_delete.png",
+   "for": "channel deleted"
+  },
+  {
+   "key": "channel_change",
+   "src": "tag.svg",
+   "colour": "blue",
+   "fallback": "✏️",
+   "file": "channel_change.png",
+   "for": "channel changed"
+  },
+  {
+   "key": "emoji_make",
+   "src": "add_reaction.svg",
+   "colour": "green",
+   "fallback": "😀",
+   "file": "emoji_make.png",
+   "for": "emoji added"
+  },
+  {
+   "key": "emoji_rename",
+   "src": "mood.svg",
+   "colour": "blue",
+   "fallback": "✏️",
+   "file": "emoji_rename.png",
+   "for": "emoji renamed"
+  },
+  {
+   "key": "emoji_delete",
+   "src": "mood_bad.svg",
+   "colour": "red",
+   "fallback": "🗑️",
+   "file": "emoji_delete.png",
+   "for": "emoji deleted"
+  },
+  {
+   "key": "voice_join",
+   "src": "mic.svg",
+   "colour": "green",
+   "fallback": "🎙️",
+   "file": "voice_join.png",
+   "for": "voice joined"
+  },
+  {
+   "key": "voice_leave",
+   "src": "mic_off.svg",
+   "colour": "grey",
+   "fallback": "📤",
+   "file": "voice_leave.png",
+   "for": "voice left"
+  },
+  {
+   "key": "voice_move",
+   "src": "swap_horiz.svg",
+   "colour": "blue",
+   "fallback": "🔀",
+   "file": "voice_move.png",
+   "for": "voice moved"
+  },
+  {
+   "key": "mod_command",
+   "src": "terminal.svg",
+   "colour": "purple",
+   "fallback": "🛠️",
+   "file": "mod_command.png",
+   "for": "moderator command / action"
+  },
+  {
+   "key": "fun_lock",
+   "src": "theater_comedy.svg",
+   "colour": "pink",
+   "fallback": "🎭",
+   "file": "fun_lock.png",
+   "for": "fun lock"
+  },
+  {
+   "key": "kick",
+   "src": "logout.svg",
+   "colour": "purple",
+   "fallback": "👢",
+   "file": "kick.png",
+   "for": "case: kick"
+  },
+  {
+   "key": "warn",
+   "src": "warning.svg",
+   "colour": "orange",
+   "fallback": "⚠️",
+   "file": "warn.png",
+   "for": "case: warn"
+  },
+  {
+   "key": "tempban",
+   "src": "hourglass.svg",
+   "colour": "purple",
+   "fallback": "⏳",
+   "file": "tempban.png",
+   "for": "case: temporary ban"
+  },
+  {
+   "key": "automod",
+   "src": "smart_toy.svg",
+   "colour": "purple",
+   "fallback": "🤖",
+   "file": "automod.png",
+   "for": "case: AutoMod"
+  },
+  {
+   "key": "autoban",
+   "src": "security.svg",
+   "colour": "purple",
+   "fallback": "🛡️",
+   "file": "autoban.png",
+   "for": "case: Autoban"
+  },
+  {
+   "key": "softban",
+   "src": "cleaning_services.svg",
+   "colour": "purple",
+   "fallback": "🧹",
+   "file": "softban.png",
+   "for": "case: softban"
+  },
+  {
+   "key": "mute",
+   "src": "volume_off.svg",
+   "colour": "purple",
+   "fallback": "🔇",
+   "file": "mute.png",
+   "for": "case: mute"
+  },
+  {
+   "key": "unmute",
+   "src": "volume_up.svg",
+   "colour": "green",
+   "fallback": "🔊",
+   "file": "unmute.png",
+   "for": "case: unmute"
+  },
+  {
+   "key": "honeypot",
+   "src": "emoji_nature.svg",
+   "colour": "purple",
+   "fallback": "🍯",
+   "file": "honeypot.png",
+   "for": "case: honeypot"
+  },
+  {
+   "key": "forceban",
+   "src": "block.svg",
+   "colour": "purple",
+   "fallback": "⛔",
+   "file": "forceban.png",
+   "for": "case: forceban"
+  },
+  {
+   "key": "server_change",
+   "src": "settings.svg",
+   "colour": "blue",
+   "fallback": "⚙️",
+   "file": "server_change.png",
+   "for": "server settings changed or offline summary"
+  },
+  {
+   "key": "order_change",
+   "src": "swap_horiz.svg",
+   "colour": "grey",
+   "fallback": "↕️",
+   "file": "order_change.png",
+   "for": "channel or role order changed"
+  },
+  {
+   "key": "bot_add",
+   "src": "smart_toy.svg",
+   "colour": "blue",
+   "fallback": "🤖",
+   "file": "bot_add.png",
+   "for": "bot added to server"
+  },
+  {
+   "key": "integration",
+   "src": "power.svg",
+   "colour": "blue",
+   "fallback": "🔌",
+   "file": "integration.png",
+   "for": "integration added, changed or removed"
+  },
+  {
+   "key": "webhook",
+   "src": "webhook.svg",
+   "colour": "blue",
+   "fallback": "🪝",
+   "file": "webhook.png",
+   "for": "webhook created, changed or deleted"
+  },
+  {
+   "key": "cmd_perms",
+   "src": "key.svg",
+   "colour": "orange",
+   "fallback": "🔐",
+   "file": "cmd_perms.png",
+   "for": "command permissions changed"
+  },
+  {
+   "key": "onboarding",
+   "src": "checklist.svg",
+   "colour": "blue",
+   "fallback": "📋",
+   "file": "onboarding.png",
+   "for": "onboarding or Server Guide changed"
+  },
+  {
+   "key": "thread",
+   "src": "forum.svg",
+   "colour": "blue",
+   "fallback": "🧵",
+   "file": "thread.png",
+   "for": "thread created, changed or deleted"
+  },
+  {
+   "key": "pin",
+   "src": "keep.svg",
+   "colour": "orange",
+   "fallback": "📌",
+   "file": "pin.png",
+   "for": "message pinned or unpinned"
+  },
+  {
+   "key": "sticker",
+   "src": "sticker.svg",
+   "colour": "blue",
+   "fallback": "🏷️",
+   "file": "sticker.png",
+   "for": "sticker created, changed or deleted"
+  },
+  {
+   "key": "sched_event",
+   "src": "calendar_month.svg",
+   "colour": "blue",
+   "fallback": "📅",
+   "file": "sched_event.png",
+   "for": "scheduled event created, changed or deleted"
+  },
+  {
+   "key": "prune",
+   "src": "group_remove.svg",
+   "colour": "red",
+   "fallback": "🧹",
+   "file": "prune.png",
+   "for": "members pruned"
+  },
+  {
+   "key": "voice_mod",
+   "src": "settings_voice.svg",
+   "colour": "orange",
+   "fallback": "🔇",
+   "file": "voice_mod.png",
+   "for": "voice moderation action"
+  },
+  {
+   "key": "profile",
+   "src": "badge.svg",
+   "colour": "grey",
+   "fallback": "👤",
+   "file": "profile.png",
+   "for": "username, display name or avatar changed"
+  },
+  {
+   "key": "boost",
+   "src": "rocket_launch.svg",
+   "colour": "pink",
+   "fallback": "💎",
+   "file": "boost.png",
+   "for": "server boost or tier change"
+  },
+  {
+   "key": "verify",
+   "src": "verified_user.svg",
+   "colour": "green",
+   "fallback": "✅",
+   "file": "verify.png",
+   "for": "member verification log"
+  },
+  {
+   "key": "ticket",
+   "src": "confirmation_number.svg",
+   "colour": "blue",
+   "fallback": "🎫",
+   "file": "ticket.png",
+   "for": "ticket log"
+  },
+  {
+   "key": "money",
+   "src": "paid.svg",
+   "colour": "green",
+   "fallback": "🪙",
+   "file": "money.png",
+   "for": "money audit log"
+  },
+  {
+   "key": "webhook_make",
+   "src": "webhook.svg",
+   "colour": "green",
+   "fallback": "🪝",
+   "file": "webhook_make.png",
+   "for": "webhook created"
+  },
+  {
+   "key": "webhook_delete",
+   "src": "webhook.svg",
+   "colour": "red",
+   "fallback": "🪝",
+   "file": "webhook_delete.png",
+   "for": "webhook deleted"
+  },
+  {
+   "key": "thread_make",
+   "src": "forum.svg",
+   "colour": "green",
+   "fallback": "🧵",
+   "file": "thread_make.png",
+   "for": "thread created"
+  },
+  {
+   "key": "thread_delete",
+   "src": "forum.svg",
+   "colour": "red",
+   "fallback": "🧵",
+   "file": "thread_delete.png",
+   "for": "thread deleted"
+  },
+  {
+   "key": "sticker_make",
+   "src": "sticker.svg",
+   "colour": "green",
+   "fallback": "🏷️",
+   "file": "sticker_make.png",
+   "for": "sticker added"
+  },
+  {
+   "key": "sticker_delete",
+   "src": "sticker.svg",
+   "colour": "red",
+   "fallback": "🏷️",
+   "file": "sticker_delete.png",
+   "for": "sticker deleted"
+  },
+  {
+   "key": "integration_make",
+   "src": "power.svg",
+   "colour": "green",
+   "fallback": "🔌",
+   "file": "integration_make.png",
+   "for": "integration added"
+  },
+  {
+   "key": "integration_delete",
+   "src": "power.svg",
+   "colour": "red",
+   "fallback": "🔌",
+   "file": "integration_delete.png",
+   "for": "integration removed"
+  },
+  {
+   "key": "sched_event_make",
+   "src": "calendar_month.svg",
+   "colour": "green",
+   "fallback": "📅",
+   "file": "sched_event_make.png",
+   "for": "scheduled event created"
+  },
+  {
+   "key": "sched_event_delete",
+   "src": "calendar_month.svg",
+   "colour": "red",
+   "fallback": "📅",
+   "file": "sched_event_delete.png",
+   "for": "scheduled event deleted"
+  }
+ ]
+}

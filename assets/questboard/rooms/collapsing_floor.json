@@ -1,0 +1,85 @@
+{
+  "id": "collapsing_floor",
+  "name": "The Sagging Floor",
+  "kind": "event",
+  "picture": "corridor-trap",
+  "slot": "event",
+  "depth": [
+    3,
+    9
+  ],
+  "weight": 3,
+  "text": "The floor ahead sags like an old mattress. Somewhere under it, pebbles are falling for a long time before they land.",
+  "choices": [
+    {
+      "id": "run",
+      "type": "skill",
+      "label": "Sprint across",
+      "emoji": "🏃",
+      "roll": {
+        "skill": "acrobatics",
+        "dc": 12
+      },
+      "success": {
+        "text": "You are across before the floor has made up its mind."
+      },
+      "partial": {
+        "text": "The last slab goes as you jump. You land hard on the far edge.",
+        "hit": "light",
+        "floor1": true
+      },
+      "failure": {
+        "text": "You ride a slab of floor down one level and climb back up, dusty and sore.",
+        "hit": "medium",
+        "floor1": true
+      }
+    },
+    {
+      "id": "edge",
+      "type": "search",
+      "label": "Find the solid edge",
+      "emoji": "🔍",
+      "roll": {
+        "skill": "investigation",
+        "dc": 11
+      },
+      "success": {
+        "text": "The builders left a ledge of honest stone along the wall. On it lies a pouch somebody dropped while doing just this.",
+        "loot": "small"
+      },
+      "partial": {
+        "text": "Slow, but solid. You shuffle across with your back to the wall."
+      },
+      "failure": {
+        "text": "The solid edge was solid until you.",
+        "hit": "light",
+        "floor1": true
+      }
+    },
+    {
+      "id": "beam",
+      "type": "force",
+      "label": "Lay a beam across",
+      "emoji": "💪",
+      "only": [
+        "fighter"
+      ],
+      "roll": {
+        "skill": "athletics",
+        "dc": 10
+      },
+      "success": {
+        "text": "You drop a fallen beam over the gap and stroll across. Where it lay, there is a coin purse.",
+        "loot": "small"
+      },
+      "partial": {
+        "text": "The beam holds for exactly one crossing. Yours."
+      },
+      "failure": {
+        "text": "The beam goes down the hole, and takes your dignity and some skin with it.",
+        "hit": "light",
+        "floor1": true
+      }
+    }
+  ]
+}

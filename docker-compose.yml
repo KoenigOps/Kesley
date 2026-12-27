@@ -1,0 +1,15 @@
+services:
+  bot:
+    build: .
+    env_file: .env
+    environment:
+      DATA_DIR: /app/data
+      DASHBOARD_HOST: 0.0.0.0 # inside the container; what the outside sees is under "ports"
+    ports:
+      # DASHBOARD_HOST in .env: 127.0.0.1 (also when it is empty) = only this machine reaches the website, 0.0.0.0 = every machine around it
+      - "${DASHBOARD_HOST:-127.0.0.1}:${DASHBOARD_PORT:-3000}:${DASHBOARD_PORT:-3000}"
+    volumes:
+      # the database, the backups and never-repeat.txt (the word file) are in this folder on your machine
+      - ./data:/app/data
+    init: true
+    restart: unless-stopped

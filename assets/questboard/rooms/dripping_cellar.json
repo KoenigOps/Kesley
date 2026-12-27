@@ -1,0 +1,89 @@
+{
+  "id": "dripping_cellar",
+  "name": "The Dripping Cellar",
+  "kind": "lair",
+  "picture": "monster-lair",
+  "slot": "room",
+  "depth": [
+    3,
+    8
+  ],
+  "weight": 3,
+  "text": "Barrels rot in rows, and between them a grey puddle slides uphill against all good sense. Where it has passed, the iron hoops are eaten away.",
+  "choices": [
+    {
+      "id": "fight",
+      "type": "fight",
+      "label": "Fight the ooze",
+      "emoji": "⚔️",
+      "roll": {
+        "attack": 10
+      },
+      "success": {
+        "text": "Blades do little, but a kicked-over barrel of old vinegar does a lot. The ooze shrinks away under the door.",
+        "loot": "medium",
+        "tags": [
+          "defeat:ooze:1"
+        ]
+      },
+      "partial": {
+        "text": "It goes, eventually. Your boots will never be the same.",
+        "loot": "medium",
+        "hit": "light",
+        "tags": [
+          "defeat:ooze:1"
+        ]
+      },
+      "failure": {
+        "text": "It is hard to hit a puddle and easy for a puddle to hit you.",
+        "hit": "medium"
+      }
+    },
+    {
+      "id": "barrels",
+      "type": "skill",
+      "label": "Cross on the barrels",
+      "emoji": "🛢️",
+      "roll": {
+        "skill": "acrobatics",
+        "dc": 12
+      },
+      "success": {
+        "text": "Barrel to barrel, and one of them still holds a bottle worth selling.",
+        "loot": "small"
+      },
+      "partial": {
+        "text": "Barrel to barrel. The ooze watches, if it can watch."
+      },
+      "failure": {
+        "text": "A lid gives way. You are in the barrel; the ooze is interested.",
+        "hit": "medium"
+      }
+    },
+    {
+      "id": "search",
+      "type": "search",
+      "label": "Look for what it guards",
+      "emoji": "🔍",
+      "roll": {
+        "skill": "investigation",
+        "dc": 13
+      },
+      "success": {
+        "text": "Behind the last barrel stands the cellar-master’s strongbox, untouched by slime.",
+        "loot": "large",
+        "tags": [
+          "chest"
+        ]
+      },
+      "partial": {
+        "text": "A few coins the ooze could not digest.",
+        "loot": "small"
+      },
+      "failure": {
+        "text": "You find where the ooze sleeps. It finds you.",
+        "hit": "medium"
+      }
+    }
+  ]
+}

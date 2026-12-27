@@ -1,0 +1,110 @@
+{
+  "id": "wolf_den",
+  "name": "The Wolf Den",
+  "kind": "lair",
+  "picture": "monster-lair",
+  "slot": "room",
+  "depth": [
+    2,
+    7
+  ],
+  "weight": 3,
+  "text": "Bones are scattered round a hollow in the rock, and three wolves lift their heads as one. The biggest gets to its feet.",
+  "textFamily": "Chewed sticks are scattered round a hollow in the rock, and three wolves lift their heads as one. The biggest gets to its feet.",
+  "choices": [
+    {
+      "id": "fight",
+      "type": "fight",
+      "label": "Fight",
+      "emoji": "⚔️",
+      "roll": {
+        "attack": 12
+      },
+      "success": {
+        "text": "The big one yelps and the pack follows it into the dark. Among the bones lies a traveller’s lost purse.",
+        "loot": "medium",
+        "tags": [
+          "defeat:wolf:3"
+        ],
+        "textFamily": "The big one yelps and the pack follows it into the dark. In the hollow lies a traveller’s lost purse."
+      },
+      "partial": {
+        "text": "They back off at last, though not before one gets hold of your boot with you in it.",
+        "loot": "medium",
+        "hit": "light",
+        "tags": [
+          "defeat:wolf:3"
+        ]
+      },
+      "failure": {
+        "text": "Three is too many, and they know it.",
+        "hit": "medium"
+      }
+    },
+    {
+      "id": "calm",
+      "type": "talk",
+      "label": "Calm them",
+      "emoji": "🐺",
+      "roll": {
+        "skill": "animal_handling",
+        "dc": 12
+      },
+      "success": {
+        "text": "You crouch, look away and offer the back of your hand. The big one sniffs it and lies down again."
+      },
+      "partial": {
+        "text": "They let you edge past, growling the whole way."
+      },
+      "failure": {
+        "text": "It sniffs your hand, then tries a bite of it.",
+        "hit": "medium"
+      }
+    },
+    {
+      "id": "ledge",
+      "type": "force",
+      "label": "Climb round the ledge",
+      "emoji": "🧗",
+      "roll": {
+        "skill": "athletics",
+        "dc": 12
+      },
+      "success": {
+        "text": "Above their heads and out of reach. One of them wags its tail, which is unsettling."
+      },
+      "partial": {
+        "text": "You make it, minus some skin from your knees.",
+        "hit": "light"
+      },
+      "failure": {
+        "text": "You come down in the middle of them.",
+        "hit": "medium"
+      }
+    },
+    {
+      "id": "read",
+      "type": "skill",
+      "label": "Read the pack",
+      "emoji": "🐾",
+      "only": [
+        "ranger"
+      ],
+      "roll": {
+        "skill": "survival",
+        "dc": 10
+      },
+      "success": {
+        "text": "You see which wolf leads and look only at her. The pack parts, and you pick up a lost purse on your way.",
+        "loot": "medium"
+      },
+      "partial": {
+        "text": "You see which wolf leads. She lets you by."
+      },
+      "failure": {
+        "text": "You pick the wrong wolf.",
+        "hit": "light"
+      }
+    }
+  ]
+}

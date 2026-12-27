@@ -1,0 +1,42 @@
+<%- include('partials/header', { side: true, title: title }) %>
+<%# The server's public FAQ page, /faq/<short name or ID>. The FAQ panels that have "Show on the public FAQ page" on, as
+    sections; every question has its own address. The search box filters as you type (app.js lists, every word must match:
+    data-words); without scripts the form sends ?q= and the server hides the rest. Nothing about members. Theme variables
+    only. %>
+<div class="sp-page faq-page">
+  <%- include('partials/theme-band', { band: band, title: '' }) %>
+  <header class="sp-head">
+    <% if (server.icon) { %><img class="sp-icon" src="<%= server.icon %>" alt="" width="96" height="96"><% } else { %><span class="sp-icon sp-letter" aria-hidden="true"><%= Array.from(server.name.trim())[0] || '?' %></span><% } %>
+    <div class="sp-title">
+      <h1 class="page-title"><%= server.name %> · FAQ</h1>
+      <p class="sp-desc">Answers to common questions. Still stuck? Open a ticket in the server.</p>
+    </div>
+  </header>
+
+  <form class="faq-search" method="get" action="<%= path %>" role="search">
+    <label class="search-box"><%- icon('search') %><span class="sr-only">Search the FAQ</span><input type="search" name="q" value="<%= q %>" placeholder="Search the questions and answers…" maxlength="100" data-lf="faq" data-key="search" autocomplete="off"></label>
+    <button class="btn btn-ghost faq-go" type="submit">Search</button>
+  </form>
+  <p class="muted small faq-count" aria-live="polite"><span data-lf-count="faq"><%= q ? shown + ' of ' + total : total %></span> question<%= total === 1 ? '' : 's' %></p>
+
+  <div class="faq-list" data-list="faq" data-words>
+    <% sections.forEach(function (sec) { %>
+      <section class="card faq-sec" data-group <%= q && !sec.any ? 'hidden' : '' %> aria-labelledby="faq-<%= sec.id %>">
+        <h2 class="panel-title" id="faq-<%= sec.id %>"><% if (sec.emoji) { %><span aria-hidden="true"><%= sec.emoji %></span> <% } %><%= sec.name %></h2>
+        <% sec.entries.forEach(function (e) { %>
+          <article class="faq-item" id="<%= e.anchor %>" data-item data-search="<%= e.search %>" <%= q && !e.hit ? 'hidden' : '' %>>
+            <h3 class="faq-q"><%= e.q %> <a class="faq-anchor" href="#<%= e.anchor %>" aria-label="Link to this question: <%= e.q %>"><span aria-hidden="true">#</span></a></h3>
+            <div class="faq-a"><%- e.html %></div>
+          </article>
+        <% }) %>
+      </section>
+    <% }) %>
+  </div>
+  <div class="empty-box" data-lf-empty="faq" <%= q && !shown ? '' : 'hidden' %>>
+    <%- include('partials/kesley', { pose: 'thinking', size: 96 }) %>
+    <b>No answer found</b>
+    <p class="muted">Try other words, or open a ticket in the server.</p>
+    <a class="btn btn-small btn-ghost" href="<%= path %>" data-lf-clear="faq">Show all questions</a>
+  </div>
+</div>
+<%- include('partials/footer') %>

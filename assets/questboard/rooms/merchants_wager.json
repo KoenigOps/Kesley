@@ -1,0 +1,94 @@
+{
+  "id": "merchants_wager",
+  "name": "The Merchant’s Wager",
+  "kind": "merchant",
+  "picture": "merchant",
+  "slot": "room",
+  "depth": [
+    3,
+    9
+  ],
+  "weight": 2,
+  "text": "The hooded merchant has three cups and one pea, and hands that never seem to hurry. “Find the pea,” it says, “and double what you wager.”",
+  "choices": [
+    {
+      "id": "watch",
+      "type": "search",
+      "label": "Watch the cups",
+      "emoji": "👀",
+      "cost": {
+        "coins": 15
+      },
+      "roll": {
+        "skill": "perception",
+        "dc": 13
+      },
+      "success": {
+        "text": "The middle one. It was always the middle one.",
+        "coins": 30,
+        "tags": [
+          "trade"
+        ]
+      },
+      "partial": {
+        "text": "Wrong cup, but the merchant likes your face and gives the stake back.",
+        "coins": 15
+      },
+      "failure": {
+        "text": "The pea was in none of them. You are fairly sure of that."
+      }
+    },
+    {
+      "id": "palm",
+      "type": "skill",
+      "label": "Palm the pea yourself",
+      "emoji": "🖐️",
+      "cost": {
+        "coins": 15
+      },
+      "roll": {
+        "skill": "sleight_of_hand",
+        "dc": 14
+      },
+      "success": {
+        "text": "You lift a cup and there it is, as if by magic. The merchant applauds and pays triple.",
+        "coins": 45,
+        "tags": [
+          "trade"
+        ]
+      },
+      "partial": {
+        "text": "Caught, but with style. You get your stake back.",
+        "coins": 15
+      },
+      "failure": {
+        "text": "The merchant applauds, and keeps your coins."
+      }
+    },
+    {
+      "id": "potion",
+      "type": "pay",
+      "label": "Buy a potion instead",
+      "emoji": "🧪",
+      "cost": {
+        "coins": 20
+      },
+      "success": {
+        "text": "“Sensible,” says the merchant, and sounds disappointed.",
+        "potion": 1,
+        "tags": [
+          "trade"
+        ]
+      }
+    },
+    {
+      "id": "keep",
+      "type": "safe",
+      "label": "Keep your coins",
+      "emoji": "🚶",
+      "success": {
+        "text": "You keep your coins. The cups go on circling behind you."
+      }
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "id": "too_easy_chest",
+  "name": "The Too-Easy Chest",
+  "kind": "treasure",
+  "picture": "treasure",
+  "slot": "room",
+  "depth": [
+    2,
+    8
+  ],
+  "weight": 2,
+  "text": "One chest in the middle of an empty room, its lid a little open, a gold coin on the floor in front of it. It could not be more obvious if it winked.",
+  "choices": [
+    {
+      "id": "poke",
+      "type": "search",
+      "label": "Poke it with a stick",
+      "emoji": "🔍",
+      "roll": {
+        "skill": "perception",
+        "dc": 11
+      },
+      "success": {
+        "text": "The chest bites the stick in half. A mimic! Insulted, it spits out its last meal of coins.",
+        "loot": "medium"
+      },
+      "partial": {
+        "text": "It snaps at you and misses. You grab the coin on the floor and go.",
+        "loot": "tiny"
+      },
+      "failure": {
+        "text": "You poke it. It pokes back, with teeth.",
+        "hit": "medium"
+      }
+    },
+    {
+      "id": "fight",
+      "type": "fight",
+      "label": "Fight it",
+      "emoji": "⚔️",
+      "roll": {
+        "attack": 12
+      },
+      "success": {
+        "text": "The mimic gives up being a chest, becomes a puddle and crawls away, leaving everything it ever swallowed.",
+        "loot": "large",
+        "tags": [
+          "defeat:mimic:1"
+        ]
+      },
+      "partial": {
+        "text": "It lets go in the end. So do you.",
+        "loot": "medium",
+        "hit": "light",
+        "tags": [
+          "defeat:mimic:1"
+        ]
+      },
+      "failure": {
+        "text": "It has more teeth than you have fingers. You keep all your fingers, barely.",
+        "hit": "medium"
+      }
+    },
+    {
+      "id": "flatter",
+      "type": "talk",
+      "label": "Compliment the chest",
+      "emoji": "💬",
+      "roll": {
+        "skill": "persuasion",
+        "dc": 13
+      },
+      "success": {
+        "text": "“Lovely hinges,” you say. The mimic blushes brass and lets you take a handful.",
+        "loot": "medium"
+      },
+      "partial": {
+        "text": "It purrs. You leave while it is happy."
+      },
+      "failure": {
+        "text": "It does not take compliments well.",
+        "hit": "light"
+      }
+    },
+    {
+      "id": "around",
+      "type": "safe",
+      "label": "Walk around it",
+      "emoji": "🚶",
+      "success": {
+        "text": "You keep to the wall. The chest watches you go, somehow."
+      }
+    }
+  ]
+}

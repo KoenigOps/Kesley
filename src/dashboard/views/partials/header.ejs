@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<%
+  // The look (theme, light/dark/AMOLED, spacing). Logged in: what the account saved, drawn here so the page has it before
+  // it paints, also without scripts. The script below fills in the rest from this browser (not logged in, or an account
+  // that saved nothing yet) and from the device setting.
+  var lookData = typeof look !== 'undefined' && look ? look : { acct: null, page: null };
+  var la = lookData.acct || {};
+  var lookAttr = '';
+  var gtNow = la.theme || lookData.page || null;
+  if (gtNow) lookAttr += ' data-gt="' + gtNow + '"';
+  if (la.mode === 'light' || la.mode === 'dark') lookAttr += ' data-theme="' + la.mode + '"';
+  if (la.mode === 'amoled') lookAttr += ' data-theme="dark" data-amoled=""';
+  if (la.density === 'compact') lookAttr += ' data-density="compact"';
+  // The bottom bar on phones (partials/bottombar.ejs, drawn by the footer). A server's dashboard pages (they bring
+  // their own side menu and the member's access) get Home, Attention, Search, Menu; the account pages that ask for it
+  // (accountBar: My servers, My page, Your themes) get My servers, My page, Search, Menu. Public pages get none. Where
+  // the bar shows, the top bar drops its own Search and Menu buttons, on phones only. The bar is drawn right after the
+  // top bar (it is fixed to the bottom of the screen; in the page's order it is the second navigation, before the
+  // content).
+  var bbarMode = null;
+  if (typeof user !== 'undefined' && user) {
+    if (typeof ownSide !== 'undefined' && ownSide && typeof access !== 'undefined' && access && typeof guild !== 'undefined' && guild && guild.id) bbarMode = 'server';
+    else if (typeof accountBar !== 'undefined' && accountBar) bbarMode = 'account';
+  }
+  if (bbarMode) lookAttr += ' data-bbar="' + bbarMode + '"';
+%>
+<html lang="en"<%- lookAttr %>>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= typeof title !== 'undefined' ? title + ' · ' : '' %><%= botUser ? botUser.username : 'Bot' %> Dashboard</title>
+  <%# Link previews. A public page with its own preview passes `og` (dashboard/og.js tags()); every other page gets the
+      generic tags: the bot's name and the site, nothing about any server. Every value is printed escaped. %>
+  <% var ogT = typeof og !== 'undefined' && og ? og : (typeof ogGeneric === 'function' ? ogGeneric() : null); if (ogT) { %>
+  <meta name="description" content="<%= ogT.description %>">
+  <% if (!ogT.generic) { %><link rel="canonical" href="<%= ogT.url %>"><% } %>
+  <meta property="og:type" content="<%= ogT.type || 'website' %>">
+  <meta property="og:site_name" content="<%= ogT.siteName %>">
+  <meta property="og:title" content="<%= ogT.title %>">
+  <meta property="og:description" content="<%= ogT.description %>">
+  <meta property="og:url" content="<%= ogT.url %>">
+  <meta property="og:image" content="<%= ogT.image %>">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="<%= ogT.alt %>">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="<%= ogT.title %>">
+  <meta name="twitter:description" content="<%= ogT.description %>">
+  <meta name="twitter:image" content="<%= ogT.image %>">
+  <meta name="twitter:image:alt" content="<%= ogT.alt %>">
+  <% } %>
+  <%# Discord's component embed (dashboard/linkembed.js): the general link preview, on the home page, the site's own public
+      pages and the page a crawler gets where a login is needed. A data block (not a script that runs); its text is made
+      safe for this place by linkembed.json(). Only on a page that answers 2xx (Discord reads no other). %>
+  <% if (typeof linkEmbed === 'string' && linkEmbed && (typeof statusCode !== 'function' || statusCode() < 300)) { %><script id="discord:component-embed" type="application/json"><%- linkEmbed %></script><% } %>
+  <script nonce="<%= typeof nonce !== 'undefined' ? nonce : '' %>">
+    // 'js' turns on the hidden-before-animation styles; without JavaScript everything simply shows
+    document.documentElement.classList.add('js');
+    if (/^\/servers\/\d+\/./.test(location.pathname)) document.documentElement.classList.add('crumbs-soon'); // room for the path that app.js puts on top
+    // Set the look before the page paints, so there is no flash (theme, mode and spacing). Logged in: the account's choice
+    // (copied into this browser too); else this browser's ('look'; the older 'theme' key holds light or dark); else a
+    // server's default theme on its public pages; else Celadon and the device setting. AMOLED is only ever a choice.
+    (function () {
+      var h = document.documentElement, L = <%- JSON.stringify({ acct: lookData.acct || null, page: lookData.page || null, user: Boolean(typeof user !== 'undefined' && user) }).replace(/</g, '\\u003c') %>, b = null, old = null;
+      try { b = JSON.parse(localStorage.getItem('look') || 'null'); old = localStorage.getItem('theme'); } catch (e) {}
+      if (L.acct) { b = L.acct; try { localStorage.setItem('look', JSON.stringify(L.acct)); } catch (e) {} }
+      b = b || {};
+      var mode = b.mode || (old === 'light' || old === 'dark' ? old : 'auto');
+      var dark = mode === 'auto' ? !(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) : mode !== 'light';
+      h.setAttribute('data-theme', dark ? 'dark' : 'light');
+      if (mode === 'amoled') h.setAttribute('data-amoled', ''); else h.removeAttribute('data-amoled');
+      h.setAttribute('data-gt', b.theme || L.page || 'celadon');
+      h.setAttribute('data-mode', mode);
+      if (b.density === 'compact') h.setAttribute('data-density', 'compact'); else h.removeAttribute('data-density');
+      window.__look = L;
+    })();
+    // accessibility options (saved in this browser), also before the page paints
+    (function () {
+      var h = document.documentElement, a = null;
+      try { a = JSON.parse(localStorage.getItem('a11y') || 'null'); } catch (e) {}
+      if (!a) a = window.matchMedia && window.matchMedia('(prefers-contrast: more)').matches ? { contrast: true } : {};
+      if (a.font === 'dys') h.setAttribute('data-a11y-font', 'dys');
+      if (a.size === '115' || a.size === '130' || a.size === '150') h.setAttribute('data-a11y-size', a.size);
+      ['space', 'contrast', 'clear', 'calm', 'left'].forEach(function (k) { if (a[k]) h.setAttribute('data-a11y-' + k, ''); });
+    })();
+    // A side menu that this visitor folded away on a wide screen stays folded (before the page paints, so it does not jump)
+    (function () {
+      try { if (localStorage.getItem('side-fold') === '1') document.documentElement.setAttribute('data-side-fold', ''); } catch (e) {}
+    })();
+  </script>
+  <%# The version in the links, so a browser never keeps last version's styles after an update %><% var assetV = typeof botVersion !== 'undefined' && botVersion ? '?v=' + encodeURIComponent(botVersion) : ''; %>
+  <% ['schibsted-grotesk-latin-400', 'schibsted-grotesk-latin-600', 'geist-sans-latin-600'].forEach(function (f) { %><link rel="preload" as="font" type="font/woff2" crossorigin href="/static/fonts/<%= f %>-normal.woff2"><% }) %>
+  <link rel="stylesheet" href="/static/style.css<%= assetV %>">
+  <link rel="stylesheet" href="/static/themes.css<%= assetV %>"><%# Generated from the theme registry (src/themes.js) %>
+  <% if (typeof pageCss === 'string' && /^[a-z0-9-]+\.css$/.test(pageCss)) { %><link rel="stylesheet" href="/static/<%= pageCss %><%= assetV %>"><%# A page's own styles (the status page: status.css), so style.css stays as it is %><% } %>
+  <%# A custom theme in use on this page: its own CSS, made by the registry from checked colours (never in themes.css) %><% var cssNow = gtNow && typeof customCss === 'function' ? customCss(gtNow) : ''; if (cssNow) { %><style data-custom-theme="<%= gtNow %>"><%- cssNow %></style><% } %>
+  <% if (typeof user !== 'undefined' && user && typeof csrf !== 'undefined' && csrf) { %><meta name="csrf" content="<%= csrf %>"><% } %><%# Only for someone logged in (the quick jump and setup pop-up use it); a public page makes no token %>
+  <% if (botUser && botUser.ownPicture) { %><link rel="icon" href="<%= botUser.displayAvatarURL({ size: 64 }) %>"><% } else { %><link rel="icon" type="image/png" sizes="32x32" href="/static/kesley/icon-32.png<%= assetV %>"><link rel="apple-touch-icon" href="/static/kesley/icon-180.png<%= assetV %>"><% } %>
+</head>
+<body>
+<%- include('icons') %>
+<a class="skip-link" href="#main">Skip to content</a>
+<%
+  // Every page has a side menu, because on a phone it is the drawer the menu button opens. A server page brings its own
+  // (ownSide: true). Every other page gets this one: the links to the public pages. `side: true` also shows it next to
+  // the page on a wide screen (the public pages and the logged-in pages without a server).
+  var pageShell = typeof page !== 'undefined' && page ? page : null;
+  var siteSide = !(typeof ownSide !== 'undefined' && ownSide) && Boolean(pageShell);
+  var siteSideWide = siteSide && typeof side !== 'undefined' && side;
+  if (pageShell) pageShell.shell = siteSide;
+  // a wide screen shows a side menu on this page (its own, or the public one): it can be folded away there
+  var wideSide = siteSideWide || (typeof ownSide !== 'undefined' && ownSide);
+%>
+<%# The value says which page width the top bar follows on a wide screen ("page": the public side menu, "own": a server page), so the menu button sits above the side menu %>
+<header class="topbar"<%- wideSide ? ' data-wide-side="' + (siteSideWide ? 'page' : 'own') + '"' : '' %>>
+  <%#
+    The one menu button. On a phone (900 px and narrower) it sits on the right and opens the side menu as a drawer. On a
+    wide screen it sits on the left, on pages that have a side menu there, and folds that menu to a strip of icons and back.
+  %>
+  <button type="button" class="icon-toggle menu-toggle" id="menu-toggle" title="Menu" aria-label="Menu" aria-expanded="false" aria-controls="sidebar"><%- icon('menu') %></button>
+  <%# On a phone the quick jump has its own button in the top bar, next to the menu (one tap) %>
+  <% if (user) { %><button type="button" class="qj-top icon-toggle" data-quickjump title="Search (Ctrl+K)" aria-label="Search pages, settings and commands" aria-haspopup="dialog"><%- icon('search') %></button><% } %>
+  <a class="brand" href="/" aria-label="<%= botUser ? botUser.username : 'Bot' %> home">
+    <% if (botUser) { %><img src="<%= botUser.displayAvatarURL({ size: 64 }) %>" alt=""><% } %>
+    <span><%= botUser ? botUser.username : 'Bot' %></span>
+  </a>
+  <nav>
+    <%#
+      One menu button, one drawer. At 900 px and narrower the script moves the two blocks below (#topnav: the links;
+      #topmenu: theme, accessibility, log in / out) out of the bar and into the side menu, which is the drawer there. Wider
+      screens keep them in the bar. Without scripts they stay in the bar and wrap.
+    %>
+    <div class="topnav" id="topnav">
+      <a class="nav-link" href="/quickstart"><span class="tn-ic"><%- icon('book') %></span>Quickstart</a>
+      <a class="nav-link" href="/commands"><span class="tn-ic"><%- icon('terminal') %></span>Commands</a>
+      <% if (!user) { %><a class="nav-link" href="/status"<%- typeof reqPath === 'string' && reqPath === '/status' ? ' aria-current="page"' : '' %>><span class="tn-ic"><%- icon('activity') %></span>Status</a><% } %><%# The public status page. In the top bar for visitors who are not logged in; logged in, the bar would wrap at 1100 px, so there it is in the footer and the menu %>
+      <% if (user) { %>
+        <a class="nav-link" href="/servers"><span class="tn-ic"><%- icon('server') %></span>My servers</a>
+        <% if (typeof isOwner !== 'undefined' && isOwner) { %><a class="nav-link" href="/owner"><span class="tn-ic"><%- icon('gear') %></span>Owner panel</a><% } %>
+      <% } %>
+      <% if (user) { %><button type="button" class="qj-btn" data-quickjump title="Quick jump (Ctrl+K)" aria-haspopup="dialog"><%- icon('search') %><span class="lbl">Jump to…</span><kbd>Ctrl K</kbd></button><% } %>
+    </div>
+    <div class="topmenu" id="topmenu">
+      <% if (user) { %>
+        <%# Your name is the way to My page (a link of its own in the top bar would make it wrap on smaller computer screens); in the drawer on a phone it says "My page" too %>
+        <a class="me me-link-top" href="/me" title="My page"<%- typeof reqPath !== 'undefined' && reqPath === '/me' ? ' aria-current="page"' : '' %>>
+          <% if (user.avatar) { %><img src="<%= user.avatar %>" alt=""><% } else { %><span class="me-ic"><%- icon('user') %></span><% } %>
+          <span class="me-name" title="<%= user.username %>"><%= user.username %></span><span class="menu-lbl me-page">My page</span>
+        </a>
+      <% } %>
+      <button type="button" class="icon-toggle" id="a11y-toggle" title="Accessibility options and themes" aria-label="Accessibility options and themes" aria-expanded="false" aria-controls="a11y-panel"><span class="ti"><%- icon('access') %></span><span class="menu-lbl">Accessibility options and themes</span></button>
+      <button type="button" class="icon-toggle" id="theme-toggle" title="Switch between dark and light" aria-label="Switch between dark and light">
+        <span class="ti"><%- icon('sun', 'when-dark') %><%- icon('moon', 'when-light') %></span><span class="menu-lbl">Switch between dark and light</span>
+      </button>
+      <% if (user) { %>
+        <a class="btn btn-ghost btn-small" href="/logout" aria-label="Log out"><%- icon('logout') %><span class="lbl"> Log out</span></a>
+      <% } else { %>
+        <a class="btn btn-small" href="/login">Log in with Discord</a>
+      <% } %>
+    </div>
+  </nav>
+  <div class="a11y-panel" id="a11y-panel" role="dialog" aria-label="Accessibility options and themes" hidden>
+    <%# On a phone the panel opens inside the menu (the script moves it there); this row goes back to the menu %>
+    <button type="button" class="a11y-back" data-a11y-back><%- icon('chevron', 'a11y-back-ic') %><span>Back to the menu</span></button>
+    <%# Light or dark, then Make this site easier to use, then Text size with Spacing, then Themes %>
+    <%- include('look-panel', { part: 'mode' }) %>
+    <p class="a11y-title a11y-title-2">Make this site easier to use</p>
+    <label class="a11y-row"><input type="checkbox" data-a11y="font"><span><b>Dyslexia-friendly font</b><small>OpenDyslexic for all text</small></span></label>
+    <label class="a11y-row"><input type="checkbox" data-a11y="space"><span><b>More space between text</b><small>Wider lines, letters and words</small></span></label>
+    <label class="a11y-row"><input type="checkbox" data-a11y="contrast"><span><b>High contrast</b><small>Stronger colours and borders, links underlined</small></span></label>
+    <label class="a11y-row"><input type="checkbox" data-a11y="clear"><span><b>Clearer buttons</b><small>Bigger click areas, clear outlines, strong focus ring</small></span></label>
+    <label class="a11y-row"><input type="checkbox" data-a11y="calm"><span><b>No animations</b><small>Everything shows at once</small></span></label>
+    <%# On a phone the menu button and the menu are both on the right; this moves both to the left %>
+    <label class="a11y-row"><input type="checkbox" data-a11y="left"><span><b>Menu on the left</b><small>For left-handed use on a phone: the menu button and the menu move to the left</small></span></label>
+    <label class="a11y-size">Text size
+      <select data-a11y="size"><option value="">Normal</option><option value="115">Large</option><option value="130">Larger</option><option value="150">Largest</option></select>
+    </label>
+    <%- include('look-panel', { part: 'spacing' }) %>
+    <button type="button" class="btn btn-ghost btn-small" data-a11y-reset>Reset all</button>
+    <%- include('look-panel', { part: 'themes' }) %>
+  </div>
+</header>
+<%- include('bottombar', { bbMode: bbarMode }) %>
+<main id="main" tabindex="-1"<%- siteSideWide ? ' class="with-side"' : '' %>>
+<% if (flash) { %><div class="flash flash-<%= flash.type %>"><%= flash.text %></div><% } %>
+<% if (siteSide) { %>
+<div class="layout layout-site<%= siteSideWide ? '' : ' no-side' %>">
+  <div class="side-backdrop" id="side-backdrop"></div>
+  <aside class="sidebar site-sidebar" id="sidebar" aria-label="Menu">
+    <%- include('sitemenu') %>
+  </aside>
+  <div class="page-main">
+<% } %>

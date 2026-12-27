@@ -1,0 +1,12 @@
+<%# The tab pills of the Events pages (Manage events, Sign-up presets, Notifications, Create event), one place. active:
+    'upcoming' | 'past' | 'presets' | 'templates' | 'notifications' | 'create' (Templates). "Notifications" (the server's
+    defaults) only with full website access: event managers without it see the other tabs (src/dashboard/access.js). %>
+<% var on = function (k) { return active === k; }; var showNotify = typeof full === 'undefined' || full; %>
+<nav class="tabs" aria-label="Events">
+  <a class="tab <%= on('upcoming') ? 'active' : '' %>" href="/servers/<%= guild.id %>/events?tab=upcoming"<%- on('upcoming') ? ' aria-current="page"' : '' %>>Upcoming <span class="seg-count"><%= upcomingCount %></span></a>
+  <a class="tab <%= on('past') ? 'active' : '' %>" href="/servers/<%= guild.id %>/events?tab=past"<%- on('past') ? ' aria-current="page"' : '' %>>Past 30 days<% if (typeof pastCount !== 'undefined') { %> <span class="seg-count"><%= pastCount %></span><% } %></a>
+  <a class="tab <%= on('presets') ? 'active' : '' %>" href="/servers/<%= guild.id %>/events/presets"<%- on('presets') ? ' aria-current="page"' : '' %>>Sign-up presets <span class="seg-count"><%= presetCount + 1 %></span></a>
+  <a class="tab <%= on('templates') ? 'active' : '' %>" href="/servers/<%= guild.id %>/events/templates"<%- on('templates') ? ' aria-current="page"' : '' %>>Templates<% if (typeof templateCount !== 'undefined') { %> <span class="seg-count"><%= templateCount %></span><% } %></a>
+  <% if (showNotify) { %><a class="tab <%= on('notifications') ? 'active' : '' %>" href="/servers/<%= guild.id %>/events/notifications"<%- on('notifications') ? ' aria-current="page"' : '' %>>Notifications</a><% } %>
+  <a class="tab <%= on('create') ? 'active' : '' %>" href="/servers/<%= guild.id %>/events/new"<%- on('create') ? ' aria-current="page"' : '' %>>Create event</a>
+</nav>

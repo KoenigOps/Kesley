@@ -1,0 +1,84 @@
+{
+  "id": "watching_idol",
+  "name": "The Watching Idol",
+  "kind": "shrine",
+  "picture": "shrine",
+  "slot": "room",
+  "depth": [
+    4,
+    9
+  ],
+  "weight": 2,
+  "text": "A squat stone idol sits in an alcove with gems for eyes. They are very fine gems. They seem to follow you across the room.",
+  "choices": [
+    {
+      "id": "pry",
+      "type": "skill",
+      "label": "Pry out the eyes",
+      "emoji": "💎",
+      "roll": {
+        "skill": "sleight_of_hand",
+        "dc": 13
+      },
+      "success": {
+        "text": "Out they come, one and two. The idol goes on staring with its empty sockets.",
+        "loot": "large"
+      },
+      "partial": {
+        "text": "One eye, and a chill down your back.",
+        "loot": "medium",
+        "curse": true
+      },
+      "failure": {
+        "text": "The idol blinks.",
+        "hit": "light",
+        "curse": true
+      }
+    },
+    {
+      "id": "ask",
+      "type": "skill",
+      "label": "Ask its blessing",
+      "emoji": "📿",
+      "roll": {
+        "skill": "religion",
+        "dc": 12
+      },
+      "success": {
+        "text": "The gems glow, just for a moment, just for you.",
+        "bless": true,
+        "heal": "little"
+      },
+      "partial": {
+        "text": "It gives nothing away, but you feel steadier.",
+        "heal": "little"
+      },
+      "failure": {
+        "text": "It was not listening."
+      }
+    },
+    {
+      "id": "rite",
+      "type": "safe",
+      "label": "Bless the alcove",
+      "emoji": "✨",
+      "only": [
+        "cleric"
+      ],
+      "success": {
+        "text": "Whatever this was once, it is a quiet place again when you have finished.",
+        "heal": "lot",
+        "bless": true
+      }
+    },
+    {
+      "id": "bow",
+      "type": "safe",
+      "label": "Bow and pass",
+      "emoji": "🙇",
+      "success": {
+        "text": "You bow. It may be your imagination that the idol nods."
+      }
+    }
+  ]
+}

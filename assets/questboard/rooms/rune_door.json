@@ -1,0 +1,100 @@
+{
+  "id": "rune_door",
+  "name": "The Rune Door",
+  "kind": "puzzle",
+  "picture": "puzzle-door",
+  "slot": "room",
+  "depth": [
+    3,
+    9
+  ],
+  "weight": 3,
+  "text": "A stone door without a handle is carved with rings of symbols that turn under your fingers. Somewhere inside, something heavy clicks each time you get one right.",
+  "choices": [
+    {
+      "id": "solve",
+      "type": "search",
+      "label": "Work it out",
+      "emoji": "🧩",
+      "roll": {
+        "skill": "investigation",
+        "dc": 12
+      },
+      "success": {
+        "text": "The last ring turns, the door sighs, and a hidden drawer slides out of the frame.",
+        "loot": "medium",
+        "tags": [
+          "door"
+        ]
+      },
+      "partial": {
+        "text": "It opens, grudgingly, after you have tried everything twice.",
+        "tags": [
+          "door"
+        ]
+      },
+      "failure": {
+        "text": "A wrong ring. The door shocks you for your cheek and stays shut; you find the long way round.",
+        "hit": "medium"
+      }
+    },
+    {
+      "id": "read",
+      "type": "skill",
+      "label": "Read the runes",
+      "emoji": "🔮",
+      "only": [
+        "wizard"
+      ],
+      "roll": {
+        "skill": "arcana",
+        "dc": 10
+      },
+      "success": {
+        "text": "You do not solve the door. You ask it nicely, in its own language, and it gives you what it was keeping.",
+        "loot": "large",
+        "tags": [
+          "door"
+        ]
+      },
+      "partial": {
+        "text": "Your accent is terrible, but the door understands.",
+        "tags": [
+          "door"
+        ]
+      },
+      "failure": {
+        "text": "You have said something rude. The door says something back.",
+        "hit": "light"
+      }
+    },
+    {
+      "id": "force",
+      "type": "force",
+      "label": "Force it",
+      "emoji": "💪",
+      "roll": {
+        "skill": "athletics",
+        "dc": 14
+      },
+      "success": {
+        "text": "The door loses. In the rubble lies whatever it was hiding.",
+        "loot": "small",
+        "tags": [
+          "door"
+        ]
+      },
+      "partial": {
+        "text": "The door loses, and so does your shoulder.",
+        "hit": "light",
+        "tags": [
+          "door"
+        ]
+      },
+      "failure": {
+        "text": "The door wins.",
+        "hit": "medium"
+      }
+    }
+  ]
+}

@@ -1,0 +1,261 @@
+<%# A line under an own item that shows how a member reads it (a list whose lines hold placeholders, a /how meter), and a
+    first column that is a menu takes a quarter of the row. %>
+<%# Number and emoji columns, a menu per item (a fish's rarity), numbers beside built-in items (a room's loot %), a list's
+    own notes and its own rule on what must stay in use. %>
+<%# One list of the list editor (src/listedit.js, src/dashboard/listpages.js): the built-in items with their switch, the
+    server's own items, the add box, import / export, a search and the counts. Every form works without scripts
+    (public/listedit.js only filters while typing, ticks all at once and counts). %>
+<%- include('partials/header', { ownSide: true, title: le.list.title + ' · ' + guild.name, pageCss: 'listedit.css' }) %>
+<%- include('partials/guild-top', { crumb: true }) %>
+<%
+  var L = le.list, C = le.counts, nouns = L.noun;
+  var cap = function (s) { return s.charAt(0).toUpperCase() + s.slice(1); };
+  var cell = function (it, c) { var v = it[c.key]; return Array.isArray(v) ? v.join(' | ') : (v === undefined || v === null ? '' : String(v)); };
+  var rowText = function (it) { return L.columns.map(function (c) { return cell(it, c); }).join(' ').toLowerCase(); };
+  var optionsOf = function (c) { return (le.choices && le.choices[c.key]) || c.options || []; };
+  var nameOf = function (c, o) { return (c.names && c.names[o]) || o; };
+  var selects = L.columns.filter(function (c) { return c.type === 'select'; });
+  var qs = le.q ? '?q=' + encodeURIComponent(le.q) : '';
+  var room = Math.max(0, L.maxOwn - C.own);
+  var D = le.draft, P = D && D.plan;
+  var showSome = function (items, n) { return items.slice(0, n).map(function (it) { return L.show(it); }); };
+  // One text box of an item, by its column's type (a number, an emoji with the picker, plain text)
+  var boxAttrs = function (c) {
+    if (c.type === 'number') return ' type="number" inputmode="numeric" step="1" min="' + c.min + '" max="' + c.max + '"';
+    if (c.type === 'emoji') return ' type="text" data-picker="emoji-unicode" maxlength="' + c.max + '"';
+    return ' type="text" maxlength="' + (c.type === 'many' ? 400 : c.max) + '"';
+  };
+  var T = le.tune || [];
+  var builtName = function (id) { var hit = null; le.groups.forEach(function (g) { g.rows.forEach(function (r) { if (r.id === id) hit = r; }); }); return hit ? L.show(hit) : id; };
+%>
+<div class="layout">
+  <%- include('partials/sidebar', { current: L.module }) %>
+  <div class="module-page le-page">
+    <div class="module-head">
+      <h1 class="page-title"><a href="<%= base %>/m/<%= L.module %>" class="crumb-link"><%= le.moduleLabel %></a> / <a href="<%= base %>/lists" class="crumb-link">Lists</a> / <%= L.title %></h1>
+    </div>
+    <p class="muted module-desc"><%= L.intro %> <span class="le-cmd"><%= L.command %></span></p>
+    <p class="le-counts" role="status" data-le-counts>
+      <span><b><%= C.on %></b> of <%= C.builtin %> built-in <%= nouns[1] %> on</span>
+      <% if (L.maxOwn) { %><span><b><%= C.own %></b> of your own<%= room ? '' : ' (the list is full)' %></span><% } %>
+      <span><b><%= C.inUse %></b> in use</span>
+    </p>
+    <% if (!le.moduleOn) { %><div class="notice">The <%= le.moduleLabel %> module is switched off: the list waits until it is on.</div><% } %>
+    <% if (le.notes && le.notes.length) { %><ul class="le-notes muted small"><% le.notes.forEach(function (n) { %><li><%= n %></li><% }) %></ul><% } %>
+
+    <% if (D) { %>
+    <section class="panel le-panel le-draft" id="import" aria-labelledby="le-draft-title">
+      <h2 class="panel-title" id="le-draft-title">Import from <%= D.name %></h2>
+      <% if (D.problems.length) { %>
+        <div class="notice le-bad" role="alert"><% D.problems.forEach(function (p) { %><%= p %> <% }) %></div>
+      <% } else { %>
+        <p class="panel-desc"><b>Nothing is saved yet.</b> This is what the import would do (<%= D.format === 'json' ? 'a JSON file' : D.format === 'csv' ? 'a CSV' : 'plain lines' %>, <%= D.rows %> <%= D.rows === 1 ? 'row' : 'rows' %><%= D.more ? ', the first 5,000 read' : '' %>):</p>
+        <ul class="le-plan">
+          <% if (P.add.length) { %><li><b>Add <%= P.add.length %> <%= P.add.length === 1 ? nouns[0] : nouns[1] %> of your own:</b> <% showSome(P.add, 12).forEach(function (t, n) { %><span class="le-chip"><%= t %></span><% }) %><%= P.add.length > 12 ? ' and ' + (P.add.length - 12) + ' more' : '' %></li><% } %>
+          <% if (P.removed.length) { %><li><b>Delete <%= P.removed.length %> of your own</b> (the file takes their place): <% showSome(P.removed, 12).forEach(function (t) { %><span class="le-chip"><%= t %></span><% }) %><%= P.removed.length > 12 ? ' and ' + (P.removed.length - 12) + ' more' : '' %></li><% } %>
+          <% if (P.turnOff.length) { %><li><b>Switch off <%= P.turnOff.length %> built-in <%= P.turnOff.length === 1 ? nouns[0] : nouns[1] %>:</b> <% showSome(P.turnOff, 12).forEach(function (t) { %><span class="le-chip"><%= t %></span><% }) %><%= P.turnOff.length > 12 ? ' and ' + (P.turnOff.length - 12) + ' more' : '' %></li><% } %>
+          <% if (P.turnOn.length) { %><li><b>Switch on <%= P.turnOn.length %> built-in <%= P.turnOn.length === 1 ? nouns[0] : nouns[1] %>:</b> <% showSome(P.turnOn, 12).forEach(function (t) { %><span class="le-chip"><%= t %></span><% }) %><%= P.turnOn.length > 12 ? ' and ' + (P.turnOn.length - 12) + ' more' : '' %></li><% } %>
+          <% if (P.tuned && P.tuned.length) { %><li><b>Change <%= P.tuned.length %> <%= P.tuned.length === 1 ? 'number' : 'numbers' %>:</b> <% P.tuned.slice(0, 12).forEach(function (t) { %><span class="le-chip"><%= builtName(t.id) %>: <%= t.word %> <%= t.fromText || (t.from + t.unit) %> → <%= t.toText || (t.to + t.unit) %></span><% }) %><%= P.tuned.length > 12 ? ' and ' + (P.tuned.length - 12) + ' more' : '' %></li><% } %>
+          <% if (P.nothing) { %><li>Nothing: the file holds nothing new for this list.</li><% } %>
+        </ul>
+        <% if (P.tunedNotes && P.tunedNotes.length) { %><p class="muted small"><% P.tunedNotes.slice(0, 6).forEach(function (n) { %><%= n %> <% }) %></p><% } %>
+        <% if (P.refused.length) { %>
+          <p class="le-left"><b>Left out (<%= P.refused.length %>):</b></p>
+          <ul class="le-refused">
+            <% P.refused.slice(0, 20).forEach(function (r) { %><li>Row <%= r.at %><% if (r.text && !r.hidden) { %> (“<%= r.text.length > 60 ? r.text.slice(0, 59) + '…' : r.text %>”)<% } %>: <%= r.why %></li><% }) %>
+            <% if (P.refused.length > 20) { %><li>… and <%= P.refused.length - 20 %> more</li><% } %>
+          </ul>
+        <% } %>
+        <% if (P.short) { %><div class="notice le-bad" role="alert"><%= P.short %></div><% } %>
+      <% } %>
+      <div class="le-actions">
+        <% if (P && !P.short && !P.nothing) { %>
+        <form method="post" action="<%= action %>/import/apply" data-no-unsaved>
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <button class="btn" type="submit"><%- icon('check') %> Import this</button>
+        </form>
+        <% } %>
+        <form method="post" action="<%= action %>" data-no-unsaved>
+          <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="act" value="drop">
+          <button class="btn btn-ghost" type="submit">Forget this file</button>
+        </form>
+      </div>
+    </section>
+    <% } %>
+
+    <% if (le.editing) { var E = le.editing; %>
+    <form method="post" action="<%= action %>" class="le-form" data-no-unsaved>
+      <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="act" value="edit"><input type="hidden" name="oid" value="<%= E.oid %>">
+      <section class="panel le-panel">
+        <h2 class="panel-title">Change this <%= nouns[0] %></h2>
+        <div class="fields fields-2 le-fields">
+          <% L.columns.forEach(function (c) { var opts = optionsOf(c); var has = opts.indexOf(E[c.key]) >= 0; %>
+          <div class="field<%= c.max > 100 ? ' field-wide' : '' %>">
+            <label for="le-edit-<%= c.key %>"><%= c.label %></label>
+            <% if (opts.length) { %>
+              <select id="le-edit-<%= c.key %>" name="new_<%= c.key %>"><% if (!has && E[c.key]) { %><option value="<%= E[c.key] %>" selected><%= E[c.key] %></option><% } %><% opts.forEach(function (o) { %><option value="<%= o %>"<%= o === E[c.key] ? ' selected' : '' %>><%= nameOf(c, o) %></option><% }) %></select>
+            <% } else { %>
+              <input id="le-edit-<%= c.key %>" type="text" name="new_<%= c.key %>" value="<%= cell(E, c) %>" maxlength="<%= c.max %>"<%= c.optional ? '' : ' required' %> autocomplete="off">
+            <% } %>
+          </div>
+          <% }) %>
+        </div>
+      </section>
+      <div class="save-bar le-bar">
+        <a class="btn btn-ghost" href="<%= action %>">Cancel</a>
+        <button class="btn" type="submit"><%- icon('check') %> Save this <%= nouns[0] %></button>
+      </div>
+    </form>
+    <% } else { %>
+
+    <form method="get" action="<%= action %>" class="le-search" role="search" data-le-search>
+      <label for="le-q">Search this list</label>
+      <div class="le-search-row">
+        <input id="le-q" type="search" name="q" value="<%= le.q %>" maxlength="80" placeholder="Type a word…" autocomplete="off" data-le-q>
+        <button class="btn btn-ghost" type="submit">Search</button>
+        <% if (le.filtered) { %><a class="btn btn-ghost" href="<%= action %>">Show all</a><% } %>
+      </div>
+      <p class="muted small le-found" role="status" data-le-found><% if (le.filtered) { %><%= le.found %> of <%= C.builtin + C.own %> match “<%= le.q %>”.<% } %></p>
+    </form>
+
+    <% if (L.maxOwn) { %>
+    <section class="panel le-panel" id="own" aria-labelledby="le-own-title">
+      <h2 class="panel-title" id="le-own-title">Your own <%= nouns[1] %> <span class="badge"><%= C.own %> of <%= L.maxOwn %></span></h2>
+      <% if (!C.own) { %><p class="muted small">None yet. Add some below<%= L.line ? ', or import a file' : ' or import a file' %>.</p><% } else if (!le.own.length) { %><p class="muted small">None of your own match the search.</p><% } %>
+      <% if (le.own.length) { %>
+      <form method="post" action="<%= action %>" class="le-form" data-no-unsaved data-le-own>
+        <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="act" value="own"><input type="hidden" name="q" value="<%= le.q %>">
+        <ul class="le-list le-own">
+          <% le.own.forEach(function (it, n) { %>
+          <li class="le-row le-ownrow" data-le-row data-text="<%= rowText(it) %>">
+            <% if (L.table) { %>
+              <div class="le-static">
+                <span class="le-text"><%= L.show(it) %></span>
+                <% if (L.detail) { %><span class="muted small le-detail"><%= L.detail(it, guild.id) %></span><% } %>
+                <span class="muted small le-detail"><%= L.groupOf ? L.groupOf(it) : '' %><%= it.by ? ' · suggested by ' + it.by : '' %></span>
+              </div>
+              <a class="btn btn-ghost le-edit" href="<%= action %>?edit=<%= encodeURIComponent(it.oid) %>" aria-label="Change: <%= L.show(it) %>">Change</a>
+            <% } else { %>
+              <div class="le-inputs le-cols-<%= L.columns.length %><%= L.columns.length === 2 && L.columns[0].type === 'select' && L.columns[1].max > 200 ? ' le-menu-first' : '' %>">
+                <% L.columns.forEach(function (c) { var id = 'le-' + it.oid + '-' + c.key; %>
+                  <div class="le-in">
+                    <label class="le-lab" for="<%= id %>"><%= c.label %><span class="sr-only"> of <%= nouns[0] %> <%= n + 1 %></span></label>
+                    <% if (c.type === 'select') { %>
+                      <select id="<%= id %>" name="own_<%= it.oid %>_<%= c.key %>"><% optionsOf(c).forEach(function (o) { %><option value="<%= o %>"<%= o === it[c.key] ? ' selected' : '' %>><%= nameOf(c, o) %></option><% }) %></select>
+                    <% } else { %>
+                      <input id="<%= id %>"<%- boxAttrs(c) %> name="own_<%= it.oid %>_<%= c.key %>" value="<%= cell(it, c) %>" autocomplete="off">
+                    <% } %>
+                  </div>
+                <% }) %>
+              </div>
+            <% } %>
+            <label class="le-del"><input type="checkbox" name="del" value="<%= it.oid %>"><span>Delete</span><span class="sr-only">: <%= L.show(it) %></span></label>
+            <% if (le.preview && !L.table) { %><span class="muted small le-detail le-preview"><%= le.preview(it) %></span><% } %>
+          </li>
+          <% }) %>
+        </ul>
+        <div class="save-bar le-bar">
+          <button class="btn" type="submit"><%- icon('check') %> <%= L.table ? 'Delete the ticked ' + nouns[1] : 'Save your own ' + nouns[1] %></button>
+        </div>
+      </form>
+      <% } %>
+
+      <form method="post" action="<%= action %>" class="le-form le-add" data-no-unsaved>
+        <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="act" value="add">
+        <h3 class="le-sub">Add your own</h3>
+        <% if (!room) { %>
+          <p class="muted small">Your list is full (<%= L.maxOwn %> of your own). Delete one to make room.</p>
+        <% } else if (L.line) { %>
+          <% selects.forEach(function (c) { %>
+          <div class="field le-pick"><label for="le-pick-<%= c.key %>"><%= c.label %></label>
+            <select id="le-pick-<%= c.key %>" name="pick_<%= c.key %>"><% optionsOf(c).forEach(function (o) { %><option value="<%= o %>"><%= nameOf(c, o) %></option><% }) %></select></div>
+          <% }) %>
+          <div class="field"><label for="le-lines"><%= L.lineHint %></label>
+            <textarea id="le-lines" name="lines" rows="4" maxlength="60000" spellcheck="true"></textarea></div>
+          <p class="muted small">Room for <%= room %> more. Every line is checked like a message in your server would be (your blocked words and the words the bot never repeats); a line that doesn’t pass is left out and named by its number.</p>
+          <div class="le-actions"><button class="btn" type="submit"><%- icon('plus') %> Add</button></div>
+        <% } else { var K = le.copy || {}; %>
+          <% if (le.copy) { %>
+            <input type="hidden" name="copy_of" value="<%= le.copy.id %>">
+            <div class="notice" role="note">This is the built-in <%= nouns[0] %> “<%= L.show(le.copy) %>”. Change what you want and press Add: your version is added and the built-in one is switched off in this server. <a href="<%= action %>#own">Start empty instead</a></div>
+          <% } %>
+          <div class="fields fields-2 le-fields">
+            <% L.columns.forEach(function (c) { var opts = optionsOf(c); var has = opts.indexOf(K[c.key]) >= 0; %>
+            <div class="field<%= c.max > 100 ? ' field-wide' : '' %>">
+              <label for="le-new-<%= c.key %>"><%= c.label %></label>
+              <% if (opts.length) { %>
+                <select id="le-new-<%= c.key %>" name="new_<%= c.key %>"><% if (!has && K[c.key]) { %><option value="<%= K[c.key] %>" selected><%= K[c.key] %></option><% } %><% opts.forEach(function (o) { %><option value="<%= o %>"<%= o === (K[c.key] || c.def) ? ' selected' : '' %>><%= nameOf(c, o) %></option><% }) %></select>
+              <% } else { %>
+                <input id="le-new-<%= c.key %>"<%- boxAttrs(c) %> name="new_<%= c.key %>" value="<%= le.copy ? cell(K, c) : (c.type === 'number' && c.def !== undefined ? c.def : '') %>"<%= c.optional ? '' : ' required' %> autocomplete="off">
+                <% if (c.hint) { %><span class="muted small"><%= c.hint %></span><% } %>
+              <% } %>
+            </div>
+            <% }) %>
+          </div>
+          <p class="muted small">Room for <%= room %> more. The text is checked like a message in your server would be (your blocked words and the words the bot never repeats). To add many at once, import a CSV below.</p>
+          <div class="le-actions"><button class="btn" type="submit"><%- icon('plus') %> Add this <%= nouns[0] %></button></div>
+        <% } %>
+      </form>
+    </section>
+    <% } %>
+
+    <section class="panel le-panel" id="builtin" aria-labelledby="le-built-title">
+      <h2 class="panel-title" id="le-built-title">Built-in <%= nouns[1] %> <span class="badge" data-le-on><%= C.on %> of <%= C.builtin %> on</span></h2>
+      <p class="panel-desc">A ticked <%= nouns[0] %> is in use. Untick one to switch it off in this server; it stays in the bot, so you can switch it on again. <% if (L.rule) { %><%= L.rule %><% } else if (L.min > 1 || L.minBy) { %>At least <%= L.min %> <%= L.min === 1 ? nouns[0] : nouns[1] %> must stay in use<%= L.minBy ? ' in each group' : '' %>.<% } else { %>At least one <%= nouns[0] %> must stay in use<%= L.maxOwn ? ' (a built-in one or one of your own)' : '' %>.<% } %><% if (T.length && !T[0].options) { %> The number beside a <%= nouns[0] %> is its <%= T.map(function (t) { return t.word + ' in ' + (t.unit || '') + ' of the usual (' + t.min + ' to ' + t.max + ', ' + t.def + ' = as the bot has it)'; }).join(' and ') %>.<% } else if (T.length) { %> The menu beside a <%= nouns[0] %> is its <%= T[0].word %> in this server (each starts as the bot has it).<% } %></p>
+      <% if (!le.shown.length) { %><p class="muted small">No built-in <%= nouns[1] %> match the search.</p><% } else { %>
+      <form method="post" action="<%= action %>" class="le-form" data-no-unsaved data-le-builtin>
+        <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="act" value="builtin"><input type="hidden" name="q" value="<%= le.q %>">
+        <% if (le.filtered) { %><input type="hidden" name="shown" value="<%= le.shown.join(',') %>"><% } %>
+        <p class="le-bulk" data-le-bulk hidden>
+          <button class="btn btn-ghost" type="button" data-le-all="1">Tick all<span data-le-shown-word></span></button>
+          <button class="btn btn-ghost" type="button" data-le-all="0">Untick all<span data-le-shown-word></span></button>
+        </p>
+        <% le.groups.forEach(function (grp) { %>
+          <% if (grp.name) { %><h3 class="le-group"><%= grp.name %> <span class="muted small">(<%= grp.rows.length %>)</span></h3><% } %>
+          <%# one line per row below (the words' list has 587); the search reads the row's own text %>
+          <ul class="le-list le-built<%= L.columns.length === 1 && L.columns[0].max <= 40 ? ' le-short' : '' %>">
+            <% grp.rows.forEach(function (it) { %>
+            <li class="le-row" data-le-row><label class="le-tick"><input type="checkbox" name="on" value="<%= it.id %>"<%= it.on ? ' checked' : '' %>><span class="le-text"><%= L.show(it) %></span><% if (L.detail) { var dt = L.detail(it, guild.id); if (dt) { %><span class="muted small le-detail"><%= dt %></span><% } } %></label><% T.forEach(function (t) { var tv = it.tune ? it.tune[t.key] : t.def; %><label class="le-tune"><span><%= t.label %><span class="sr-only"> of <%= L.show(it) %></span></span><% if (t.options) { %><select name="tune_<%= t.key %>__<%= it.id %>"><% t.options.forEach(function (o) { %><option value="<%= o %>"<%= o === tv ? ' selected' : '' %>><%= t.names[o] %></option><% }) %></select><% } else { %><input type="number" inputmode="numeric" name="tune_<%= t.key %>__<%= it.id %>" value="<%= tv %>" min="<%= t.min %>" max="<%= t.max %>" step="5"><% } %></label><% }) %><% if (!L.line && L.maxOwn) { %><p class="le-rowlinks small"><a href="<%= action %>?copy=<%= encodeURIComponent(it.id) %>#own">Make my own version</a><% if (le.owner && it.row) { %> · <a href="<%= base %>/trivia?edit=<%= it.row %>">Change it for every server (bot owner)</a><% } %></p><% } %></li>
+            <% }) %>
+          </ul>
+        <% }) %>
+        <div class="save-bar le-bar">
+          <button class="btn" type="submit"><%- icon('check') %> Save the built-in <%= nouns[1] %></button>
+        </div>
+      </form>
+      <% } %>
+    </section>
+
+    <section class="panel le-panel" id="io" aria-labelledby="le-io-title">
+      <h2 class="panel-title" id="le-io-title">Export and import</h2>
+      <p class="panel-desc">A file holds every <%= nouns[0] %> of this list: the built-in ones with whether they are on, and your own.</p>
+      <p class="le-actions">
+        <a class="btn btn-ghost" href="<%= action %>/export?format=csv" download><%- icon('download') %> CSV</a>
+        <a class="btn btn-ghost" href="<%= action %>/export?format=csv-semi" download><%- icon('download') %> CSV for Excel (semicolons)</a>
+        <a class="btn btn-ghost" href="<%= action %>/export?format=json" download><%- icon('download') %> JSON</a>
+      </p>
+      <% if (!D) { %>
+      <form method="post" action="<%= action %>/import" enctype="multipart/form-data" class="le-form le-import" data-no-unsaved>
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <h3 class="le-sub">Import a file</h3>
+        <p class="muted small"><b>Nothing is saved by reading a file:</b> you first see what it would add, switch on or off and leave out. It takes this page’s CSV or JSON<%= L.line ? ', or plain text with one ' + nouns[0] + ' per line' : '' %>, up to 1 MB.</p>
+        <div class="fields fields-2 le-fields">
+          <div class="field"><label for="le-file">A file (.csv, .json<%= L.line ? ', .txt' : '' %>)</label><input id="le-file" type="file" name="file" accept=".csv,.json,.txt,text/csv,application/json,text/plain"></div>
+          <% selects.filter(function (c) { return L.line; }).forEach(function (c) { %>
+          <div class="field"><label for="le-ipick-<%= c.key %>"><%= c.label %> (for rows that don’t say)</label>
+            <select id="le-ipick-<%= c.key %>" name="pick_<%= c.key %>"><% optionsOf(c).forEach(function (o) { %><option value="<%= o %>"><%= nameOf(c, o) %></option><% }) %></select></div>
+          <% }) %>
+          <div class="field field-wide"><label for="le-paste">…or paste its text</label><textarea id="le-paste" name="text" rows="3" maxlength="1048576"></textarea></div>
+        </div>
+        <input type="hidden" name="switches" value="off">
+        <label class="le-opt"><input type="checkbox" name="switches" value="on" checked><span>Also switch built-in <%= nouns[1] %> on and off<%= T.length ? ' and set their ' + T.map(function (t) { return (t.word + ' ' + (t.unit || '')).trim(); }).join(' and ') : '' %> as the file says</span></label>
+        <% if (L.maxOwn) { %><label class="le-opt"><input type="checkbox" name="replace" value="on"><span>Replace my own <%= nouns[1] %> with the file’s (off: the file’s are added to mine)</span></label><% } %>
+        <div class="le-actions"><button class="btn" type="submit"><%- icon('upload') %> Read the file</button></div>
+      </form>
+      <% } %>
+    </section>
+    <% } %>
+  </div>
+</div>
+<script nonce="<%= typeof nonce !== 'undefined' ? nonce : '' %>" src="/static/listedit.js<%= typeof botVersion !== 'undefined' && botVersion ? '?v=' + encodeURIComponent(botVersion) : '' %>" defer></script>
+<%- include('partials/footer') %>

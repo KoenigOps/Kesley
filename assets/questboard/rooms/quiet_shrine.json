@@ -1,0 +1,86 @@
+{
+  "id": "quiet_shrine",
+  "name": "The Quiet Shrine",
+  "kind": "shrine",
+  "picture": "shrine",
+  "slot": "room",
+  "depth": [
+    2,
+    9
+  ],
+  "weight": 2,
+  "text": "Candles burn in a small shrine, though nobody is here to light them. A stone bowl waits for an offering.",
+  "choices": [
+    {
+      "id": "pray",
+      "type": "skill",
+      "label": "Pray",
+      "emoji": "🙏",
+      "roll": {
+        "skill": "religion",
+        "dc": 11
+      },
+      "success": {
+        "text": "Warmth settles on your shoulders.",
+        "bless": true
+      },
+      "partial": {
+        "text": "You feel a little better.",
+        "heal": "little"
+      },
+      "failure": {
+        "text": "The candles flicker. That is all."
+      }
+    },
+    {
+      "id": "offer",
+      "type": "pay",
+      "label": "Leave an offering",
+      "emoji": "🪙",
+      "cost": {
+        "pct": 10,
+        "min": 5
+      },
+      "success": {
+        "text": "The bowl is empty again when you look back, and your wounds are not what they were.",
+        "heal": "lot"
+      }
+    },
+    {
+      "id": "rite",
+      "type": "safe",
+      "label": "Hold a rite",
+      "emoji": "✨",
+      "only": [
+        "cleric"
+      ],
+      "success": {
+        "text": "You know the old words. The candles lean towards you.",
+        "heal": "lot",
+        "bless": true
+      }
+    },
+    {
+      "id": "steal",
+      "type": "skill",
+      "label": "Take the candlesticks",
+      "emoji": "🕯️",
+      "roll": {
+        "skill": "sleight_of_hand",
+        "dc": 10
+      },
+      "success": {
+        "text": "They fit in your pack. Nothing happens. Probably.",
+        "loot": "medium"
+      },
+      "partial": {
+        "text": "One candlestick, and a cold feeling.",
+        "loot": "small"
+      },
+      "failure": {
+        "text": "Every candle goes out at once.",
+        "curse": true
+      }
+    }
+  ]
+}

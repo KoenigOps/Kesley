@@ -1,0 +1,149 @@
+<%- include('partials/header', { ownSide: true, title: 'Access control · ' + guild.name }) %>
+<%- include('partials/shell-open') %>
+<%#
+  The access grid. Rows: a role or one member. Columns: every module, the four management pages and Bot errors. A cell:
+  None, View or Edit (a member's cell can also follow their roles). Works without scripts: every cell is a real list; "Set
+  whole row" and "Set whole column" are applied by the server on Save; "Show what this gives" draws the page again without
+  saving. With scripts (public/accessgrid.js) the cells become one-letter buttons, the setters work at once and the
+  sentences under each row follow what you pick.
+%>
+<%
+  var esc = function (t) { return String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+  var WORD = { '': 'None', none: 'None', view: 'View', edit: 'Edit' };
+  var sentence = function (w, kind) {
+    if (w.all) return 'Full access: can open and change everything, also modules a later update adds.';
+    var parts = [];
+    if (w.open.length) parts.push('Can open: ' + w.open.join(', ') + '.');
+    if (w.edit.length) parts.push('Can change: ' + w.edit.join(', ') + '.');
+    if (w.blocked.length) parts.push('Blocked from: ' + w.blocked.join(', ') + '.');
+    if (!parts.length) return kind === 'user' ? 'This row changes nothing yet: this member gets what their roles give.' : 'This row gives nothing yet.';
+    return parts.join(' ') + (kind === 'user' ? ' Everything else: what their roles give.' : '');
+  };
+%>
+<h1 class="page-title">Access control</h1>
+<p class="muted acc-lead">Who may open and change what on this website. Each row is a role or one member; each column is a part of the dashboard. <b>View</b> lets them look, <b>Edit</b> lets them change things too. This gives website pages only, never a permission in Discord.</p>
+
+<% if (problems.length) { %><div class="flash flash-error" role="alert"><%= problems.join(' ') %></div><% } %>
+<% if (pending && !danger.length) { %>
+  <div class="notice acc-pending" role="status"><b>Not saved yet.</b> This is what the grid would look like. Check the sentence under each row, then press <b>Save</b> at the bottom, or <a href="/servers/<%= guild.id %>/access">go back to the saved grid</a>.</div>
+<% } %>
+
+<form method="post" action="/servers/<%= guild.id %>/access" class="acc-form" id="access-form" data-unsaved data-access-grid>
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+
+  <% if (danger.length) { %>
+    <div class="notice acc-danger" role="alert" data-acc-danger>
+      <b>Please check before this is saved.</b> Nothing was saved yet.
+      <ul><% danger.forEach(function (d) { %><li><%= d %></li><% }) %></ul>
+      <p>They still can’t change who has access, the moderator roles, or where the bot hands out a role with staff permissions (such as Ban Members, Manage Messages or Manage Server).</p>
+      <div class="acc-danger-go">
+        <button type="submit" name="confirm" value="yes" class="btn"><%- icon('check') %> Yes, save this</button>
+        <a class="btn btn-ghost" href="/servers/<%= guild.id %>/access">Cancel</a>
+      </div>
+    </div>
+  <% } %>
+
+  <div class="panel acc-top">
+    <div class="sw-row">
+      <div class="sw-text"><span class="sw-label">Enable access control</span><span class="help">When off, the rows below give nothing: only people with Manage Server use the website<%= eventRole ? ', and event managers the Events pages' : '' %>.</span></div>
+      <label class="switch"><input type="hidden" name="enabled" value="off"><input type="checkbox" name="enabled" value="on" <%= grid.enabled ? 'checked' : '' %> aria-label="Enable access control"><span class="slider"></span></label>
+    </div>
+    <ul class="acc-rules muted small">
+      <li><b>Always full access, whatever this grid says:</b> the server owner, Administrators and everyone with Manage Server. They can’t be restricted, so nobody can lock themselves or you out.</li>
+      <li><b>Only Administrators and the server owner</b> can open this page and change the grid.</li>
+      <li><b>Roles add up:</b> with several roles, the highest one wins per column. <b>A member’s own row beats their roles</b>, per column: “None” there blocks that one person.</li>
+      <li><b>Event managers</b> (Manage Events in Discord<%= eventRole ? ', or the role @' + eventRole : '' %>) have Edit on Manage events by themselves.</li>
+    </ul>
+  </div>
+
+  <div class="panel acc-add">
+    <h2 class="panel-title">Add a row <span class="badge"><%= rows.length %>/<%= MAX %></span></h2>
+    <div class="acc-add-row">
+      <label class="acc-f"><span class="muted small">A role</span>
+        <select name="newRole" data-picker="role" data-nodirty><option value="">Pick a role…</option><% addRoles.forEach(function (r) { %><option value="<%= r.id %>">@<%= r.name %></option><% }) %></select></label>
+      <label class="acc-f"><span class="muted small">Or one member (username or user ID)</span>
+        <input type="text" name="newMember" maxlength="64" placeholder="Their username or user ID…" autocomplete="off" data-nodirty></label>
+      <span class="acc-f acc-add-go"><button type="submit" name="preview" value="add" class="btn btn-ghost"><%- icon('plus') %> Add the row</button></span>
+    </div>
+    <p class="help">The new row appears in the grid with nothing set. Nothing is saved until you press Save.</p>
+  </div>
+
+  <% if (!rows.length) { %>
+    <div class="card"><%- include('partials/empty', { ic: 'users', title: 'No rows yet', text: 'Add a role or a member above. For example: give your moderators View on Moderation and Edit on Ticket management.' }) %></div>
+  <% } else { %>
+  <div class="acc-tools">
+    <label class="search-box acc-find"><%- icon('search') %><input type="search" placeholder="Find a role or member…" aria-label="Find a role or member in the grid" data-acc-find-row data-nodirty autocomplete="off"></label>
+    <label class="search-box acc-find"><%- icon('search') %><input type="search" placeholder="Find a module or page…" aria-label="Find a column of the grid" data-acc-find-col data-nodirty autocomplete="off"></label>
+    <p class="acc-legend muted small" aria-hidden="true"><span class="acc-key" data-v="">–</span> None <span class="acc-key" data-v="view">V</span> View <span class="acc-key" data-v="edit">E</span> Edit <span class="acc-key" data-v="roles">·</span> as their roles (a member’s row)</p>
+  </div>
+  <p class="muted small acc-none" role="status" data-acc-none hidden>Nothing in the grid matches. Clear the search boxes to see everything again.</p>
+
+  <div class="acc-scroll" role="region" aria-label="The access grid" tabindex="0">
+    <table class="acc-grid" data-acc-table>
+      <thead>
+        <tr class="acc-groups">
+          <th scope="col" rowspan="2" class="acc-corner">Role or member<span class="acc-corner-hint muted small">▾ under a name sets that whole column</span></th>
+          <% colGroups.forEach(function (g) { %><th scope="colgroup" colspan="<%= g.cols.length %>" class="acc-gt" data-group="<%= g.key %>"><%= g.label %></th><% }) %>
+        </tr>
+        <tr class="acc-cols">
+          <% colGroups.forEach(function (g) { g.cols.forEach(function (c, n) { %>
+            <th scope="col" class="acc-ch<%= n === 0 ? ' acc-g1' : '' %><%= c.danger ? ' acc-dc' : '' %>" data-col="<%= c.key %>" data-name="<%= c.label.toLowerCase() %>" title="<%= c.label %><%= c.covers ? ': ' + c.covers : c.help ? ': ' + c.help : '' %>">
+              <span class="acc-cl"><%= c.label %></span>
+              <span class="acc-cs"><select name="col[<%= c.key %>]" class="acc-colset" aria-label="Set the whole column <%= c.label %>" title="Set the whole column <%= c.label %>" data-nodirty data-plain><option value="">Set column…</option><option value="none">None</option><option value="view">View</option><option value="edit">Edit</option></select></span>
+            </th>
+          <% }); }) %>
+        </tr>
+      </thead>
+      <tbody>
+        <% rows.forEach(function (r, n) { var isUser = r.kind === 'user'; %>
+          <tr class="acc-row<%= r.always ? ' acc-always' : '' %><%= r.full ? ' acc-full' : '' %>" data-row="<%= n %>" data-kind="<%= r.kind %>" data-name="<%= r.label.toLowerCase() %>">
+            <th scope="row" class="acc-who">
+              <input type="hidden" name="r[<%= n %>][kind]" value="<%= r.kind %>"><input type="hidden" name="r[<%= n %>][id]" value="<%= r.id %>"><input type="hidden" name="r[<%= n %>][name]" value="<%= r.name %>">
+              <span class="acc-name"><span class="acc-ic"><%- isUser ? icon('user') : icon('users') %></span><b <% if (r.color) { %>style="color: <%= r.color %>"<% } %>><%= r.label %></b> <span class="muted small"><%= isUser ? 'Member' : 'Role' %></span></span>
+              <% if (r.always) { %><p class="acc-warn small" data-acc-always><%- icon('alert') %> <%= isUser ? 'This member has' : 'This role has' %> Manage Server (or is the owner): always full access. This row changes nothing for them.</p><% } %>
+              <% if (r.gone) { %><p class="acc-warn small"><%- icon('alert') %> This role was deleted in Discord. Tick Remove and save.</p><% } %>
+              <div class="acc-rowtools">
+                <label class="check acc-fullbox" title="Edit on every column, also on modules a later update adds"><input type="checkbox" name="r[<%= n %>][full]" value="on" <%= r.full ? 'checked' : '' %> data-acc-full> Full access</label>
+                <select name="r[<%= n %>][all]" class="acc-rowset" aria-label="Set the whole row of <%= r.label %>" data-nodirty data-plain><option value="">Set whole row…</option><option value="none"><%= isUser ? 'None (blocked)' : 'None' %></option><option value="view">View</option><option value="edit">Edit</option></select>
+                <label class="check acc-remove"><input type="checkbox" name="r[<%= n %>][remove]" value="on" data-acc-remove> Remove</label>
+              </div>
+              <% if (panels.length) { %>
+                <details class="acc-panels"<%= r.panels.length ? ' open' : '' %>>
+                  <summary>Ticket panels: <%= r.panels.length ? r.panels.length + ' picked' : 'all' %></summary>
+                  <p class="muted small">For Ticket management. Nothing ticked = every panel.</p>
+                  <div class="check-list"><% panels.forEach(function (p) { %><label class="check"><input type="checkbox" name="r[<%= n %>][panels]" value="<%= p.id %>" <%= r.panels.indexOf(p.id) !== -1 ? 'checked' : '' %>> <%= p.name %></label><% }) %></div>
+                </details>
+              <% } %>
+              <p class="acc-words muted small" data-acc-words><%= sentence(r.words, r.kind) %></p>
+              <button type="button" class="link-btn small acc-fold" data-acc-fold hidden aria-expanded="true">Hide the columns</button>
+            </th>
+            <% colGroups.forEach(function (g) { %>
+              <td class="acc-gh" aria-hidden="true"><%= g.label %></td>
+              <% g.cols.forEach(function (c, cn) { var v = r.full ? 'edit' : (r.cells[c.key] || ''); %><td class="acc-c<%= cn === 0 ? ' acc-g1' : '' %>" data-col="<%= c.key %>" data-l="<%= c.label %>"><select name="r[<%= n %>][c][<%= c.key %>]" aria-label="<%- esc(r.label) %>: <%- esc(c.label) %>" data-acc-cell data-plain><option value=""><%= isUser ? 'As their roles' : 'None' %></option><% if (isUser) { %><option value="none"<%= v === 'none' ? ' selected' : '' %>>None</option><% } %><option value="view"<%= v === 'view' ? ' selected' : '' %>>View</option><option value="edit"<%= v === 'edit' ? ' selected' : '' %>>Edit</option></select></td><% }); %>
+            <% }) %>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <% } %>
+
+  <div class="save-bar acc-save">
+    <button class="btn btn-ghost" type="submit" name="preview" value="1">Show what this gives</button>
+    <button class="btn" type="submit"><%- icon('check') %> Save</button>
+  </div>
+</form>
+
+<details class="panel acc-help">
+  <summary>What does each column cover?</summary>
+  <ul class="acc-cover">
+    <% cols.forEach(function (c) { if (c.covers || c.help || c.danger) { %><li><b><%= c.label %>:</b> <%= c.covers ? c.covers.charAt(0).toUpperCase() + c.covers.slice(1) + '.' : c.help %><% if (c.danger) { %> <span class="acc-warn"><%= c.danger %></span><% } %></li><% } }) %>
+    <li><b>Every module column</b> also covers that module’s tab on Analytics, its Reset to recommended values and its Simple setup.</li>
+    <li><b>No column of their own:</b> the server’s home, Needs attention, the search, “Why isn’t this working?” and the Change history open with View on at least one module and only show what belongs to modules they may view. Reverting a change needs Edit on that module. Copy settings needs Edit on the module here and View on it in the other server. Export / import needs Edit on every column. The setup guide is for Administrators.</li>
+    <li><b>Still only for Manage Server:</b> the moderator roles, and where the bot hands out a role with staff permissions (such as Ban Members, Manage Messages or Manage Server).</li>
+  </ul>
+</details>
+<p class="muted small">Members can see their own access under <b>Your access</b> in their menu. Changes of this grid and refused attempts are in the <a href="/servers/<%= guild.id %>/history?kind=access">Change history</a> (kind: Access), for Administrators and the owner only.</p>
+<script nonce="<%= typeof nonce !== 'undefined' ? nonce : '' %>" src="/static/accessgrid.js<%= typeof botVersion !== 'undefined' && botVersion ? '?v=' + encodeURIComponent(botVersion) : '' %>" defer></script>
+<%- include('partials/shell-close') %>
+<%- include('partials/footer') %>

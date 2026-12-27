@@ -1,0 +1,18 @@
+<%# One notification row of a form (the server's defaults, the Create event form, Manage events → Add). k: the row's number
+    (field names nTitle<k> …; '' for the single Add form), row: { title, message, when, channel, att, role, arole },
+    channels, roles; idp: a prefix for the ids. %>
+<% var sfx = k === '' ? '' : k; var num = k === '' ? '' : ' ' + (k + 1); %>
+<fieldset class="ev-notify-row">
+  <legend class="small"><%= k === '' ? 'New notification' : 'Notification' + num %></legend>
+  <div class="fields fields-3">
+    <div class="field"><label for="<%= idp %>w<%= sfx %>">When</label><input id="<%= idp %>w<%= sfx %>" type="text" name="nWhen<%= sfx %>" maxlength="30" value="<%= row.when %>" placeholder="1h, 1d, at start, 30m after"></div>
+    <div class="field"><label for="<%= idp %>t<%= sfx %>">Title (empty = the event’s)</label><input id="<%= idp %>t<%= sfx %>" type="text" name="nTitle<%= sfx %>" maxlength="100" value="<%= row.title %>" placeholder="Get ready"></div>
+    <div class="field"><label for="<%= idp %>c<%= sfx %>">Channel</label><select id="<%= idp %>c<%= sfx %>" name="nChannel<%= sfx %>"><option value="">The event’s channel</option><% channels.forEach(function (c) { %><option value="<%= c.id %>" <%= row.channel === c.id ? 'selected' : '' %>>#<%= c.name %></option><% }) %></select></div>
+  </div>
+  <div class="field"><label for="<%= idp %>m<%= sfx %>">Message</label><textarea id="<%= idp %>m<%= sfx %>" name="nMessage<%= sfx %>" rows="2" maxlength="1000" placeholder="{event} starts {countdown}. {link}"><%= row.message %></textarea></div>
+  <div class="fields fields-3">
+    <div class="field"><span class="row-label">Pings</span><label class="check small" for="<%= idp %>a<%= sfx %>"><input id="<%= idp %>a<%= sfx %>" type="checkbox" name="nAtt<%= sfx %>" <%= row.att ? 'checked' : '' %>> Everyone attending</label></div>
+    <div class="field"><span class="row-label">&nbsp;</span><label class="check small" for="<%= idp %>ar<%= sfx %>"><input id="<%= idp %>ar<%= sfx %>" type="checkbox" name="nARole<%= sfx %>" <%= row.arole ? 'checked' : '' %>> The attendee role</label></div>
+    <div class="field"><label for="<%= idp %>r<%= sfx %>">And a role</label><select id="<%= idp %>r<%= sfx %>" name="nRole<%= sfx %>"><option value="">None</option><% roles.forEach(function (r) { %><option value="<%= r.id %>" <%= row.role === r.id ? 'selected' : '' %>>@<%= r.name %></option><% }) %></select></div>
+  </div>
+</fieldset>

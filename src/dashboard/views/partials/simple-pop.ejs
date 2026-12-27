@@ -1,0 +1,8 @@
+<%#
+  The Simple setup pop-up. The site script fetches this (…/simple-setup/<module>?part=1), puts it in the page and opens it
+  as a modal <dialog>, built like the setup guide's pop-up (partials/setup-pop.ejs): the focus moves to the title, stays
+  inside, Esc closes it and the focus goes back to the button that opened it. Closing changes nothing.
+%>
+<dialog class="setup-pop ss-pop" id="ss-pop" aria-labelledby="ss-title" data-module="<%= name %>" data-state="<%= state %>">
+  <%- include('simple-form', { mode: 'pop' }) %>
+</dialog>

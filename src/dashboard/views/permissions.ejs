@@ -1,0 +1,69 @@
+<%- include('partials/header', { ownSide: true, title: 'Command permissions' }) %>
+<%- include('partials/shell-open') %>
+<h1 class="page-title">Command permissions</h1>
+<p class="muted">Choose who may use a command, and where. People with <b>Manage Server</b> can always use everything, so you can’t lock yourself out.
+Some commands (like /ban) also need a Discord permission; Discord hides those from members without it.</p>
+
+<% if (!enabled) { %>
+  <div class="notice">Command permissions are switched off, so the rules below are ignored. <a href="/servers/<%= guild.id %>#permissions">Switch them on</a></div>
+<% } %>
+
+<% if (selected) { var r = rule; %>
+  <form class="card" method="post" action="/servers/<%= guild.id %>/permissions/save" id="editor">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input type="hidden" name="command" value="<%= selected.name %>">
+    <div class="card-head">
+      <div>
+        <h2><%= selected.isContext ? selected.name : '/' + selected.name %></h2>
+        <p class="muted meta-row"><span><%= selected.description %></span><span>Module: <%= selected.moduleLabel %></span>
+          <% if (!moduleOn(selected.module)) { %><b>Module is off</b><% } %></p>
+      </div>
+      <a class="btn btn-ghost" href="/servers/<%= guild.id %>/permissions"><%- icon('x') %> Close</a>
+    </div>
+    <div class="fields">
+      <div class="field field-roles"><label><%- icon('check') %> Only these roles may use it <span class="muted">(nothing ticked = everyone)</span></label>
+        <%- include('partials/picker', { name: 'allow', items: roles, selected: r.allow, kind: 'roles' }) %></div>
+      <div class="field field-roles"><label><%- icon('ban') %> These roles may never use it</label>
+        <%- include('partials/picker', { name: 'deny', items: roles, selected: r.deny, kind: 'roles' }) %></div>
+      <div class="field field-channels"><label><%- icon('pin') %> Only in these channels <span class="muted">(nothing ticked = everywhere)</span></label>
+        <%- include('partials/picker', { name: 'channels', items: channels, selected: r.channels, kind: 'channels' }) %></div>
+    </div>
+    <div class="card-foot">
+      <button class="btn btn-ghost" type="submit" name="reset" value="1">Reset to normal</button>
+      <button class="btn" type="submit">Save</button>
+    </div>
+  </form>
+<% } %>
+
+<div class="card">
+  <input type="search" class="cmd-filter" placeholder="Find a command…" aria-label="Find a command" data-focus-big>
+  <table class="table cmd-table">
+    <thead><tr><th>Command</th><th>Module</th><th>Rules</th><th></th></tr></thead>
+    <tbody>
+      <% commands.forEach(function (c) {
+           var rr = rules[c.name];
+           var parts = [];
+           if (rr && rr.allow && rr.allow.length) parts.push(rr.allow.length + ' allowed role' + (rr.allow.length === 1 ? '' : 's'));
+           if (rr && rr.deny && rr.deny.length) parts.push(rr.deny.length + ' blocked');
+           if (rr && rr.channels && rr.channels.length) parts.push(rr.channels.length + ' channel' + (rr.channels.length === 1 ? '' : 's')); %>
+        <tr class="<%= selected && selected.name === c.name ? 'selected' : '' %> <%= moduleOn(c.module) ? '' : 'off' %>">
+          <td><b><%= c.isContext ? c.name : '/' + c.name %></b><br><span class="muted small"><%= c.description %></span></td>
+          <td class="small"><%= c.moduleLabel %><%= moduleOn(c.module) ? '' : ' (off)' %></td>
+          <td class="small"><%= parts.length ? parts.join(' · ') : '—' %><%- c.needsPermission ? ' ' + icon('key') : '' %></td>
+          <td><a class="btn btn-small btn-ghost" href="?command=<%= encodeURIComponent(c.name) %>#editor">Edit</a></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+  <p class="muted small"><%- icon('key') %> = Discord also asks for a permission (e.g. Ban Members) for this command.</p>
+</div>
+
+<script nonce="<%= typeof nonce !== 'undefined' ? nonce : '' %>">
+  var f = document.querySelector('.cmd-filter');
+  f.addEventListener('input', function () {
+    var q = f.value.toLowerCase();
+    document.querySelectorAll('.cmd-table tbody tr').forEach(function (tr) { tr.style.display = tr.textContent.toLowerCase().indexOf(q) !== -1 ? '' : 'none'; });
+  });
+</script>
+<%- include('partials/shell-close') %>
+<%- include('partials/footer') %>

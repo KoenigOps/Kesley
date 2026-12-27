@@ -1,0 +1,97 @@
+<%- include('partials/header', { side: true, title: 'Questboard AI' }) %>
+<%# The owner page of Questboard's AI game master: the AI box (address, model, time limit), a Test with the measured speed,
+    what is asked now, the last errors, the campaigns. Owner only. %>
+<%
+  var S = st.settings;
+  var csrfField = '<input type="hidden" name="_csrf" value="' + csrf + '">';
+  var ago = function (ms) { var s = Math.max(0, Math.round((now - ms) / 1000)); return s < 90 ? s + ' s ago' : s < 5400 ? Math.round(s / 60) + ' min ago' : s < 172800 ? Math.round(s / 3600) + ' h ago' : Math.round(s / 86400) + ' days ago'; };
+  var secs = function (ms) { return ms >= 60000 ? (Math.round(ms / 6000) / 10) + ' min' : (Math.round(ms / 100) / 10) + ' s'; };
+  var pill = !st.ready ? '' : st.health.state === 'ok' ? 'pill-on' : st.health.state === 'away' ? 'pill-warn' : '';
+  var word = !st.ready ? 'Not set up' : st.health.state === 'ok' ? 'Answering' : st.health.state === 'away' ? 'Away' : 'Not asked yet';
+  var T = st.lastTest;
+  var KIND = { round: 'a round', open: 'an opening', redo: 'a redo', colour: 'a fight’s colour', draft: 'a backstory draft', compress: 'a shorter summary', test: 'your test' };
+%>
+<%# The page's own styles: only the bot owner ever loads them, so they are not in style.css. %>
+<style>
+.qa-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 16px; }
+.qa-fields .field { min-width: 0; }
+.qa-fields .field input { width: 100%; min-width: 0; }
+.qa-fields .field small { display: block; margin-top: 4px; overflow-wrap: anywhere; }
+.qa-line { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
+.qa-facts { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 6px 16px; margin: 8px 0 0; }
+.qa-facts dt { color: var(--muted); min-width: 0; overflow-wrap: anywhere; }
+.qa-facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.qa-list { margin: 8px 0 0; padding-left: 18px; }
+.qa-list li { overflow-wrap: anywhere; margin-bottom: 4px; }
+.qa-sample { overflow-wrap: anywhere; border-left: 3px solid var(--border); padding-left: 10px; margin: 8px 0 0; }
+@media (max-width: 760px) { .qa-fields { grid-template-columns: minmax(0, 1fr); } .qa-facts { grid-template-columns: minmax(0, 1fr); gap: 0 0; } .qa-facts dd { margin-bottom: 8px; } }
+</style>
+<div class="owner-page">
+  <div class="module-head">
+    <h1 class="page-title"><%- icon('gear') %> Questboard AI</h1>
+    <span class="tp-actions"><a class="btn btn-ghost btn-small" href="/owner"><%- icon('shield') %> Owner panel</a></span>
+  </div>
+  <p class="muted module-desc">Only you can see this page. The AI game master of Questboard is a language model on a machine of your own; the bot asks it over your private network, one request at a time. Nothing about players is sent anywhere else.</p>
+
+  <section class="panel" id="box">
+    <h2 class="panel-title">The AI box <span class="pill <%= pill %>"><%= word %></span></h2>
+    <p><b><%= words %></b></p>
+    <form method="post" action="/owner/questboard/settings">
+      <%- csrfField %>
+      <div class="qa-fields">
+        <div class="field"><label for="qa_url">Address</label><input id="qa_url" type="text" name="url" maxlength="200" value="<%= S.url %>" placeholder="<%= st.suggest.url %>" autocomplete="off" spellcheck="false"><small class="muted">Ollama’s address on your machine, like <%= st.suggest.url %>. Empty switches the AI game master off.</small></div>
+        <div class="field"><label for="qa_model">Model</label><input id="qa_model" type="text" name="model" maxlength="80" value="<%= S.model %>" placeholder="<%= st.suggest.model %>" autocomplete="off" spellcheck="false"><small class="muted">The model’s name on the box, like <%= st.suggest.model %>.</small></div>
+        <div class="field"><label for="qa_limit">Time limit of one request (minutes)</label><input id="qa_limit" type="number" name="limitMin" min="<%= st.limits.min %>" max="<%= st.limits.max %>" step="1" value="<%= S.limitMin %>" inputmode="numeric"><small class="muted">From <%= st.limits.min %> to <%= st.limits.max %>. After it the round waits and the thread says the game master is away.</small></div>
+      </div>
+      <div class="qa-line"><button class="btn btn-primary" type="submit">Save</button><span class="muted small">Counts at once, without a restart. Thinking is switched off in every request.</span></div>
+    </form>
+  </section>
+
+  <section class="panel" id="test">
+    <h2 class="panel-title">Test <% if (st.testing) { %><span class="pill pill-warn">Running</span><% } %></h2>
+    <p class="muted small">Asks the box for its list of models, then for two sentences, and measures how fast it reads and writes. It waits its turn behind a round that is being written.</p>
+    <form method="post" action="/owner/questboard/test" class="qa-line"><%- csrfField %><button class="btn" type="submit" <%= st.ready && !st.testing ? '' : 'disabled' %>>Test the box</button><% if (!st.ready) { %><span class="muted small">Fill in the address and the model first.</span><% } %><% if (st.testing) { %><span class="muted small">Started <%= ago(st.testing.since) %>; this page looks again by itself.</span><% } %></form>
+    <% if (T) { %>
+    <dl class="qa-facts">
+      <dt>Last test</dt><dd><%= ago(T.at) %>, <%= T.url %> · <%= T.model %>: <b><%= T.ok ? 'it answers' : 'it failed' %></b><%= T.took ? ' (' + secs(T.took) + ')' : '' %></dd>
+      <% if (T.error) { %><dt>What went wrong</dt><dd><%= T.error %></dd><% } %>
+      <% if (T.stats) { %>
+      <dt>Writes</dt><dd><%= T.stats.writeRate ? T.stats.writeRate + ' tokens a second' : 'not reported' %> (<%= T.stats.evalTokens %> tokens)</dd>
+      <dt>Reads a prompt at</dt><dd><%= T.stats.readRate ? T.stats.readRate + ' tokens a second' : 'not reported' %> (<%= T.stats.promptTokens %> tokens)</dd>
+      <dt>Loading the model took</dt><dd><%= secs(T.stats.loadMs) %></dd>
+      <% } %>
+      <% if (T.models && T.models.length) { %><dt>Models on the box</dt><dd><%= T.models.join(', ') %></dd><% } %>
+    </dl>
+    <% if (T.sample) { %><p class="qa-sample muted"><%= T.sample %></p><% } %>
+    <% } else { %><p class="muted">No test yet.</p><% } %>
+  </section>
+
+  <section class="panel" id="now">
+    <h2 class="panel-title">Right now</h2>
+    <dl class="qa-facts">
+      <dt>Being asked</dt><dd><%= st.busy ? (KIND[st.busy.kind] || st.busy.kind) + ': ' + st.busy.label + ' (since ' + ago(st.busy.since) + ', ' + st.busy.tokens + ' pieces of answer so far)' : 'nothing' %></dd>
+      <dt>Waiting their turn</dt><dd><%= st.queued.length ? st.queued.map(function (q) { return (KIND[q.kind] || q.kind) + ': ' + q.label; }).join(' · ') : 'nothing' %></dd>
+      <dt>Since the bot started</dt><dd><%= st.counts.ok %> answered · <%= st.counts.away %> without an answer · <%= st.counts.slow %> over the time limit · <%= st.counts.bad %> unreadable · <%= st.counts.cancelled %> stopped</dd>
+      <% if (st.lastOk) { %><dt>Last answer</dt><dd><%= ago(st.lastOk.at) %> (<%= KIND[st.lastOk.kind] || st.lastOk.kind %>): <%= secs(st.lastOk.stats.ms) %><%= st.lastOk.stats.writeRate ? ', writing ' + st.lastOk.stats.writeRate + ' tokens a second' : '' %><%= st.lastOk.stats.promptTokens ? ', ' + st.lastOk.stats.promptTokens + ' prompt tokens read' : '' %></dd><% } %>
+    </dl>
+  </section>
+
+  <section class="panel" id="campaigns">
+    <h2 class="panel-title">Campaigns</h2>
+    <% if (!campaigns.length) { %><p class="muted">The AI game master is not allowed in any server. The switch (Questboard AI) is on the <a href="/owner">owner panel</a>, in the Servers list.</p><% } else { %>
+    <ul class="qa-list">
+      <% campaigns.forEach(function (c) { %>
+      <li><b><%= c.guild %></b><%= c.here ? '' : ' (the bot is not there now)' %><%= c.module ? '' : ' (its Questboard module is off)' %>: <% if (!c.title) { %>no campaign<% } else { %>“<%= c.title %>” · <%= c.state %><%= c.round ? ', round ' + c.round : '' %> · game master: <b><%= c.gm === 'ai' ? (st.ready ? 'the AI' : 'the AI (not set up: the host narrates)') : 'a member' %></b><%= c.gm === 'ai' ? ' · replies ' + c.length.toLowerCase() : '' %><%= c.job ? ' · ' + c.job + (c.why ? ': ' + c.why : '') : '' %><% if (c.refused.length) { %><br><span class="muted small">From its last reply, not applied: <%= c.refused.join('; ') %></span><% } %><% } %></li>
+      <% }); %>
+    </ul>
+    <% } %>
+  </section>
+
+  <section class="panel" id="errors">
+    <h2 class="panel-title">Last errors</h2>
+    <% if (!st.errors.length) { %><p class="muted">None since the bot started.</p><% } else { %>
+    <ul class="qa-list"><% st.errors.forEach(function (e) { %><li><%= ago(e.at) %> · <%= e.label || e.kind %>: <%= e.error %></li><% }); %></ul>
+    <% } %>
+  </section>
+</div>
+<%- include('partials/footer') %>

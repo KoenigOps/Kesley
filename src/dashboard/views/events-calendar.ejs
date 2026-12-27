@@ -1,0 +1,71 @@
+<%- include('partials/header', { side: true, title: title }) %>
+<%# A server's events calendar. A month grid (Monday first) on a wide screen and a week-by-week list on a phone (and on the
+    List tab); times in the visitor's own zone (the page's script asks for it once; without the script, the member's /time
+    set zone or the server's); repeats shown as planned; each event links to its public page. Members only by default,
+    public with the Events setting. Theme variables only. %>
+<div class="cal-page">
+  <div class="gw-server">
+    <% if (server.icon) { %><img src="<%= server.icon %>" alt=""><% } %>
+    <span class="muted">Events in <b><%= server.name %></b></span>
+  </div>
+  <% if (locked) { %>
+    <section class="panel cal-locked">
+      <h1 class="page-title">Calendar</h1>
+      <% if (loggedIn) { %>
+        <p>The calendar of <b><%= server.name %></b> is for its members.</p>
+      <% } else { %>
+        <p>The calendar of <b><%= server.name %></b> is for its members. <a href="<%= loginUrl %>">Log in with Discord</a> to see it.</p>
+      <% } %>
+    </section>
+  <% } else { var base = '/calendar/' + server.id; var q = 'month=' + data.key + tzq; %>
+    <div class="cal-head" data-cal-tz="<%= zone.tz %>">
+      <h1 class="page-title">Calendar</h1>
+      <div class="cal-nav" role="group" aria-label="Month">
+        <a class="btn btn-ghost btn-small" href="<%= base %>?month=<%= data.prev %><%= view === 'list' ? '&view=list' : '' %><%= tzq %>" aria-label="Previous month">‹</a>
+        <span class="cal-month"><%= monthName %></span>
+        <a class="btn btn-ghost btn-small" href="<%= base %>?month=<%= data.after %><%= view === 'list' ? '&view=list' : '' %><%= tzq %>" aria-label="Next month">›</a>
+        <% if (data.key !== todayKey) { %><a class="btn btn-ghost btn-small" href="<%= base %>?<%= view === 'list' ? 'view=list' : '' %><%= tzq %>">Today</a><% } %>
+      </div>
+    </div>
+    <%- include('partials/cal-tabs', { active: view, base: base, q: q, showMe: member }) %>
+    <p class="muted small cal-zone">Times are in <%= zone.from === 'yours' ? 'your time zone' : 'the server’s time zone' %> (<%= zone.tz %>).<%= isPublic ? ' This calendar is public.' : ' Only members of the server see this calendar.' %>
+      <% if (manager) { %> <a href="/servers/<%= server.id %>/events">Manage events</a><% } %></p>
+    <% if (!data.count) { %><p class="muted cal-empty">No events in <%= monthName %>.</p><% } %>
+    <% var entryText = function (e) { return e.clock + ' ' + e.title + (e.status === 'cancelled' ? ' (cancelled)' : e.planned ? ' (planned repeat)' : ''); }; %>
+    <% if (view === 'month') { %>
+    <div class="cal-grid-wrap">
+      <table class="cal-grid">
+        <caption class="sr-only">Events in <%= monthName %>, a week per row</caption>
+        <thead><tr><% ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].forEach(function (d) { %><th scope="col"><%= d %></th><% }) %></tr></thead>
+        <tbody>
+          <% data.weeks.forEach(function (w) { %><tr>
+            <% w.forEach(function (d) { %><td class="<%= d.inMonth ? '' : 'cal-out' %><%= d.today ? ' cal-today' : '' %>">
+              <span class="cal-day"<%- d.today ? ' aria-current="date"' : '' %>><%= d.day %></span>
+              <% d.entries.slice(0, 4).forEach(function (e) { %>
+                <a class="cal-ev cal-<%= e.status %><%= e.fav ? ' cal-fav' : '' %>" href="/event/<%= e.id %>" title="<%= entryText(e) %>"><span class="cal-clock"><%= e.clock %></span> <%= e.fav ? '⭐ ' : '' %><%= e.planned ? '🔁 ' : '' %><%= e.title %></a>
+              <% }) %>
+              <% if (d.entries.length > 4) { %><a class="cal-more small" href="<%= base %>?view=list&<%= q %>#d-<%= d.iso %>">+<%= d.entries.length - 4 %> more</a><% } %>
+            </td><% }) %>
+          </tr><% }) %>
+        </tbody>
+      </table>
+    </div>
+    <% } %>
+    <div class="cal-list<%= view === 'month' ? ' cal-list-phone' : '' %>">
+      <% data.list.forEach(function (wk) { %>
+        <section class="cal-week" aria-label="Week of <%= wk.from %>">
+          <% wk.days.forEach(function (d) { %>
+            <h2 class="cal-date" id="d-<%= d.iso %>"><time datetime="<%= d.iso %>"><%= ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][d.weekday] %> <%= d.day %> <%= monthName.split(' ')[0] %></time></h2>
+            <ul class="cal-items">
+              <% d.entries.forEach(function (e) { %><li class="cal-item cal-<%= e.status %>">
+                <a href="/event/<%= e.id %>"><span class="cal-clock"><%= e.clock %></span> <b><%= e.fav ? '⭐ ' : '' %><%= e.title %></b></a>
+                <span class="muted small"><%= e.status === 'cancelled' ? 'Cancelled' : e.status === 'ended' ? 'Ended' : e.planned ? '🔁 Planned repeat: its post goes up when the one before it ends' : (e.repeat ? '🔁 Repeats' : '') %><% var pl = placeOf(e); if (pl) { %><%= (e.status !== 'open' || e.planned || e.repeat) ? ' · ' : '' %><%= pl %><% } %></span>
+              </li><% }) %>
+            </ul>
+          <% }) %>
+        </section>
+      <% }) %>
+    </div>
+  <% } %>
+</div>
+<%- include('partials/footer') %>

@@ -1,0 +1,130 @@
+{
+  "id": "goblin_boss_tent",
+  "name": "The Goblin Boss’s Tent",
+  "kind": "camp",
+  "picture": "goblin-camp",
+  "slot": "guardian",
+  "depth": [
+    5,
+    5
+  ],
+  "weight": 2,
+  "text": "The biggest tent has a crooked crown painted on it. Inside, a goblin in a breastplate three sizes too large sits on a throne of crates, and six smaller goblins turn to look at you.",
+  "choices": [
+    {
+      "id": "fight",
+      "type": "fight",
+      "label": "Challenge the boss",
+      "emoji": "⚔️",
+      "roll": {
+        "attack": 12
+      },
+      "success": {
+        "text": "One clean blow rings his breastplate like a bell. The six small goblins cheer for you, the fickle things, and hand over the tribute chest.",
+        "loot": "large",
+        "tags": [
+          "defeat:goblin:1",
+          "guardian",
+          "chest"
+        ],
+        "drop": "guardian"
+      },
+      "partial": {
+        "text": "He goes down on the third try, and his friends did not all stay out of it. The tribute chest is yours.",
+        "loot": "large",
+        "hit": "medium",
+        "tags": [
+          "defeat:goblin:1",
+          "guardian",
+          "chest"
+        ]
+      },
+      "failure": {
+        "text": "All seven of them. It was never going to be a duel. They throw you out the back, which is at least the way down.",
+        "hit": "heavy"
+      }
+    },
+    {
+      "id": "deal",
+      "type": "talk",
+      "label": "Offer a trade deal",
+      "emoji": "💬",
+      "roll": {
+        "skill": "persuasion",
+        "dc": 12
+      },
+      "success": {
+        "text": "You sell them their own stolen spoons back, at a profit, and leave as an honoured guest.",
+        "loot": "medium",
+        "tags": [
+          "guardian"
+        ]
+      },
+      "partial": {
+        "text": "They cannot follow the sums. They let you through to make it stop."
+      },
+      "failure": {
+        "text": "They understand one word of it: “pay”. You do, and they kick you down the stairs for good measure.",
+        "toll": 20,
+        "hit": "medium"
+      }
+    },
+    {
+      "id": "sneak",
+      "type": "sneak",
+      "label": "Sneak round the back",
+      "emoji": "🤫",
+      "roll": {
+        "skill": "stealth",
+        "dc": 13
+      },
+      "success": {
+        "text": "Under the tent wall, past the throne of crates, and out with the tribute chest under your arm.",
+        "loot": "medium",
+        "tags": [
+          "guardian",
+          "chest"
+        ]
+      },
+      "partial": {
+        "text": "Under the tent wall and out the other side. Nobody looks round."
+      },
+      "failure": {
+        "text": "The tent peg you trip on is tied to a bell.",
+        "hit": "heavy"
+      }
+    },
+    {
+      "id": "chest",
+      "type": "lock",
+      "label": "Pick the tribute chest",
+      "emoji": "🗝️",
+      "only": [
+        "rogue"
+      ],
+      "roll": {
+        "skill": "sleight_of_hand",
+        "dc": 10
+      },
+      "success": {
+        "text": "From under the tent wall, by feel, while the boss makes a speech. The lock gives, the chest empties, and the speech goes on.",
+        "loot": "large",
+        "tags": [
+          "guardian",
+          "chest"
+        ]
+      },
+      "partial": {
+        "text": "The lock gives with a click that makes seven heads turn. You leave with one fistful and all your fingers.",
+        "loot": "small",
+        "tags": [
+          "guardian"
+        ]
+      },
+      "failure": {
+        "text": "The chest has a goblin in it. A small one, for security.",
+        "hit": "medium"
+      }
+    }
+  ]
+}

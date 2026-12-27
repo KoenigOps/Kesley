@@ -1,0 +1,67 @@
+{
+  "id": "shrine_spring",
+  "name": "The Shrine of the Spring",
+  "kind": "shrine",
+  "picture": "shrine",
+  "slot": "room",
+  "depth": [
+    2,
+    9
+  ],
+  "weight": 2,
+  "text": "Water runs from a carved stone mouth into a basin, clear and cold. Someone has left flowers here, and they are fresh.",
+  "choices": [
+    {
+      "id": "drink",
+      "type": "safe",
+      "label": "Drink",
+      "emoji": "💧",
+      "success": {
+        "text": "The cold goes all the way down and takes the ache with it.",
+        "heal": "little"
+      }
+    },
+    {
+      "id": "flask",
+      "type": "skill",
+      "label": "Fill a flask",
+      "emoji": "🫗",
+      "roll": {
+        "skill": "medicine",
+        "dc": 11
+      },
+      "success": {
+        "text": "You know what this is. Bottled, it will keep.",
+        "potion": 1
+      },
+      "partial": {
+        "text": "It loses something in the flask, so you drink it here.",
+        "heal": "little"
+      },
+      "failure": {
+        "text": "By the time it is in the flask it is only water."
+      }
+    },
+    {
+      "id": "flowers",
+      "type": "skill",
+      "label": "Leave flowers of your own",
+      "emoji": "🌼",
+      "roll": {
+        "skill": "religion",
+        "dc": 10
+      },
+      "success": {
+        "text": "The water runs a little brighter. So do you.",
+        "bless": true
+      },
+      "partial": {
+        "text": "A quiet moment, and you feel better for it.",
+        "heal": "little"
+      },
+      "failure": {
+        "text": "You have no flowers. You leave a nice pebble. Nothing happens."
+      }
+    }
+  ]
+}

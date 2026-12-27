@@ -1,0 +1,104 @@
+<%- include('partials/header', { ownSide: true, title: 'Trivia queue · ' + guild.name }) %>
+<%- include('partials/guild-top', { crumb: true }) %>
+<div class="layout">
+  <%- include('partials/sidebar', { current: 'games' }) %>
+  <div class="module-page">
+    <div class="module-head">
+      <h1 class="page-title"><a href="/servers/<%= guild.id %>/m/games" class="crumb-link">Games</a> / Trivia queue</h1>
+    </div>
+<% if (editing) { var q = editing, ans = answersOf(q); %>
+    <form method="post" action="/servers/<%= guild.id %>/trivia/edit" class="panels">
+      <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= q.id %>">
+      <section class="panel">
+        <h3 class="panel-title">Edit question #<%= q.id %> <span class="badge"><%= q.status %></span></h3>
+        <% if (!q.guild_id) { %><p class="muted small">This question is part of the starting list. A change here changes it for every server the bot is in.</p><% } %>
+        <% if (q.status === 'approved') { %><p class="muted small">This question is already in use. Your change is written to the change history.</p><% } %>
+        <div class="fields">
+          <div class="field field-wide"><label>Question</label><textarea name="question" rows="2" maxlength="<%= FIELD.q %>" required><%= q.question %></textarea></div>
+          <% ans.forEach(function (a, n) { %>
+          <div class="field"><label>Answer <%= n + 1 %><%= n === q.correct ? ' (correct)' : '' %></label><input type="text" name="a<%= n + 1 %>" value="<%= a %>" maxlength="<%= FIELD.answer %>" required></div>
+          <% }) %>
+          <div class="field"><label>The correct answer is</label><select name="correct"><% [1, 2, 3, 4].forEach(function (n) { %><option value="<%= n - 1 %>" <%= q.correct === n - 1 ? 'selected' : '' %>>Answer <%= n %></option><% }) %></select></div>
+          <div class="field"><label>Category</label><input type="text" name="category" value="<%= q.category %>" maxlength="30" list="tcats"><datalist id="tcats"><% categories.forEach(function (c) { %><option value="<%= c %>"><% }) %></datalist></div>
+          <div class="field field-wide"><label>Explanation (optional, shown after the answer)</label><textarea name="explanation" rows="2" maxlength="<%= FIELD.explanation %>"><%= q.explanation %></textarea></div>
+        </div>
+      </section>
+      <div class="save-bar panel-full">
+        <a class="btn btn-ghost" href="/servers/<%= guild.id %>/trivia">Back</a>
+        <button class="btn" type="submit"><%- icon('check') %> Save question</button>
+      </div>
+    </form>
+<% } else { %>
+    <% if (!reviewChannel) { %><div class="notice notice-warn"><p>No staff channel is picked yet, so new suggestions are not accepted. Pick one in <a href="/servers/<%= guild.id %>/m/games">Games → Trivia</a>.</p></div><% } %>
+    <section class="panel" id="pending">
+      <h3 class="panel-title">Waiting for review <span class="badge"><%= pending.length %></span></h3>
+      <% if (!pending.length) { %><p class="muted small">No suggestions are waiting.</p><% } %>
+      <% pending.forEach(function (q) { var ans = answersOf(q); %>
+      <div class="trivia-q" data-pending>
+        <p><strong><%= q.question %></strong></p>
+        <ol class="muted small">
+          <% ans.forEach(function (a, n) { %><li <%= n === q.correct ? 'style="font-weight:600"' : '' %>><%= a %><%= n === q.correct ? ' ✅' : '' %></li><% }) %>
+        </ol>
+        <% if (q.explanation) { %><p class="muted small">💡 <%= q.explanation %></p><% } %>
+        <p class="muted small">Suggested by <%= q.suggested_name || 'a member' %> · <%= new Date(q.created_at).toISOString().slice(0, 16).replace('T', ' ') %> UTC · <%= ['🟢 Easy', '🟡 Medium', '🔴 Hard'][(q.level >= 1 && q.level <= 3 ? q.level : 2) - 1] %> (as suggested; approving keeps it, the list editor changes it)</p>
+        <div class="trivia-actions" style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:end">
+          <form method="post" action="/servers/<%= guild.id %>/trivia/approve" style="display:flex;gap:.4rem;align-items:end">
+            <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= q.id %>">
+            <div class="field"><label>Category</label><select name="category"><% categories.forEach(function (c) { %><option value="<%= c %>" <%= c === (q.category || 'History') ? 'selected' : '' %>><%= c %></option><% }) %></select></div>
+            <button class="btn" type="submit"><%- icon('check') %> Approve</button>
+          </form>
+          <form method="post" action="/servers/<%= guild.id %>/trivia/deny" style="display:flex;gap:.4rem;align-items:end">
+            <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= q.id %>">
+            <div class="field"><label>Reason (optional, sent to the member)</label><input type="text" name="reason" maxlength="200"></div>
+            <button class="btn btn-ghost btn-danger" type="submit" data-confirm="Deny this question?"><%- icon('trash') %> Deny</button>
+          </form>
+          <a class="btn btn-ghost" href="?edit=<%= q.id %>">Edit</a>
+        </div>
+      </div>
+      <hr>
+      <% }) %>
+    </section>
+
+    <section class="panel" id="approved">
+      <div class="store-head">
+        <div><h3 class="panel-title">Approved questions <span class="badge"><%= approved.length %></span></h3>
+          <p class="panel-desc">/game trivia asks from <strong><%= active %></strong>. Change that in <a href="/servers/<%= guild.id %>/m/games">Games → Trivia</a>. To switch questions off, add your own or import a file: <a href="/servers/<%= guild.id %>/lists/trivia">Edit this list</a>.</p></div>
+        <form method="get" class="store-tools">
+          <select name="category" aria-label="Category" data-plain>
+            <option value="">All categories</option>
+            <% categories.forEach(function (c) { %><option value="<%= c %>" <%= c === filter ? 'selected' : '' %>><%= c %> (<%= perCategory[c] || 0 %>)</option><% }) %>
+          </select>
+          <button class="btn btn-ghost" type="submit">Filter</button>
+        </form>
+      </div>
+      <% if (!approved.length) { %><p class="muted small">No approved questions in this category.</p><% } %>
+      <%# In the sideways-scrolling box the other tables use, so the page itself never scrolls sideways on a phone %>
+      <div class="table-wrap" data-approved-wrap><table class="table" data-approved>
+        <thead><tr><th>#</th><th>Question</th><th>Right answer</th><th>Category</th><th>From</th><th></th></tr></thead>
+        <tbody>
+        <% approved.forEach(function (q) { %>
+          <tr>
+            <td><%= q.id %></td>
+            <td><%= q.question %></td>
+            <td><%= answersOf(q)[q.correct] %></td>
+            <td><%= q.category %></td>
+            <td class="muted small"><%= q.guild_id ? (q.suggested_by ? (q.suggested_name || 'a member') : 'this server') : 'starting list' %><%= !q.guild_id && off.has(q.seed) ? ' · off here' : '' %></td>
+            <td><% if (q.guild_id || owner) { %><a class="btn btn-ghost" href="?edit=<%= q.id %>">Edit</a><% } else { %><span class="muted small">built in</span><% } %></td>
+          </tr>
+        <% }) %>
+        </tbody>
+      </table></div>
+    </section>
+
+    <% if (denied.length) { %>
+    <section class="panel">
+      <h3 class="panel-title">Recently denied</h3>
+      <ul class="muted small">
+        <% denied.forEach(function (q) { %><li>“<%= q.question.slice(0, 100) %>” by <%= q.suggested_name || 'a member' %><%= q.reason ? ' · ' + q.reason : '' %> · <a href="?edit=<%= q.id %>">Edit</a></li><% }) %>
+      </ul>
+    </section>
+    <% } %>
+<% } %>
+  </div>
+</div>
+<%- include('partials/footer') %>

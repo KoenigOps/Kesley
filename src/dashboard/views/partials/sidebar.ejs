@@ -1,0 +1,96 @@
+<%
+  // The menu holds what this member may open, asked at the one door (access.js can()). With everything (Manage Server,
+  // or Edit on every column) it is the whole menu. Otherwise: the pages of their columns, their modules (when they have
+  // any), and "Your access".
+  var canDo = typeof can === 'function' ? can : function (what) { return typeof access !== 'undefined' && access && (access.full || (what === 'mg_tickets' && access.tickets) || (what === 'mg_applications' && access.applications) || (what === 'mg_giveaways' && access.giveaways) || (what === 'mg_events' && access.events)); };
+  var limitedSide = typeof access !== 'undefined' && access && !access.full;
+  var someModules = limitedSide && canDo('modules');
+  var gid = guild.id;
+  var path = typeof here !== 'undefined' ? here : '';
+  var base = '/servers/' + gid;
+  // Overview shows how many things need attention (hidden at zero, like the other counts)
+  var attCount = (!limitedSide || someModules) && typeof attentionOf === 'function' ? attentionOf().count : 0;
+  var top = limitedSide ? [] : [
+    { href: base, icon: 'grid', label: 'Overview', exact: true, count: attCount, unit: ['thing needs attention', 'things need attention'], attr: 'data-attention-left' },
+    { href: base + '/why', icon: 'flask', label: 'Why isn’t this working?' }, // the checker, under Overview
+    { href: base + '/tickets', icon: 'ticket', label: 'Tickets' },
+    { href: base + '/events', icon: 'clock', label: 'Manage events' }, // quick access, always shown
+    { href: base + '/moderation-log', icon: 'ban', label: 'Moderation log' }, // the cases and staff notes, as a list
+    { href: base + '/analytics', icon: 'chart', label: 'Analytics' },
+    { href: base + '/commands', icon: 'terminal', label: 'Commands' },
+    { href: base + '/applications', icon: 'form', label: 'Application forms' },
+    { href: base + '/automod-rules', icon: 'shield', label: 'Discord AutoMod' },
+    { href: base + '/history', icon: 'history', label: 'Change history' },
+    { href: base + '/errors', icon: 'alert', label: 'Bot errors' },
+    { href: base + '/backup', icon: 'download', label: 'Export / import' }
+  ];
+  // Questboard is a normal module; its campaigns page shows in the menu while the module is on (before Change history)
+  if (!limitedSide && typeof questboardOn === 'function' && questboardOn(gid)) top.splice(top.length - 3, 0, { href: base + '/questboard', icon: 'book', label: 'Questboard campaigns' });
+  // The access grid, for the people who may change it (Administrators and the server owner)
+  if (!limitedSide && canDo('editor')) top.splice(top.length - 2, 0, { href: base + '/access', icon: 'users', label: 'Access control' });
+  if (limitedSide) {
+    if (someModules) {
+      top.push({ href: base, icon: 'grid', label: 'Overview', exact: true, count: attCount, unit: ['thing needs attention', 'things need attention'], attr: 'data-attention-left' });
+      top.push({ href: base + '/why', icon: 'flask', label: 'Why isn’t this working?' });
+    }
+    if (canDo('mg_tickets')) top.push({ href: base + '/tickets', icon: 'ticket', label: 'Ticket management' });
+    if (canDo('mg_applications')) top.push({ href: base + '/application-submissions', icon: 'form', label: 'Application submissions' });
+    if (canDo('mg_giveaways')) top.push({ href: base + '/giveaways', icon: 'gift', label: 'Giveaways' });
+    if (canDo('mg_events')) top.push({ href: base + '/events', icon: 'clock', label: 'Manage events' }); // event managers
+    if (canDo('moderation')) top.push({ href: base + '/moderation-log', icon: 'ban', label: 'Moderation log' });
+    if (typeof analyticsOpen === 'undefined' || analyticsOpen) top.push({ href: base + '/analytics', icon: 'chart', label: 'Analytics' }); // only with one of its tabs
+    if (canDo('commands')) top.push({ href: base + '/commands', icon: 'terminal', label: 'Commands' });
+    if (canDo('applications')) top.push({ href: base + '/applications', icon: 'form', label: 'Application forms' });
+    if (canDo('automod')) top.push({ href: base + '/automod-rules', icon: 'shield', label: 'Discord AutoMod' });
+    // The same for someone with the Questboard column
+    if (canDo('questboard') && typeof questboardOn === 'function' && questboardOn(gid)) top.push({ href: base + '/questboard', icon: 'book', label: 'Questboard campaigns' });
+    if (someModules) top.push({ href: base + '/history', icon: 'history', label: 'Change history' });
+    if (canDo('bot_errors')) top.push({ href: base + '/errors', icon: 'alert', label: 'Bot errors' });
+    top.push({ href: base + '/my-access', icon: 'users', label: 'Your access' }); // what you may open and edit here
+  }
+  // The setup guide, for administrators only (server.js gives everyone else no setupGuide at all). The count is the
+  // number of must-do steps that are left; it is hidden at zero.
+  var sideGuide = !limitedSide && typeof setupGuide !== 'undefined' && setupGuide ? setupGuide : null;
+  if (sideGuide) top.splice(1, 0, { href: base + '/setup-guide', icon: 'checklist', label: 'Setup guide', count: sideGuide.left });
+  // Simple setup, for everyone who can edit module settings. The count is the number of modules that are off and that it
+  // can switch on; it is hidden at zero, the link stays. Also with Edit on some modules (their own count).
+  var sideSimple = (!limitedSide || someModules) && typeof simpleLeft === 'number' ? simpleLeft : null;
+  if (sideSimple !== null) top.splice(sideGuide ? 2 : 1, 0, { href: base + '/simple-setup', icon: 'wand', label: 'Simple setup', count: sideSimple, unit: ['module to switch on', 'modules to switch on'] });
+  var isHere = function (l) { return l.exact ? path === l.href : (path === l.href || path.indexOf(l.href + '/') === 0); };
+  var topActive = top.some(isHere);
+  var cur = typeof current !== 'undefined' ? current : null;
+  // The module groups hold only the modules this member may open
+  var sideGroups = !limitedSide ? groups : !someModules ? [] : groups.map(function (grp) { return { key: grp.key, label: grp.label, modules: grp.modules.filter(function (n) { return canDo(n); }) }; }).filter(function (grp) { return grp.modules.length; });
+%>
+<div class="side-backdrop" id="side-backdrop"></div>
+<aside class="sidebar" id="sidebar" data-guild="<%= guild.name %>" aria-label="Menu">
+  <% if (!limitedSide || someModules) { %>
+    <label class="side-search"><%- icon('search') %><input type="search" id="side-search" placeholder="Find a page or module…" autocomplete="off" aria-label="Find a page or module"></label>
+  <% } %>
+  <nav class="side-top">
+    <% top.forEach(function (l) { %>
+      <a href="<%= l.href %>" class="side-link <%= isHere(l) ? 'current' : '' %><%= l.count ? ' has-num' : '' %>" data-name="<%= l.label.toLowerCase() %>" title="<%= l.label %><%= l.count ? ': ' + l.count + ' ' + (l.unit ? l.unit[l.count === 1 ? 0 : 1] : (l.count === 1 ? 'step left' : 'steps left')) : '' %>"><%- icon(l.icon) %><span><%= l.label %></span><% if (l.count) { %><b class="side-num" <%- l.attr || (l.unit ? 'data-simple-left' : 'data-setup-left') %>="<%= l.count %>"><%= l.count %><span class="sr-only"> <%= l.unit ? l.unit[l.count === 1 ? 0 : 1] : (l.count === 1 ? 'step left' : 'steps left') %></span></b><% } %></a>
+    <% }) %>
+    <% if (limitedSide) { %><span class="badge side-badge">limited access</span><% } %>
+  </nav>
+  <% if (!limitedSide || someModules) { %>
+    <div class="side-modules">
+      <% sideGroups.forEach(function (grp) {
+           var onCount = grp.modules.filter(function (n) { return modules[n].alwaysOn || settings[n].enabled; }).length;
+           var hasCurrent = !topActive && cur && grp.modules.indexOf(cur) !== -1; %>
+        <details class="side-sec" data-key="<%= grp.key %>" <%= hasCurrent ? 'open data-current' : '' %>>
+          <%# The icon shows in the folded strip, where a group is one icon that opens the menu at that group %>
+          <summary title="<%= grp.label %>"><span class="side-gic"><%- icon(({ safety: 'shield', members: 'users', community: 'chat', engagement: 'star', tools: 'sliders', bot: 'gear' })[grp.key] || 'grid') %></span><span class="side-group"><%= grp.label %></span><span class="side-count"><%= onCount %>/<%= grp.modules.length %></span><%- icon('chevron', 'side-chev') %></summary>
+          <% grp.modules.forEach(function (n) { %>
+            <a href="<%= base %>/m/<%= n %>" class="side-link <%= !topActive && cur === n ? 'current' : '' %>" data-name="<%= modules[n].label.toLowerCase() %>">
+              <span class="dot <%= (modules[n].alwaysOn || settings[n].enabled) ? 'on' : '' %>" title="<%= (modules[n].alwaysOn || settings[n].enabled) ? 'On' : 'Off' %>"></span><span><%= modules[n].label %></span>
+            </a>
+          <% }) %>
+        </details>
+      <% }) %>
+      <p class="side-none muted small" hidden>Nothing found.</p>
+    </div>
+  <% } %>
+  <%# The public pages (Home, Commands, What's new…) are reachable from every server page too %>
+  <div class="side-modules side-about"><%- include('sitemenu', { as: 'group' }) %></div>
+</aside>

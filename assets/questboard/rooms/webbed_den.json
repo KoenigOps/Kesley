@@ -1,0 +1,87 @@
+{
+  "id": "webbed_den",
+  "name": "The Webbed Den",
+  "kind": "lair",
+  "picture": "monster-lair",
+  "slot": "room",
+  "depth": [
+    3,
+    9
+  ],
+  "weight": 3,
+  "text": "Webs hang like curtains, thick as rope, and bundles the size of a man sway in them. Above you, eight eyes catch the light.",
+  "textFamily": "Webs hang like curtains, thick as rope, and bundles the size of a barrel sway in them. Above you, eight eyes catch the light.",
+  "choices": [
+    {
+      "id": "fight",
+      "type": "fight",
+      "label": "Fight",
+      "emoji": "⚔️",
+      "roll": {
+        "attack": 12
+      },
+      "success": {
+        "text": "The giant spider drops, thinks better of it, and climbs back into the dark. You cut a purse out of the web.",
+        "loot": "medium",
+        "tags": [
+          "defeat:spider:1"
+        ]
+      },
+      "partial": {
+        "text": "It goes, but it leaves its mark on your arm. You cut a purse out of the web.",
+        "loot": "medium",
+        "hit": "medium",
+        "tags": [
+          "defeat:spider:1"
+        ]
+      },
+      "failure": {
+        "text": "It is fast, and you are stuck.",
+        "hit": "medium"
+      }
+    },
+    {
+      "id": "sneak",
+      "type": "sneak",
+      "label": "Sneak under the webs",
+      "emoji": "🤫",
+      "roll": {
+        "skill": "stealth",
+        "dc": 12
+      },
+      "success": {
+        "text": "Not one thread trembles. On the way you cut a purse from a bundle.",
+        "loot": "small"
+      },
+      "partial": {
+        "text": "A thread trembles. You are gone before anyone comes to look."
+      },
+      "failure": {
+        "text": "You walk into a strand. It sings like a harp string.",
+        "hit": "medium"
+      }
+    },
+    {
+      "id": "burn",
+      "type": "skill",
+      "label": "Burn a way through",
+      "emoji": "🔥",
+      "roll": {
+        "skill": "survival",
+        "dc": 12
+      },
+      "success": {
+        "text": "The webs go up like paper and the spider goes up the wall. Something in the ashes glints.",
+        "loot": "small"
+      },
+      "partial": {
+        "text": "A path, and a pair of singed eyebrows.",
+        "hit": "light"
+      },
+      "failure": {
+        "text": "Burning web sticks to everything, you included.",
+        "hit": "medium"
+      }
+    }
+  ]
+}

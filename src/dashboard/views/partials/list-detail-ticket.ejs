@@ -1,0 +1,85 @@
+<%# The details of one ticket in the tickets list (the fold-out of the page in older versions, unchanged in what it shows) %>
+<% var t = d; var kinds = { staff: 'by staff', member: 'by the member', inactivity: 'for inactivity', left: 'member left', deleted: 'channel deleted', request: 'close request not answered', privacy: 'privacy request', tickety: 'in Tickety', stopped: 'the bot stopped following it; it was still open in Tickety' }; var ty = t.source === 'tickety'; %>
+<div class="tk-detail">
+  <dl class="tk-facts">
+    <dt>Ticket</dt><dd><%= t.numLabel || ('#' + (t.number || '?')) %> · <%= t.panelName %><%= t.is_thread ? ' · thread' : '' %><%= t.priority ? ' · priority ' + t.priority : '' %><%= t.status === 'hold' ? ' · on hold' : '' %></dd>
+    <dt>Creator</dt><dd>@<%= t.creator %> <span class="muted small"><%= t.user_id %></span></dd>
+    <%# A ticket followed from Tickety: its own ticket ID, and that nothing can be done to it from here %>
+    <% if (ty) { %><dt>From Tickety</dt><dd><%= t.source_id ? 'Tickety’s ticket ID ' + t.source_id + ' · ' : '' %>read-only: <%= t.closed ? 'its transcript was kept as the messages arrived' : 'the bot follows it and keeps its messages; close and claim it in Tickety' %></dd><% } %>
+    <% if (t.topic) { %><dt>Topic</dt><dd><%= t.topic %></dd><% } %>
+    <%# An application's interview ticket (its staff are the reviewer roles and the interviewers) %>
+    <% if (t.app_id) { %><dt>Interview</dt><dd>For application #<%= t.app_id %> · <a href="/servers/<%= t.guild_id %>/application-submissions#app-<%= t.app_id %>">Application Submissions</a></dd><% } %>
+    <%# Related earlier tickets (a ticket of a panel you can't see only says so) %>
+    <% if ((t.related || []).length) { %><dt>Related</dt><dd><ul class="tk-related">
+      <% t.related.forEach(function (r) { %><li>
+        <% if (r.gone) { %><span class="muted">A ticket that no longer exists</span><% } else if (r.hidden) { %><span class="muted">A ticket of a panel you can’t see</span><% } else { %>
+          <b><%= r.label %></b> · <%= r.panel %> · @<%= r.owner %><%= r.own ? '' : ' (another member)' %> · <%= r.status %>
+          <% if (r.transcriptId) { %> · <a href="/servers/<%= guild.id %>/tickets/<%= r.transcriptId %>">Transcript</a><% } else if (r.live) { %> · <a href="https://discord.com/channels/<%= guild.id %>/<%= r.ch %>">Open in Discord</a><% } %>
+        <% } %>
+        <span class="muted small">linked by <%= r.by %></span>
+        <form method="post" action="/servers/<%= guild.id %>/tickets/related" class="inline-form"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="channel" value="<%= t.channel_id %>"><input type="hidden" name="back" value="<%= list.query %>"><input type="hidden" name="unlink" value="<%= r.ch %>"><button class="btn btn-small btn-ghost" type="submit">Unlink</button></form>
+      </li><% }) %>
+    </ul></dd><% } %>
+    <dt>Claimed by</dt><dd><%= t.claimer || '—' %><% if (t.claimed_at) { %> <span class="muted small">after <%= dur(t.claimed_at - t.created_at) %></span><% } %></dd>
+    <dt>First staff reply</dt><dd><%= t.first_response_at ? dur(t.first_response_at - t.created_at) + ' after opening' : '—' %></dd>
+    <dt>Messages</dt><dd><%= t.member_msgs || 0 %> from the member · <%= t.staff_msgs || 0 %> from staff</dd>
+    <% var fl = t.files || {}; if (fl.kept || fl.large || fl.waiting || fl.deleted) { %><dt>Kept files</dt><dd><%= fl.kept || 0 %> kept<%= fl.large ? ' · ' + fl.large + ' too large to keep' : '' %><%= fl.waiting ? ' · ' + fl.waiting + ' being copied' : '' %><%= fl.deleted ? ' · ' + fl.deleted + ' deleted' : '' %></dd><% } %>
+    <% if (t.closed) { %>
+      <dt>Closed</dt><dd><time data-ts="<%= t.closed_at %>"><%= list.stamp(t.closed_at) %></time> <%= kinds[t.close_kind] || '' %><%= t.closer ? ' · ' + t.closer : '' %></dd>
+      <dt>Reason</dt><dd><%= t.close_reason || '—' %></dd>
+      <% if (t.status === 'kept') { %><dt>Channel</dt><dd>kept closed<% if (t.delete_at) { %>, deleted <time data-ts="<%= t.delete_at %>"><%= list.stamp(t.delete_at) %></time><% } else { %> until staff delete it<% } %></dd><% } %>
+      <% if (!ty) { %><dt>Rating</dt><dd><%= t.rating ? '★'.repeat(t.rating) + '☆'.repeat(5 - t.rating) : '—' %><% if (t.feedback) { %><blockquote class="fb"><%= t.feedback %></blockquote><% } %></dd><% } %>
+    <% } %>
+  </dl>
+  <% if (t.answers.length) { %>
+    <div class="tk-answers"><b class="small">Form answers</b>
+      <%# A date-and-time or time answer also in the reader's own time (the stored moment; the text has its zone) %>
+      <% t.answers.forEach(function (a) { %><div><span class="muted small"><%= a.q %></span><p><%= a.a %><% if (a.ts) { %> <span class="muted small" data-when-own>· your time: <time data-ts="<%= a.ts %>" data-style="<%= a.timeOnly ? 'time' : 'long' %>"><%= new Date(a.ts).toISOString().slice(0, 16).replace('T', ' ') %> UTC</time></span><% } %></p></div><% }) %>
+    </div>
+  <% } %>
+  <%# Link a related ticket by its number (up to 5; the member's ticket channel gets a note) %>
+  <% if (!ty) { %>
+  <form method="post" action="/servers/<%= guild.id %>/tickets/related" class="inline-form tk-link-form"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="channel" value="<%= t.channel_id %>"><input type="hidden" name="back" value="<%= list.query %>">
+    <label for="tk-rel-<%= t.channel_id %>" class="small">Link a related ticket</label>
+    <input id="tk-rel-<%= t.channel_id %>" type="text" name="number" inputmode="numeric" pattern="#?[0-9]{1,6}" maxlength="7" placeholder="Number, e.g. 12" required>
+    <button class="btn btn-small btn-ghost" type="submit">🔗 Link</button>
+  </form>
+  <% } %>
+  <div class="tk-actions">
+    <% var hid = function () { %><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="channel" value="<%= t.channel_id %>"><input type="hidden" name="back" value="<%= list.query %>"><% return ''; }; %>
+    <% if (ty && (!t.closed || t.status === 'ty_stop')) { %>
+      <%# A Tickety ticket: only the way to its channel (and the transcript so far, when following stopped) %>
+      <a class="btn btn-small btn-ghost" href="https://discord.com/channels/<%= guild.id %>/<%= t.channel_id %>">Open in Discord</a>
+      <% if (t.transcriptId) { %><a class="btn btn-small" href="/servers/<%= guild.id %>/tickets/<%= t.transcriptId %>"><%- icon('form') %> Transcript<%= t.closed ? '' : ' (as kept earlier)' %></a><% } %>
+    <% } else if (!t.closed) { %>
+      <a class="btn btn-small btn-ghost" href="https://discord.com/channels/<%= guild.id %>/<%= t.channel_id %>">Open in Discord</a>
+      <form method="post" action="/servers/<%= guild.id %>/tickets/hold" class="inline-form"><% hid() %><input type="hidden" name="on" value="<%= t.on_hold ? '0' : '1' %>">
+        <button class="btn btn-small btn-ghost" type="submit"><%= t.on_hold ? '▶️ Take off hold' : '⏸️ Put on hold' %></button>
+      </form>
+      <form method="post" action="/servers/<%= guild.id %>/tickets/close" class="inline-form"><% hid() %>
+        <input type="text" name="reason" placeholder="Reason (optional)" maxlength="500" aria-label="Reason for closing ticket <%= t.numLabel || ('#' + (t.number || '?')) %> (optional)">
+        <button class="btn btn-small btn-ghost btn-danger" type="submit" data-confirm="Close this ticket now? The transcript is saved, the member loses access and the channel is kept closed until it’s deleted.">🔒 Close</button>
+      </form>
+    <% } else { %>
+      <% if (t.status === 'kept') { %>
+        <a class="btn btn-small btn-ghost" href="https://discord.com/channels/<%= guild.id %>/<%= t.channel_id %>">Open in Discord</a>
+        <form method="post" action="/servers/<%= guild.id %>/tickets/reopen" class="inline-form"><% hid() %><button class="btn btn-small btn-ghost" type="submit">🔓 Reopen</button></form>
+        <form method="post" action="/servers/<%= guild.id %>/tickets/delete" class="inline-form"><% hid() %><button class="btn btn-small btn-ghost btn-danger" type="submit" data-confirm="Delete this ticket’s channel? The transcript stays on this website.">🗑️ Delete</button></form>
+      <% } %>
+      <% if (t.transcriptId) { %>
+        <a class="btn btn-small" href="/servers/<%= guild.id %>/tickets/<%= t.transcriptId %>"><%- icon('form') %> Transcript</a>
+      <% } else { %><span class="muted small">No transcript saved<%= t.keepDays ? ' (they’re kept ' + t.keepDays + ' days)' : '' %>.</span><% } %>
+    <% } %>
+    <%# Remove what the bot kept of this one Tickety ticket; the fold-out is the question %>
+    <% if (ty && list.canBulk) { %>
+      <details class="tk-remove"><summary class="btn btn-small btn-ghost btn-danger">🗑️ Remove this Tickety ticket…</summary>
+        <p class="small">This removes what the bot kept of this ticket: <%= t.closed ? 'its transcript, its copied files and its line here' : 'the messages kept so far, its copied files and its line here, and the bot stops following its channel' %>. Nothing is sent to Tickety or its channel. This can’t be undone.</p>
+        <form method="post" action="/servers/<%= guild.id %>/tickets/tickety-remove" class="inline-form"><% hid() %><button class="btn btn-small btn-danger" type="submit">Yes, remove it</button></form>
+      </details>
+    <% } %>
+    <% if (t.manager && ((t.files || {}).kept || (t.files || {}).waiting)) { %>
+      <form method="post" action="/servers/<%= guild.id %>/ticket-files/delete" class="inline-form"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="channel" value="<%= t.channel_id %>"><input type="hidden" name="back" value="/servers/<%= guild.id %>/tickets<%= list.query ? '?' + list.query.replace(/^\?/, '') : '' %>">
+        <button class="btn btn-small btn-ghost btn-danger" type="submit" data-confirm="Delete every kept file of this ticket? The archive thread is deleted. This can’t be undone.">🗑️ Delete this ticket’s files</button></form>
+    <% } %>
+  </div>
+</div>

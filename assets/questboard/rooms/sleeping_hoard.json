@@ -1,0 +1,112 @@
+{
+  "id": "sleeping_hoard",
+  "name": "The Sleeping Hoard",
+  "kind": "treasure",
+  "picture": "treasure",
+  "slot": "room",
+  "depth": [
+    4,
+    9
+  ],
+  "weight": 2,
+  "text": "Coins are heaped against the far wall, and on top of them a great shaggy worg is asleep, one ear twitching. Every breath sends a coin sliding.",
+  "choices": [
+    {
+      "id": "take",
+      "type": "sneak",
+      "label": "Take what you can reach",
+      "emoji": "🤫",
+      "roll": {
+        "skill": "stealth",
+        "dc": 12
+      },
+      "success": {
+        "text": "Coin by coin, breath by breath. The ear never turns your way.",
+        "loot": "large"
+      },
+      "partial": {
+        "text": "A handful, and then the ear turns your way.",
+        "loot": "small"
+      },
+      "failure": {
+        "text": "The worg opens one eye, and then its mouth.",
+        "hit": "medium"
+      }
+    },
+    {
+      "id": "feed",
+      "type": "talk",
+      "label": "Toss it your rations",
+      "emoji": "🍖",
+      "roll": {
+        "skill": "animal_handling",
+        "dc": 11
+      },
+      "success": {
+        "text": "It eats, yawns, and rolls off the heap to be scratched. You fill your pockets with your other hand.",
+        "loot": "large"
+      },
+      "partial": {
+        "text": "It eats your lunch and goes back to sleep on the coins. A handful is a fair trade.",
+        "loot": "small"
+      },
+      "failure": {
+        "text": "It prefers its food to run first.",
+        "hit": "medium"
+      }
+    },
+    {
+      "id": "fight",
+      "type": "fight",
+      "label": "Drive it off",
+      "emoji": "⚔️",
+      "roll": {
+        "attack": 12
+      },
+      "success": {
+        "text": "It yelps, tucks its tail and leaves you the whole heap.",
+        "loot": "large",
+        "tags": [
+          "defeat:worg:1"
+        ]
+      },
+      "partial": {
+        "text": "It goes, but it takes a piece of your sleeve and a bit of arm with it.",
+        "loot": "medium",
+        "hit": "medium",
+        "tags": [
+          "defeat:worg:1"
+        ]
+      },
+      "failure": {
+        "text": "It was not as sleepy as it looked.",
+        "hit": "medium"
+      }
+    },
+    {
+      "id": "lullaby",
+      "type": "talk",
+      "label": "Hum it deeper asleep",
+      "emoji": "🎵",
+      "only": [
+        "bard"
+      ],
+      "roll": {
+        "skill": "performance",
+        "dc": 11
+      },
+      "success": {
+        "text": "The lullaby works. You fill your pockets in time with its snoring.",
+        "loot": "large"
+      },
+      "partial": {
+        "text": "It sighs and rolls over, off one corner of the heap. One corner is plenty.",
+        "loot": "medium"
+      },
+      "failure": {
+        "text": "Wrong key. One eye opens.",
+        "hit": "medium"
+      }
+    }
+  ]
+}

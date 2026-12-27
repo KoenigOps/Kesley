@@ -1,0 +1,36 @@
+name: Something doesn't work
+description: The bot does something wrong, or a guide is wrong or unclear
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Look first in [the table of known problems](https://github.com/KoenigOps/kesley/blob/main/docs/looking-after-it.md#when-something-is-wrong).
+        **Everybody can read this.** Leave out your token, secrets, and names and IDs of members.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: Step by step what you did, so that somebody else can see it too.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: What does the log say?
+      description: The last lines around that moment. `journalctl -u kesley -n 50 --no-pager`, or `docker compose logs --tail 50`.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Version of Kesley
+      description: At the bottom of the website, or `/status`.
+    validations:
+      required: true
+  - type: dropdown
+    id: how
+    attributes:
+      label: How do you run it?
+      options: [Docker, Linux service, Proxmox container, Another way]
+    validations:
+      required: true

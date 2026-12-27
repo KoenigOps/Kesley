@@ -1,0 +1,30 @@
+<%- include('partials/header', { ownSide: true, title: 'Default notifications · ' + guild.name }) %>
+<%- include('partials/guild-top', { crumb: true }) %>
+<%# The server's default notifications. Every new event (/event create, Create event, a preset) gets a copy; the event can
+    change its own copy afterwards (⚙️ Manage → Notifications, Manage events, /event notify). Events made before keep
+    theirs. Full website access only: it is a server setting. %>
+<div class="layout">
+  <%- include('partials/sidebar', { current: 'events' }) %>
+  <div class="module-page">
+    <div class="module-head">
+      <h1 class="page-title"><a href="/servers/<%= guild.id %>/m/events" class="crumb-link">Events</a> / Notifications</h1>
+      <span class="badge"><%= moduleOn ? 'module is on' : 'module is off' %></span>
+    </div>
+    <p class="muted module-desc">Messages that go out before, at or after an event’s start, on top of the built-in ones. Every new event gets a copy of this list; change an event’s own copy with ⚙️ Manage → Notifications on its post, on Manage events, or with <code>/event notify</code>. Events made before keep theirs.</p>
+    <% if (!moduleOn) { %><div class="notice">The Events module is <b>off</b>. <a href="/servers/<%= guild.id %>/m/events">Switch it on</a> so events and their notifications go out.</div><% } %>
+
+    <%- include('partials/ev-tabs', { active: 'notifications', full: true }) %>
+
+    <section class="panel">
+      <h2 class="panel-title">Default notifications <span class="seg-count"><%= savedCount %> / 5</span></h2>
+      <p class="muted small"><%= builtinNote %></p>
+      <p class="muted small">When: <code>1h</code> or <code>1d</code> before the start, <code>at start</code>, or <code>30m after</code> (an event without a length ends after 2 hours; a notification after the end is refused for that event). In the title and text, <%- placeholders.map(function (p) { return '<code>' + p + '</code>'; }).join(', ') %> are filled in. Pings: at most 50 members, then “+N more”; a role pings everyone with it; never @everyone. Leave a row empty to skip it.</p>
+      <form method="post" action="/servers/<%= guild.id %>/events/notifications" class="gw-form">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <% rows.forEach(function (row, k) { %><%- include('partials/ev-notify-row', { k: k, row: row, channels: postable, roles: roles, idp: 'nd-' }) %><% }) %>
+        <div class="save-bar"><button class="btn" type="submit"><%- icon('check') %> Save defaults</button></div>
+      </form>
+    </section>
+  </div>
+</div>
+<%- include('partials/footer') %>

@@ -1,0 +1,90 @@
+{
+  "id": "hooded_merchant",
+  "name": "The Hooded Merchant",
+  "kind": "merchant",
+  "picture": "merchant",
+  "slot": "room",
+  "depth": [
+    3,
+    9
+  ],
+  "weight": 2,
+  "text": "A hooded figure sits behind a blanket of wares where no shop has any business being. “Customers,” it says, pleased. “Down here. Imagine.”",
+  "choices": [
+    {
+      "id": "potion",
+      "type": "pay",
+      "label": "Buy a potion",
+      "emoji": "🧪",
+      "cost": {
+        "coins": 20
+      },
+      "success": {
+        "text": "It fizzes when you shake it. That is probably good.",
+        "potion": 1,
+        "tags": [
+          "trade"
+        ]
+      }
+    },
+    {
+      "id": "haggle",
+      "type": "talk",
+      "label": "Haggle for two",
+      "emoji": "💬",
+      "cost": {
+        "coins": 20
+      },
+      "roll": {
+        "skill": "persuasion",
+        "dc": 12
+      },
+      "success": {
+        "text": "Two for the price of one, and a compliment on your boots.",
+        "potion": 2,
+        "tags": [
+          "trade"
+        ]
+      },
+      "partial": {
+        "text": "One potion, at the price on the blanket. It was worth a try.",
+        "potion": 1,
+        "tags": [
+          "trade"
+        ]
+      },
+      "failure": {
+        "text": "“For that,” says the merchant, “you get the small one.” You drink it on the spot.",
+        "heal": "little",
+        "tags": [
+          "trade"
+        ]
+      }
+    },
+    {
+      "id": "charm",
+      "type": "pay",
+      "label": "Buy a lucky charm",
+      "emoji": "🧿",
+      "cost": {
+        "coins": 25
+      },
+      "success": {
+        "text": "“Lucky,” says the merchant. “Mostly.” It does feel warm in your hand.",
+        "bless": true,
+        "tags": [
+          "trade"
+        ]
+      }
+    },
+    {
+      "id": "browse",
+      "type": "safe",
+      "label": "Just browse",
+      "emoji": "🚶",
+      "success": {
+        "text": "You touch nothing. The merchant watches you touch nothing."
+      }
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "id": "rat_warren",
+  "name": "The Rat Warren",
+  "kind": "lair",
+  "picture": "monster-lair",
+  "slot": "room",
+  "depth": [
+    2,
+    6
+  ],
+  "weight": 3,
+  "text": "Dozens of small eyes blink in the dark, and the floor rustles. Giant rats, and they have noticed your pack.",
+  "choices": [
+    {
+      "id": "fight",
+      "type": "fight",
+      "label": "Fight",
+      "emoji": "⚔️",
+      "roll": {
+        "attack": 11
+      },
+      "success": {
+        "text": "You sweep left, sweep right, and the pack decides you are not food. Their nest is full of shiny things they stole.",
+        "loot": "medium",
+        "tags": [
+          "defeat:rat:3"
+        ]
+      },
+      "partial": {
+        "text": "They go in the end, with a few bites to remember them by. The nest is yours.",
+        "loot": "medium",
+        "hit": "light",
+        "tags": [
+          "defeat:rat:3"
+        ]
+      },
+      "failure": {
+        "text": "There are more of them than you thought, and all of them are hungry.",
+        "hit": "medium"
+      }
+    },
+    {
+      "id": "torch",
+      "type": "skill",
+      "label": "Wave your torch",
+      "emoji": "🔥",
+      "roll": {
+        "skill": "intimidation",
+        "dc": 11
+      },
+      "success": {
+        "text": "They flee from the fire and leave their hoard of stolen spoons and coins.",
+        "loot": "small"
+      },
+      "partial": {
+        "text": "They keep their distance while you cross."
+      },
+      "failure": {
+        "text": "Rats are braver in numbers.",
+        "hit": "medium"
+      }
+    },
+    {
+      "id": "crates",
+      "type": "skill",
+      "label": "Cross on the crates",
+      "emoji": "📦",
+      "roll": {
+        "skill": "acrobatics",
+        "dc": 11
+      },
+      "success": {
+        "text": "Crate to crate above their heads. They squeak with disappointment."
+      },
+      "partial": {
+        "text": "The last crate was rotten. You run the rest of the way with rats at your heels.",
+        "hit": "light"
+      },
+      "failure": {
+        "text": "The first crate was rotten.",
+        "hit": "medium"
+      }
+    }
+  ]
+}

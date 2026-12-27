@@ -1,0 +1,33 @@
+<%#
+  The first-setup pop-up on the server overview. A native <dialog>, opened as a modal by the site script: the browser
+  moves the focus in, keeps it inside, closes on Esc and gives the focus back. Closing it in any way (the cross, "Not now",
+  Esc, a click next to it, or a link in it) tells the server, and it is not shown again for this server. Without scripts it
+  never opens: the banner and the sidebar link lead to the same list.
+%>
+<dialog class="setup-pop" id="setup-pop" aria-labelledby="setup-pop-title" data-seen-url="/servers/<%= guild.id %>/setup-guide/seen">
+  <div class="setup-pop-box">
+    <div class="setup-pop-head">
+      <h2 class="setup-pop-title" id="setup-pop-title" tabindex="-1" autofocus>Let’s set up <%= botUser ? botUser.username : 'the bot' %></h2>
+      <button type="button" class="setup-pop-x" data-pop-close aria-label="Close"><%- icon('x') %></button>
+    </div>
+    <div class="setup-pop-body">
+      <%- include('kesley', { pose: 'waving', size: 88 }) %>
+      <p class="setup-pop-lede">Seven steps make sure everything works in <b><%= guild.name %></b>. The bot checked them for you: <b><%= sg.left %> <%= sg.left === 1 ? 'is' : 'are' %> left</b>.</p>
+      <ol class="setup-pop-list">
+        <% sg.steps.forEach(function (st) { var done = st.state === 'done'; var direct = st.auto && st.links.length && st.key !== 'intro'; // a step with one settings page opens it; the others open their place in the guide
+             var go = direct ? st.links[0].href : '/servers/' + guild.id + '/setup-guide#step-' + st.key; %>
+          <li class="setup-pop-step <%= done ? 'is-done' : 'is-missing' %>" data-step="<%= st.key %>" data-state="<%= st.state %>">
+            <span class="setup-pop-mark" aria-hidden="true"><%= done ? '✅' : '⚠️' %></span>
+            <span class="setup-pop-text"><b><%= st.title %></b><span class="setup-pop-state"><%= done ? 'Done' : st.canTick ? 'Not ticked yet' : 'Missing' %></span></span>
+            <% if (!done) { %><a class="btn btn-small btn-ghost setup-pop-go" href="<%= go %>" aria-label="<%= direct ? 'Open the settings for' : 'Show in the guide' %>: <%= st.title %>"><%= direct ? 'Open' : 'Show' %></a><% } %>
+          </li>
+        <% }) %>
+      </ol>
+      <p class="muted small setup-pop-note">You only see this once. The list stays under <b>Setup guide</b> in the menu.</p>
+    </div>
+    <div class="setup-pop-foot">
+      <button type="button" class="btn btn-ghost" data-pop-close>Not now</button>
+      <a class="btn" href="/servers/<%= guild.id %>/setup-guide" data-pop-guide>Open the full guide</a>
+    </div>
+  </div>
+</dialog>

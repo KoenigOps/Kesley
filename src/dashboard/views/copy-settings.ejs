@@ -1,0 +1,69 @@
+<%- include('partials/header', { ownSide: true, title: 'Copy settings from another server' }) %>
+<%- include('partials/shell-open') %>
+<%# Step 1 picks a server and modules (a GET form: nothing is saved), step 2 shows what would change, the button applies it.
+    The server works the list out again on Apply. %>
+<span hidden data-flash-as-toast></span>
+<p class="crumbs"><a href="/servers/<%= guild.id %>"><%- icon('back') %> <%= guild.name %></a></p>
+<h1 class="page-title">Copy settings from another server</h1>
+<p class="muted">Take a module’s settings from another server you manage and put them here. You see every change first. Channels and roles are matched <b>by name</b> (never by ID); what has no match stays as it is here. The on/off switch of a module is never copied.</p>
+
+<% if (error) { %><div class="flash flash-error" role="alert"><%= error %></div><% } %>
+<%# A module that may not be copied (Edit here and View there are needed) is left out of the preview and named %>
+<% if (typeof refusedModules !== 'undefined' && refusedModules) { %><div class="notice" role="status"><%= refusedModules %></div><% } %>
+
+<% if (!sources.length) { %>
+  <div class="card"><%- include('partials/empty', { ic: 'swap', title: 'No other server to copy from', text: 'You can copy from a server where this bot is and where you have full dashboard access (Manage Server, or a Full Dashboard Access rule). To move settings by hand, use <a href="/servers/' + guild.id + '/backup">Export / import</a>.' }) %></div>
+<% } else { %>
+  <form class="card copy-pick" method="get" action="/servers/<%= guild.id %>/copy-settings" data-no-unsaved aria-label="What to copy">
+    <h2 class="panel-title">1. Pick what to copy</h2>
+    <label class="copy-from"><span>Copy from</span>
+      <select name="from" required data-plain>
+        <option value="">Pick a server…</option>
+        <% sources.forEach(function (s) { %><option value="<%= s.id %>" <%= fromId === s.id ? 'selected' : '' %>><%= s.name %></option><% }) %>
+      </select>
+    </label>
+    <fieldset class="copy-mods">
+      <legend>Modules</legend>
+      <div class="copy-grid">
+        <% copyModules.forEach(function (m) { %>
+          <label class="copy-mod"><input type="checkbox" name="m" value="<%= m.name %>" <%= picked.indexOf(m.name) !== -1 ? 'checked' : '' %>> <span><%= m.label %></span></label>
+        <% }) %>
+      </div>
+      <p class="muted small">Not on this list: <% never.forEach(function (n, i) { %><%= i ? '; ' : '' %><b><%= n.label %></b> (<%= n.why.replace(/\.$/, '') %>)<% }) %>.</p>
+    </fieldset>
+    <div class="chg-actions"><button type="submit" class="btn"><%- icon('search') %> Show what would change</button></div>
+  </form>
+
+  <% if (plan) { var todo = plan.modules.filter(function (m) { return m.changes.length; }); %>
+    <section class="card copy-preview" id="preview" aria-labelledby="copy-prev-title">
+      <h2 class="panel-title" id="copy-prev-title">2. What would change here, copied from <%= source.name %></h2>
+      <% if (!plan.total) { %>
+        <div class="empty-box"><span class="empty-ic"><%- icon('check') %></span><b>Nothing would change</b><p class="muted">These settings are already the same in both servers<%= plan.modules.some(function (m) { return m.notCopied.length; }) ? ', apart from what can’t be copied (below)' : '' %>.</p></div>
+      <% } else { %>
+        <p class="muted" role="status"><b><%= plan.total %></b> <%= plan.total === 1 ? 'setting' : 'settings' %> in <b><%= todo.length %></b> <%= todo.length === 1 ? 'module' : 'modules' %> would change. A list replaces this server’s list. Nothing has changed yet.</p>
+      <% } %>
+      <% plan.modules.forEach(function (m) { if (!m.changes.length && !m.notCopied.length) return; %>
+        <h3 class="copy-mod-title"><%= m.label %> <span class="badge"><%= m.changes.length %> <%= m.changes.length === 1 ? 'change' : 'changes' %></span><% if (!m.on) { %> <span class="badge">off here: stays off</span><% } %></h3>
+        <% if (m.changes.length) { %><%- include('partials/change-list', { list: m.changes, guildId: guild.id }) %><% } %>
+        <% if (m.notCopied.length) { %>
+          <p class="muted small copy-not-title"><b>Not copied</b></p>
+          <ul class="copy-not muted small"><% m.notCopied.forEach(function (n) { %><li><b><%= n.title %></b>: <%= n.why %>.</li><% }) %></ul>
+        <% } %>
+      <% }) %>
+      <% plan.refused.forEach(function (r) { %><p class="muted small"><b><%= r.label %></b>: <%= r.why %></p><% }) %>
+      <% if (plan.total) { %>
+        <form method="post" action="/servers/<%= guild.id %>/copy-settings" class="chg-actions" data-no-unsaved>
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <input type="hidden" name="from" value="<%= source.id %>">
+          <% picked.forEach(function (n) { %><input type="hidden" name="m" value="<%= n %>"><% }) %>
+          <button type="submit" class="btn" data-confirm="Copy <%= plan.total %> <%= plan.total === 1 ? 'setting' : 'settings' %> from <%= source.name %> into <%= guild.name %>?"><%- icon('swap') %> Copy <%= plan.total %> <%= plan.total === 1 ? 'setting' : 'settings' %></button>
+          <a class="btn btn-ghost" href="/servers/<%= guild.id %>/copy-settings">Cancel</a>
+        </form>
+        <p class="muted small">Afterwards every copied setting is in the <a href="/servers/<%= guild.id %>/history">Change history</a>, where you can put it back.</p>
+      <% } %>
+    </section>
+  <% } %>
+  <p class="muted small">Want to move settings as a file instead, or keep a copy first? Use <a href="/servers/<%= guild.id %>/backup">Export / import</a>: it still works as before.</p>
+<% } %>
+<%- include('partials/shell-close') %>
+<%- include('partials/footer') %>

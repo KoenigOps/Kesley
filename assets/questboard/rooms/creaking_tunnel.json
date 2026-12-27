@@ -1,0 +1,81 @@
+{
+  "id": "creaking_tunnel",
+  "name": "The Creaking Tunnel",
+  "kind": "trap",
+  "picture": "corridor-trap",
+  "slot": "room",
+  "depth": [
+    2,
+    9
+  ],
+  "weight": 3,
+  "text": "Old beams hold up the roof, and they complain about it. Dust falls in thin streams, and somewhere ahead a stone drops.",
+  "choices": [
+    {
+      "id": "creep",
+      "type": "sneak",
+      "label": "Creep through",
+      "emoji": "🤫",
+      "roll": {
+        "skill": "stealth",
+        "dc": 11
+      },
+      "success": {
+        "text": "Not a pebble moves."
+      },
+      "partial": {
+        "text": "A pebble moves. It lands on you.",
+        "hit": "light"
+      },
+      "failure": {
+        "text": "Part of the roof comes down to say hello.",
+        "hit": "medium"
+      }
+    },
+    {
+      "id": "run",
+      "type": "force",
+      "label": "Run for it",
+      "emoji": "🏃",
+      "roll": {
+        "skill": "athletics",
+        "dc": 12
+      },
+      "success": {
+        "text": "You are out before the tunnel notices you."
+      },
+      "partial": {
+        "text": "Out, dusty, and a little dented.",
+        "hit": "light"
+      },
+      "failure": {
+        "text": "The tunnel is faster than you.",
+        "hit": "medium"
+      }
+    },
+    {
+      "id": "prop",
+      "type": "force",
+      "label": "Shoulder the beam",
+      "emoji": "🪵",
+      "only": [
+        "fighter"
+      ],
+      "roll": {
+        "skill": "athletics",
+        "dc": 10
+      },
+      "success": {
+        "text": "You heave the worst beam back into place. A pouch falls out of the rafters where someone hid it.",
+        "loot": "small"
+      },
+      "partial": {
+        "text": "It holds while you pass. That is all you asked of it."
+      },
+      "failure": {
+        "text": "The beam wins the argument.",
+        "hit": "light"
+      }
+    }
+  ]
+}

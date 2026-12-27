@@ -1,0 +1,123 @@
+{
+  "id": "ogre_larder",
+  "name": "The Ogre’s Larder",
+  "kind": "lair",
+  "picture": "monster-lair",
+  "slot": "guardian",
+  "depth": [
+    5,
+    5
+  ],
+  "weight": 2,
+  "text": "Hams hang from hooks, cheeses are stacked like coins, and an ogre sits in the middle of it all, sharpening a cleaver the size of a door. This is the only way down.",
+  "choices": [
+    {
+      "id": "fight",
+      "type": "fight",
+      "label": "Fight",
+      "emoji": "⚔️",
+      "roll": {
+        "attack": 11
+      },
+      "success": {
+        "text": "The ogre sits down hard, looks at you with new respect and waves you to the stairs. The cheese you take turns out to be full of coins.",
+        "loot": "large",
+        "tags": [
+          "defeat:ogre:1",
+          "guardian"
+        ],
+        "drop": "guardian"
+      },
+      "partial": {
+        "text": "He yields in the end, but not before the flat of the cleaver has introduced itself. You take a cheese full of coins.",
+        "loot": "large",
+        "hit": "medium",
+        "tags": [
+          "defeat:ogre:1",
+          "guardian"
+        ]
+      },
+      "failure": {
+        "text": "The flat of the cleaver sends you through a rack of hams and down the stairs. That is one way past.",
+        "hit": "heavy"
+      }
+    },
+    {
+      "id": "sneak",
+      "type": "sneak",
+      "label": "Sneak behind the hams",
+      "emoji": "🤫",
+      "roll": {
+        "skill": "stealth",
+        "dc": 12
+      },
+      "success": {
+        "text": "Ham to ham, shadow to shadow, and his purse on the way. It is a sack.",
+        "loot": "medium",
+        "tags": [
+          "guardian"
+        ]
+      },
+      "partial": {
+        "text": "Ham to ham, shadow to shadow, and down the stairs."
+      },
+      "failure": {
+        "text": "He smells you before he sees you.",
+        "hit": "heavy"
+      }
+    },
+    {
+      "id": "praise",
+      "type": "talk",
+      "label": "Praise his cooking",
+      "emoji": "💬",
+      "roll": {
+        "skill": "persuasion",
+        "dc": 11
+      },
+      "success": {
+        "text": "Nobody ever asked for the recipe before. He gives you a ham, a hug that cracks your back the right way, and directions.",
+        "heal": "little",
+        "loot": "small",
+        "tags": [
+          "guardian"
+        ]
+      },
+      "partial": {
+        "text": "He grunts and points at the stairs with the cleaver."
+      },
+      "failure": {
+        "text": "He thinks you are making fun of his stew.",
+        "hit": "medium"
+      }
+    },
+    {
+      "id": "supper",
+      "type": "talk",
+      "label": "Sing for your supper",
+      "emoji": "🎶",
+      "only": [
+        "bard"
+      ],
+      "roll": {
+        "skill": "performance",
+        "dc": 10
+      },
+      "success": {
+        "text": "A song about stew, with a chorus he can bang the cleaver to. He weeps into his apron, feeds you, and tips.",
+        "loot": "medium",
+        "heal": "little",
+        "tags": [
+          "guardian"
+        ]
+      },
+      "partial": {
+        "text": "He hums along, badly, and waves you to the stairs with a ladle."
+      },
+      "failure": {
+        "text": "It rhymed “ogre” with “yoghurt”. He takes that personally.",
+        "hit": "medium"
+      }
+    }
+  ]
+}

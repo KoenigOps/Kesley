@@ -1,0 +1,110 @@
+{
+  "id": "goblin_camp",
+  "name": "The Goblin Camp",
+  "kind": "camp",
+  "picture": "goblin-camp",
+  "slot": "room",
+  "depth": [
+    2,
+    8
+  ],
+  "weight": 3,
+  "text": "A cook-fire crackles between patched tents. Two goblins bicker over a sack that clinks. They have not seen you yet.",
+  "choices": [
+    {
+      "id": "fight",
+      "type": "fight",
+      "label": "Fight",
+      "emoji": "⚔️",
+      "roll": {
+        "attack": 12
+      },
+      "success": {
+        "text": "You charge through the smoke. One goblin drops its club, the other drops the sack, and both run.",
+        "loot": "medium",
+        "tags": [
+          "defeat:goblin:2"
+        ]
+      },
+      "partial": {
+        "text": "A messy scrap of elbows and frying pans. The goblins flee in the end, but your ribs will remember it.",
+        "loot": "medium",
+        "hit": "light",
+        "tags": [
+          "defeat:goblin:2"
+        ]
+      },
+      "failure": {
+        "text": "They are quicker than they look. A club finds your knee and the goblins vanish down a tunnel with the sack.",
+        "hit": "medium"
+      }
+    },
+    {
+      "id": "sneak",
+      "type": "sneak",
+      "label": "Sneak",
+      "emoji": "🤫",
+      "roll": {
+        "skill": "stealth",
+        "dc": 12
+      },
+      "success": {
+        "text": "You lift the sack from between them while they argue about whose turn it is to cook.",
+        "loot": "medium"
+      },
+      "partial": {
+        "text": "You get past. The sack stays where it is."
+      },
+      "failure": {
+        "text": "A pot clatters. Both goblins turn, and a thrown stone follows you out.",
+        "hit": "light"
+      }
+    },
+    {
+      "id": "talk",
+      "type": "talk",
+      "label": "Talk",
+      "emoji": "💬",
+      "roll": {
+        "skill": "persuasion",
+        "dc": 13
+      },
+      "success": {
+        "text": "You settle the argument (the taller one cooks). Grateful, they pay you from the sack.",
+        "loot": "small"
+      },
+      "partial": {
+        "text": "They let you pass, mostly to be rid of you."
+      },
+      "failure": {
+        "text": "They agree on one thing: they do not like you.",
+        "hit": "light"
+      }
+    },
+    {
+      "id": "song",
+      "type": "talk",
+      "label": "Sing them a drinking song",
+      "emoji": "🎶",
+      "only": [
+        "bard"
+      ],
+      "roll": {
+        "skill": "performance",
+        "dc": 10
+      },
+      "success": {
+        "text": "By the second verse they are singing along. By the fourth they are asleep on their sack, and then it is your sack.",
+        "loot": "medium"
+      },
+      "partial": {
+        "text": "They throw things, but in time with the music. You collect what they throw.",
+        "loot": "small"
+      },
+      "failure": {
+        "text": "Goblins have strong views on music.",
+        "hit": "light"
+      }
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+<%# The staff block of Member stats on the Moderation log of one member (dashboard/modlog.js statsBlock()). The lines come
+    from src/memberstats.js sections(), written for the website (every name and text escaped there). %>
+<% if (ms.pick) { %>
+<%# A typed name that fits several members: a short list to pick from (dashboard/modlog.js findByName()) %>
+<section class="panel ms-block" aria-labelledby="ms-title">
+  <h2 class="panel-title" id="ms-title">📊 Member stats: which “<%= ms.typed %>”?</h2>
+  <p class="panel-desc">More than one member fits that name. Pick one to see their stats and only their cases.</p>
+  <ul class="ms-pick">
+    <% ms.pick.forEach(function (h) { %><li><a href="<%= h.href %>"><%= h.name %></a><% if (h.username) { %> <span class="muted small">(<%= h.username %>)</span><% } %><% if (h.left) { %> <span class="muted small">· left the server</span><% } %></li><% }) %>
+  </ul>
+  <% if (ms.more) { %><p class="muted small">…and <%= ms.more %> more. Type more of the name, or the member’s ID.</p><% } %>
+</section>
+<% } else { %>
+<section class="panel ms-block" aria-labelledby="ms-title">
+  <h2 class="panel-title" id="ms-title">📊 Member stats: <%= ms.name %><% if (ms.username && ms.username !== ms.name) { %> <span class="muted small">(<%= ms.username %>)</span><% } %></h2>
+  <p class="panel-desc">For staff only, the same as the 📊 Member stats (staff) button in Discord. Counts only, never message content.</p>
+  <div class="ms-grid">
+    <% ms.sections.forEach(function (sec) { %>
+      <div class="ms-sec"><h3 class="ms-h"><%= sec.title %></h3><ul><% sec.lines.forEach(function (l) { %><li><%- l %></li><% }) %></ul></div>
+    <% }) %>
+  </div>
+</section>
+<% } %>

@@ -1,0 +1,97 @@
+{
+  "id": "dice_game",
+  "name": "The Dice Game",
+  "kind": "camp",
+  "picture": "goblin-camp",
+  "slot": "room",
+  "depth": [
+    2,
+    8
+  ],
+  "weight": 2,
+  "text": "Four goblins squat round an upturned shield, rolling knucklebones for a pile of coins. One looks up, grins with too many teeth, and pats the ground beside him.",
+  "textFamily": "Four goblins squat round an upturned shield, rolling carved dice for a pile of coins. One looks up, grins with too many teeth, and pats the ground beside him.",
+  "choices": [
+    {
+      "id": "play",
+      "type": "luck",
+      "label": "Play a round",
+      "emoji": "🎲",
+      "cost": {
+        "coins": 10
+      },
+      "roll": {
+        "luck": 11
+      },
+      "success": {
+        "text": "The dice love you. You triple your stake before they get suspicious.",
+        "coins": 30
+      },
+      "partial": {
+        "text": "You win your stake back, and a little respect.",
+        "coins": 10
+      },
+      "failure": {
+        "text": "The dice were loaded. So, now, is the goblins’ purse."
+      }
+    },
+    {
+      "id": "cheat",
+      "type": "skill",
+      "label": "Cheat",
+      "emoji": "🃏",
+      "roll": {
+        "skill": "sleight_of_hand",
+        "dc": 13
+      },
+      "success": {
+        "text": "Your own dice, your own luck.",
+        "loot": "medium"
+      },
+      "partial": {
+        "text": "You break even and nobody notices."
+      },
+      "failure": {
+        "text": "They notice.",
+        "hit": "medium"
+      }
+    },
+    {
+      "id": "fight",
+      "type": "fight",
+      "label": "Kick over the shield",
+      "emoji": "⚔️",
+      "roll": {
+        "attack": 12
+      },
+      "success": {
+        "text": "Coins fly, goblins scatter, and you pick up the pile at your leisure.",
+        "loot": "medium",
+        "tags": [
+          "defeat:goblin:4"
+        ]
+      },
+      "partial": {
+        "text": "Four goblins are a lot of goblins. They scatter in the end.",
+        "loot": "medium",
+        "hit": "medium",
+        "tags": [
+          "defeat:goblin:4"
+        ]
+      },
+      "failure": {
+        "text": "Four goblins are too many goblins.",
+        "hit": "medium"
+      }
+    },
+    {
+      "id": "decline",
+      "type": "safe",
+      "label": "Decline politely",
+      "emoji": "🚶",
+      "success": {
+        "text": "You nod, they shrug, the game goes on."
+      }
+    }
+  ]
+}

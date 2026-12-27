@@ -1,0 +1,201 @@
+<%- include('partials/header', { side: true, title: title }) %>
+<%# My page (src/dashboard/me.js). Private: only the viewer's own data. One page with a server switcher: the parts of one
+    server (rank and XP, balance, birthday, reminders, event sign-ups and that server's calendar feed), then the personal
+    parts once (time zone, look, saved filters and columns, privacy). Each form saves on its own and says so (a toast with
+    scripts, the message on top without). %>
+<span hidden data-flash-as-toast></span>
+<div class="mp">
+  <h1 class="page-title">My page</h1>
+  <p class="muted mp-lead">Only you can see this page. It shows and changes your own things, nothing of anyone else.</p>
+
+  <% if (mine.length) { %>
+  <form class="mp-switch" method="get" action="/me" data-auto-submit>
+    <label for="mp-server">Server</label>
+    <select id="mp-server" name="server">
+      <% mine.forEach(function (s) { %><option value="<%= s.id %>"<%= server && server.id === s.id ? ' selected' : '' %>><%= s.name %></option><% }) %>
+    </select>
+    <button class="btn btn-ghost btn-small" type="submit">Show</button>
+  </form>
+  <% } %>
+  <% if (refused) { %><p class="notice">That server isn’t one of yours, or the bot isn’t in it. Pick one of your servers above.</p><% } %>
+  <% if (gone) { %><p class="notice">You’re no longer a member of <b><%= gone.name %></b>. Pick another server above.</p><% } %>
+
+  <nav class="mp-jump" aria-label="Parts of this page">
+    <% if (server) { %><a href="#rank">Rank and coins</a><a href="#birthday">Birthday</a><a href="#reminders">Reminders</a><a href="#events">Events</a><% } %>
+    <a href="#zone">Time zone</a><a href="#look">Look</a><a href="#filters">Saved filters</a><a href="#privacy">Privacy</a>
+  </nav>
+
+  <% if (!mine.length) { %>
+  <section class="panel mp-empty">
+    <h2 class="panel-title">No servers yet</h2>
+    <p class="muted">None of your servers has this bot, so there is no rank, birthday or event here yet. Your time zone, look and privacy are below. Log out and back in if a server is missing.</p>
+  </section>
+  <% } %>
+
+  <% if (server) { var srvField = '<input type="hidden" name="server" value="' + server.id + '">'; %>
+  <h2 class="mp-server">
+    <% if (server.icon) { %><img src="<%= server.icon %>" alt=""><% } %>
+    <span>In <b><%= server.name %></b></span>
+  </h2>
+  <div class="mp-grid">
+    <section class="panel mp-card" id="rank" aria-labelledby="mp-rank-t">
+      <h3 class="panel-title" id="mp-rank-t">Rank and XP</h3>
+      <% var rk = server.rank; if (rk.off) { %><p class="muted"><%= rk.off %></p><% } else { %>
+        <p class="mp-big">Level <b><%= num(rk.level) %></b><% if (rk.pos) { %> <span class="muted">· #<%= num(rk.pos) %> in this server</span><% } %></p>
+        <% if (rk.maxed) { %><p class="muted">You reached the highest level.</p><% } else { %>
+        <progress class="mp-meter" max="<%= Math.max(1, rk.needed) %>" value="<%= Math.min(rk.current, rk.needed) %>" aria-label="XP to level <%= num(rk.level + 1) %>"><%= rk.percent %>%</progress>
+        <p class="small muted"><%= num(rk.current) %> of <%= num(rk.needed) %> XP to level <%= num(rk.level + 1) %> · <%= num(rk.xp) %> XP in all</p>
+        <% } %>
+        <% if (!rk.pos) { %><p class="muted small">No XP yet: chat in the server to start.</p><% } %>
+        <p class="small"><% if (rk.board) { %><a href="<%= rk.board %>">The server’s leaderboard</a> · <% } %>Your rank card: <code>/rank</code> in Discord</p>
+      <% } %>
+      <h3 class="panel-title mp-sub">Coins</h3>
+      <% var mo = server.money; if (mo.off) { %><p class="muted"><%= mo.off %></p><% } else if (mo.none) { %><p class="muted">No coins yet. Use <code>/balance</code> or another economy command in the server to start.</p><% } else { %>
+        <dl class="mp-facts"><div><dt>Cash</dt><dd><%= mo.cash %></dd></div><div><dt>Bank</dt><dd><%= mo.bank %></dd></div><div><dt>Total</dt><dd><b><%= mo.total %></b> <span class="muted small">· #<%= num(mo.pos) %></span></dd></div></dl>
+      <% } %>
+      <%# Only shown when the member has roles that end by themselves %>
+      <% if (server.timed && server.timed.length) { %>
+        <h3 class="panel-title mp-sub">Timed roles</h3>
+        <dl class="mp-facts"><% server.timed.forEach(function (t) { %><div><dt>@<%= t.role %></dt><dd>ends <%= t.when %> <span class="muted small">· from <%= t.from %></span></dd></div><% }) %></dl>
+      <% } %>
+    </section>
+
+    <section class="panel mp-card" id="birthday" aria-labelledby="mp-bday-t">
+      <h3 class="panel-title" id="mp-bday-t">Birthday</h3>
+      <% var bd = server.birthday; if (bd.off) { %><p class="muted"><%= bd.off %><%= bd.value ? ' Your saved birthday stays.' : '' %></p><% } else { %>
+        <p><% if (bd.value) { %>Saved: <b><%= bd.value.day %> <%= months[bd.value.month - 1] %><%= bd.value.year ? ' ' + bd.value.year : '' %></b><% if (bd.value.year && !bd.showAge) { %> <span class="muted small">(this server doesn’t show ages, so your year stays hidden)</span><% } %><% } else { %><span class="muted">No birthday set. Add it here.</span><% } %></p>
+        <form method="post" action="/me" class="mp-form mp-bday">
+          <input type="hidden" name="_csrf" value="<%= csrf %>"><%- srvField %><input type="hidden" name="part" value="birthday">
+          <label><span>Day</span><input type="number" name="day" min="1" max="31" required inputmode="numeric" value="<%= bd.value ? bd.value.day : '' %>"></label>
+          <label><span>Month</span><select name="month" required><option value="">Month</option><% months.forEach(function (m, n) { %><option value="<%= n + 1 %>"<%= bd.value && bd.value.month === n + 1 ? ' selected' : '' %>><%= m %></option><% }) %></select></label>
+          <label><span>Year <small class="muted">(optional)</small></span><input type="number" name="year" min="1900" max="<%= maxYear %>" inputmode="numeric" value="<%= bd.value && bd.value.year ? bd.value.year : '' %>"></label>
+          <div class="mp-actions"><button class="btn btn-small" name="do" value="birthday-set">Save birthday</button><% if (bd.value) { %><button class="btn btn-ghost btn-small" name="do" value="birthday-remove" formnovalidate>Remove</button><% } %></div>
+        </form>
+        <p class="muted small">The year is only used when the server shows ages; you must be 13 or older to use Discord.</p>
+      <% } %>
+    </section>
+
+    <section class="panel mp-card" id="reminders" aria-labelledby="mp-rem-t">
+      <h3 class="panel-title" id="mp-rem-t">Reminders <span class="muted small">(<%= server.reminders.length %> of <%= server.max %>)</span></h3>
+      <% if (!server.reminders.length) { %><p class="muted">No reminders waiting. Set one with <code>/remind</code> in Discord, or right-click a message → Apps → Remind me about this.</p><% } else { %>
+      <ul class="me-list mp-rems">
+        <% server.reminders.forEach(function (r) { %><li>
+          <span class="mp-rem-text"><%= r.text %></span>
+          <span class="muted small"><%= r.when %> · arrives <%= r.place %><%= r.shared ? ' · from a 🔔 shared reminder' : '' %><%= r.waiting ? ' · couldn’t be delivered yet, trying again' : '' %><% if (r.link) { %> · <a href="<%= r.link %>">the message</a><% } %></span>
+          <form method="post" action="/me" class="mp-inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><%- srvField %><input type="hidden" name="part" value="reminders"><input type="hidden" name="id" value="<%= r.id %>">
+            <button class="btn btn-ghost btn-small" name="do" value="reminder-delete" aria-label="Delete the reminder “<%= r.text.slice(0, 60) %>”"><%- icon('trash') %><span>Delete</span></button></form>
+        </li><% }) %>
+      </ul>
+      <% } %>
+      <form method="post" action="/me" class="mp-form mp-place">
+        <input type="hidden" name="_csrf" value="<%= csrf %>"><%- srvField %><input type="hidden" name="part" value="reminders">
+        <label><span>New reminders in this server arrive</span><select name="place"><option value="dm"<%= server.place === 'dm' ? ' selected' : '' %>>In your DMs (the default)</option><option value="channel"<%= server.place === 'channel' ? ' selected' : '' %>>In the channel where you set them</option></select></label>
+        <div class="mp-actions"><button class="btn btn-ghost btn-small" name="do" value="remind-place">Save</button></div>
+      </form>
+    </section>
+
+    <section class="panel mp-card" id="events" aria-labelledby="mp-ev-t">
+      <h3 class="panel-title" id="mp-ev-t">Event sign-ups</h3>
+      <% var ev = server.events; if (ev.off) { %><p class="muted"><%= ev.off %></p><% } else { %>
+        <% if (!ev.list.length) { %><p class="muted">You aren’t signed up for an event here. Sign up with the buttons on an event post in Discord.</p><% } else { %>
+        <ul class="me-list">
+          <% ev.list.forEach(function (e) { %><li>
+            <a href="/event/<%= e.id %>"><b><%= e.title %></b></a>
+            <span class="muted small"><%= e.when %><%= e.status === 'cancelled' ? ' · cancelled' : e.status === 'ended' ? ' · ended' : '' %><%= e.held.length ? ' · ' + e.held.join(', ') : '' %></span>
+          </li><% }) %>
+        </ul>
+        <p class="muted small">Times in <%= server.zone.tz.replace(/_/g, ' ') %><%= server.zone.own ? ' (your time zone)' : ' (the server’s; set yours below)' %>. Change an answer on the event’s post in Discord.</p>
+        <% } %>
+        <p class="small"><a href="/calendar/<%= server.id %>/me">My events</a> (⭐ starred events and your event settings)<% if (ev.calendar) { %> · <a href="/calendar/<%= server.id %>">Calendar</a><% } %></p>
+        <h3 class="panel-title mp-sub" id="feed">My calendar feed</h3>
+        <% if (!ev.feedsOn) { %><p class="muted">This server switched calendar feeds off.</p><% } else if (ev.feedUrl) { %>
+          <p class="small">Add this address to your calendar app: the events of this server you signed up for and the ones you starred.</p>
+          <div class="mp-copy"><input type="text" readonly value="<%= ev.feedUrl %>" aria-label="Your feed address for <%= server.name %>" id="mp-feed"><button type="button" class="btn btn-ghost btn-small" data-copy-from="mp-feed" hidden>Copy</button></div>
+          <p class="notice small"><b>Keep it to yourself:</b> anyone with this address sees which events you signed up for.</p>
+          <form method="post" action="/me" class="mp-actions"><input type="hidden" name="_csrf" value="<%= csrf %>"><%- srvField %><input type="hidden" name="part" value="events">
+            <button class="btn btn-ghost btn-small" name="do" value="feed-new">Make a new address</button><button class="btn btn-ghost btn-small" name="do" value="feed-off">Switch my feed off</button></form>
+        <% } else { %>
+          <p class="muted small">Your own feed puts the events you signed up for in your calendar app. It is off.</p>
+          <form method="post" action="/me"><input type="hidden" name="_csrf" value="<%= csrf %>"><%- srvField %><input type="hidden" name="part" value="events"><button class="btn btn-small" name="do" value="feed-on">Switch my feed on</button></form>
+        <% } %>
+      <% } %>
+    </section>
+
+    <%# The member's own ticket transcripts, as they could see them %>
+    <section class="panel mp-card" id="my-tickets" aria-labelledby="mp-tk-t">
+      <h3 class="panel-title" id="mp-tk-t">My tickets</h3>
+      <% var tk = server.tickets || []; if (!tk.length) { %><p class="muted">No transcripts of your tickets here. When a ticket you opened is closed, its transcript shows here (for as long as the server keeps it).</p><% } else { %>
+        <ul class="me-list">
+          <% tk.forEach(function (x) { %><li><a href="/me/tickets/<%= x.id %>"><b><%= x.label %></b> · <%= x.panel %></a> <span class="muted small">closed <%= x.when %></span></li><% }) %>
+        </ul>
+        <p class="muted small">Only you and the server’s staff can open these. Messages written while a ticket was closed are not shown.</p>
+      <% } %>
+    </section>
+  </div>
+  <p class="muted small mp-more">More personal settings for this server (opt out of /ship, locks, the bot’s voice): <code>/preferences</code> in Discord.</p>
+  <% } %>
+
+  <h2 class="mp-server"><span>Everywhere</span></h2>
+  <div class="mp-grid">
+    <section class="panel mp-card" id="zone" aria-labelledby="mp-zone-t">
+      <h3 class="panel-title" id="mp-zone-t">Time zone</h3>
+      <p><% if (zone) { %>Saved: <b><%= zone.replace(/_/g, ' ') %></b><% if (zoneNow) { %> <span class="muted small">(it’s <%= zoneNow %> there now)</span><% } %><% } else { %><span class="muted">No time zone set. Add it here: event times, reminders and <code>/time</code> then use it.</span><% } %></p>
+      <form method="post" action="/me" class="mp-form">
+        <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="part" value="zone"><% if (server) { %><%- srvField %><% } %>
+        <label><span>Your city or time zone</span><input type="text" name="zone" list="mp-zones" maxlength="80" autocomplete="off" placeholder="Amsterdam" value="<%= zone || '' %>" required></label>
+        <datalist id="mp-zones"><% zones.forEach(function (z) { %><option value="<%= z %>"><% }) %></datalist>
+        <div class="mp-actions"><button class="btn btn-small" name="do" value="zone-set">Save time zone</button><% if (zone) { %><button class="btn btn-ghost btn-small" name="do" value="zone-remove" formnovalidate>Remove</button><% } %></div>
+      </form>
+      <p class="muted small">One time zone for every server (the same as <code>/time set</code>).</p>
+    </section>
+
+
+    <section class="panel mp-card" id="look" aria-labelledby="mp-look-t">
+      <h3 class="panel-title" id="mp-look-t">Look</h3>
+      <form method="post" action="/me" class="mp-form">
+        <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="part" value="look"><% if (server) { %><%- srvField %><% } %>
+        <label><span>Light or dark</span><select name="mode"><% [['auto', 'Follow my device'], ['light', 'Light'], ['dark', 'Dark'], ['amoled', 'AMOLED (black)']].forEach(function (o) { %><option value="<%= o[0] %>"<%= lookNow.mode === o[0] ? ' selected' : '' %>><%= o[1] %></option><% }) %></select></label>
+        <label><span>Spacing</span><select name="density"><% [['comfortable', 'Comfortable'], ['compact', 'Compact']].forEach(function (o) { %><option value="<%= o[0] %>"<%= lookNow.density === o[0] ? ' selected' : '' %>><%= o[1] %></option><% }) %></select></label>
+        <label><span>Theme</span><select name="theme">
+          <% (typeof themeList !== 'undefined' && themeList ? themeList : []).forEach(function (t) { %><option value="<%= t.slug %>"<%= lookNow.theme === t.slug ? ' selected' : '' %>><%= t.name %></option><% }) %>
+          <% var ownT = typeof look !== 'undefined' && look && look.own ? look.own.filter(function (t) { return t.web; }) : []; if (ownT.length) { %><optgroup label="Your themes"><% ownT.forEach(function (t) { %><option value="<%= t.slug %>"<%= lookNow.theme === t.slug ? ' selected' : '' %>><%= t.name %></option><% }) %></optgroup><% } %>
+        </select></label>
+        <div class="mp-actions"><button class="btn btn-small" name="do" value="look">Save look</button></div>
+      </form>
+      <p class="muted small">Saved to your Discord account: it follows you to every device, and your theme is also your rank card’s and quote cards’. <a href="/themes">Your themes</a> · text size and the dyslexia font are under Accessibility options (this browser only).</p>
+    </section>
+
+  </div>
+  <div class="mp-full">
+    <section class="panel mp-card mp-wide" id="filters" aria-labelledby="mp-filt-t">
+      <h3 class="panel-title" id="mp-filt-t">Saved filters and columns</h3>
+      <% if (!views.length) { %><p class="muted">No saved filters yet. On the Moderation log or the Tickets list of a server, set filters and press <b>Saved filters → Save these filters</b>; hidden columns show up here too.</p><% } %>
+      <% views.forEach(function (v) { %>
+        <div class="mp-views">
+          <h4 class="mp-views-t"><%= v.label %> <span class="muted small">· <%= v.guildName %></span><% if (!v.open) { %> <span class="badge">no access now</span><% } %></h4>
+          <% if (v.filters.length) { %><ul class="me-list"><% v.filters.forEach(function (f) { %><li class="mp-filter">
+            <% if (f.href) { %><a href="<%= f.href %>"><b><%= f.name %></b></a><% } else { %><b><%= f.name %></b><% } %>
+            <form method="post" action="/me" class="mp-form mp-row"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="part" value="filters"><input type="hidden" name="id" value="<%= f.id %>"><% if (server) { %><%- srvField %><% } %>
+              <label><span class="sr-only">New name for “<%= f.name %>”</span><input type="text" name="name" maxlength="60" value="<%= f.name %>" required></label>
+              <button class="btn btn-ghost btn-small" name="do" value="filter-rename">Rename</button>
+              <button class="btn btn-ghost btn-small" name="do" value="filter-delete" formnovalidate aria-label="Delete the saved filter “<%= f.name %>”"><%- icon('trash') %><span>Delete</span></button>
+            </form>
+          </li><% }) %></ul><% } %>
+          <% if (v.hidden) { %>
+            <form method="post" action="/me" class="mp-actions mp-cols"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="part" value="filters"><input type="hidden" name="id" value="<%= v.hidden.id %>"><% if (server) { %><%- srvField %><% } %>
+              <span class="small"><%= v.hiddenLabels.length ? 'Hidden columns: ' + v.hiddenLabels.join(', ') : 'Your own column choice (nothing hidden)' %></span>
+              <button class="btn btn-ghost btn-small" name="do" value="columns-reset">Standard columns</button>
+            </form>
+          <% } %>
+        </div>
+      <% }) %>
+    </section>
+
+    <section class="panel mp-card mp-wide" id="privacy" aria-labelledby="mp-priv-t">
+      <h3 class="panel-title" id="mp-priv-t">Privacy</h3>
+      <p>The bot keeps a few things about you per server (like your level, coins, birthday and reminders) and some for your account (time zone, look, your themes). <code>/privacy info</code> in Discord lists what it keeps about you right now; <code>/privacy delete</code> removes it in every server. The website has no separate export or delete: use those two commands.</p>
+      <p class="small"><a href="/privacy">The privacy page</a> explains everything the bot keeps and for how long. This page only shows and changes your own data; nobody else can open it for you.</p>
+    </section>
+  </div>
+</div>
+<%- include('partials/footer') %>

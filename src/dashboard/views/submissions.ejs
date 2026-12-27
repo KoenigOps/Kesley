@@ -1,0 +1,41 @@
+<%- include('partials/header', { ownSide: true, title: 'Application submissions · ' + guild.name }) %>
+<%- include('partials/guild-top', { crumb: true }) %>
+<div class="layout">
+  <%- include('partials/sidebar', { current: 'applications' }) %>
+  <div class="module-page">
+    <div class="module-head">
+      <h1 class="page-title">Application Submissions</h1>
+      <a class="btn btn-ghost btn-small" href="/servers/<%= guild.id %>/analytics?tab=applications"><%- icon('chart') %> Analytics</a>
+    </div>
+    <%- include('partials/app-tabs', { guildId: guild.id, current: 'submissions', waiting: waiting }) %>
+    <p class="muted module-desc">The last 100 applications. Accept or deny them in the applications forum in Discord.</p>
+    <nav class="tabs" aria-label="Status">
+      <% [['', 'All'], ['pending', 'Waiting'], ['interview', 'Interview'], ['accepted', 'Accepted'], ['denied', 'Denied']].forEach(function (s) { %>
+        <a class="tab <%= status === s[0] ? 'active' : '' %>" href="?status=<%= s[0] %>"<%- status === s[0] ? ' aria-current="page"' : '' %>><%= s[1] %></a>
+      <% }) %>
+    </nav>
+    <section class="panel">
+      <% if (!rows.length) { %><%- include('partials/empty', { ic: 'form', title: 'No applications here', text: 'When members fill in an application form, they show up here.' }) %><% } %>
+      <div class="tk-table">
+        <% rows.forEach(function (r) { %>
+          <details class="tk-row" id="app-<%= r.id %>">
+            <summary>
+              <span class="tk-user"><span class="avatar-ph"><%= String(r.member).slice(0, 1).toUpperCase() %></span><b>@<%= r.member %></b></span>
+              <span class="tk-panel"><%- icon('form') %> <%= r.form %></span>
+              <span><span class="pill <%= r.status === 'accepted' ? 'pill-on' : r.status === 'denied' ? 'pill-closed' : '' %>"><%= r.status === 'pending' ? 'Waiting' : r.status[0].toUpperCase() + r.status.slice(1) %></span><% if (r.status === 'interview' && r.interviewer) { %> <span class="muted">with <%= r.interviewer %></span><% } %></span>
+              <span class="small"><time data-ts="<%= r.created_at %>"></time></span>
+            </summary>
+            <div class="tk-detail tk-one">
+              <% if (r.reviewer) { %><p class="small">Reviewed by <b><%= r.reviewer %></b><%= r.reason ? ': ' + r.reason : '' %></p><% } %>
+              <div class="tk-answers"><% r.answers.forEach(function (a) { %><div><span class="muted small"><%= a.q %></span><p><%= a.a %><% if (a.ts) { /* a date-and-time or time answer also in the reader's own time */ %> <span class="muted small" data-when-own>· your time: <time data-ts="<%= a.ts %>" data-style="<%= a.timeOnly ? 'time' : 'long' %>"><%= new Date(a.ts).toISOString().slice(0, 16).replace('T', ' ') %> UTC</time></span><% } %></p></div><% }) %></div>
+              <% if (r.thread_id) { %><a class="btn btn-small btn-ghost" href="https://discord.com/channels/<%= guild.id %>/<%= r.thread_id %>">Open in Discord</a><% } %>
+              <%# The interview ticket %>
+              <% if (r.ticket_channel) { %><a class="btn btn-small btn-ghost" href="https://discord.com/channels/<%= guild.id %>/<%= r.ticket_channel %>">Open the interview ticket</a><% } %>
+            </div>
+          </details>
+        <% }) %>
+      </div>
+    </section>
+  </div>
+</div>
+<%- include('partials/footer') %>

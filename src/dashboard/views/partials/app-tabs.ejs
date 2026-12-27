@@ -1,0 +1,10 @@
+<%# Switch between Application forms and Application Submissions. Forms is only shown to people with full access. %>
+<%# aria-current was written with escaped quotes (aria-current=&#34;page&#34;), so a screen reader never heard which tab was selected %>
+<%# The switch shows when both pages are theirs (the form builder: Applications; the submissions: their own column) %>
+<% var _full = typeof can === 'function' ? (can('applications') && can('mg_applications')) : (typeof access !== 'undefined' && access && access.full); %>
+<% if (_full) { %>
+<nav class="tabs app-switch" aria-label="Applications">
+  <a class="tab <%= current === 'forms' ? 'active' : '' %>" href="/servers/<%= guildId %>/applications"<%- current === 'forms' ? ' aria-current="page"' : '' %>>Forms</a>
+  <a class="tab <%= current === 'submissions' ? 'active' : '' %>" href="/servers/<%= guildId %>/application-submissions"<%- current === 'submissions' ? ' aria-current="page"' : '' %>>Submissions<% if (waiting) { %> <span class="tab-count" title="<%= waiting %> waiting or in interview"><%= waiting %></span><% } %></a>
+</nav>
+<% } %>

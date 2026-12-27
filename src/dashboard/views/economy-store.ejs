@@ -1,0 +1,98 @@
+<%- include('partials/header', { ownSide: true, title: 'Store · ' + guild.name }) %>
+<%- include('partials/guild-top', { crumb: true }) %>
+<div class="layout">
+  <%- include('partials/sidebar', { current: 'economy' }) %>
+  <div class="module-page">
+    <div class="module-head">
+      <h1 class="page-title"><a href="/servers/<%= guild.id %>/m/economy" class="crumb-link">Economy</a> / Store</h1>
+    </div>
+<% if (item) { var it = item; %>
+    <form method="post" action="/servers/<%= guild.id %>/economy-store/save" class="panels">
+      <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= isNew ? '' : it.id %>">
+      <section class="panel panel-half">
+        <h3 class="panel-title"><%= isNew ? 'Create item' : 'Edit item' %></h3>
+        <div class="fields fields-2">
+          <div class="field"><label>Name</label><input type="text" name="name" value="<%= it.name %>" maxlength="50" required></div>
+          <div class="field"><label>Price</label><input type="number" name="price" value="<%= it.price %>" min="0" required></div>
+          <div class="field"><label>Emoji (picture on the card)</label><input type="text" name="emoji" value="<%= it.emoji %>" maxlength="64" data-picker="emoji" placeholder="🥚 or <:name:id>"></div>
+          <div class="field"><label>Category (optional)</label><input type="text" name="category" value="<%= it.category %>" maxlength="30" list="cats"><datalist id="cats"><% categories.forEach(function (c) { %><option value="<%= c %>"><% }) %></datalist></div>
+          <div class="field field-wide"><label>Description</label><textarea name="description" rows="2" maxlength="200"><%= it.description %></textarea></div>
+          <div class="field"><label>Stock (empty = unlimited)</label><input type="number" name="stock" value="<%= it.stock >= 0 ? it.stock : '' %>" min="0"></div>
+          <div class="field"><label>Max per member (0 = no limit)</label><input type="number" name="maxPerUser" value="<%= it.maxPerUser %>" min="0" max="1000"><p class="help">Kept items: how many one member can have. Items not kept: how many times one member can buy it.</p></div>
+        </div>
+      </section>
+      <section class="panel panel-half">
+        <h3 class="panel-title">Requirements &amp; roles</h3>
+        <div class="fields fields-2">
+          <div class="field"><label>Role required to buy</label><select name="requiredRole"><option value="">None</option><% roles.forEach(function (r) { %><option value="<%= r.id %>" <%= r.id === it.requiredRole ? 'selected' : '' %>>@<%= r.name %></option><% }) %></select></div>
+          <div class="field"><label>Total balance required (0 = none)</label><input type="number" name="requiredBalance" value="<%= it.requiredBalance %>" min="0"></div>
+          <div class="field"><label>Role given</label><select name="role" data-picker="role" data-picker-gives><option value="">None</option><% roles.forEach(function (r) { %><option value="<%= r.id %>" <%= r.id === it.role ? 'selected' : '' %>>@<%= r.name %><%= r.assignable ? '' : ' ⚠' %></option><% }) %></select></div>
+          <div class="field"><label>Role removed</label><select name="removeRole"><option value="">None</option><% roles.forEach(function (r) { %><option value="<%= r.id %>" <%= r.id === it.removeRole ? 'selected' : '' %>>@<%= r.name %><%= r.assignable ? '' : ' ⚠' %></option><% }) %></select></div>
+          <%# A rental %>
+          <div class="field"><label for="st-lasts">Role lasts (empty = for good)</label><input id="st-lasts" type="text" name="roleLasts" value="<%= it.roleLasts || '' %>" maxlength="40" placeholder="for example 30d">
+            <p class="help">1 minute to 365 days. The bot takes the role given away again after this time; buying it again while it runs adds the time.</p></div>
+        </div>
+        <div class="fields fields-2">
+          <div class="field"><label>Effect when used</label>
+            <select name="effect">
+              <% [['', 'None'], ['xp', 'XP booster'], ['coins', 'Coin booster'], ['cooldown', 'Shorter waits (/earn work, /earn crime, /earn rob, chat coins)'], ['immunity', 'Troll shield (nobody can troll them)'], ['save', 'A save (counting and the word chain: rescues their own mistake once; at most 3)']].forEach(function (o) { %><option value="<%= o[0] %>" <%= (it.effect || '') === o[0] ? 'selected' : '' %>><%= o[1] %></option><% }) %>
+            </select></div>
+          <div class="field"><label>Effect size (%) (not used for the shield)</label><input type="number" name="effectPercent" value="<%= it.effectPercent || 50 %>" min="1" max="500"></div>
+          <div class="field"><label>Effect lasts (hours, at most 720)</label><input type="number" name="effectHours" value="<%= it.effectHours || 24 %>" min="1" max="720"></div>
+        </div>
+        <p class="muted small">An item with an effect starts it when a member uses it with /item use. Using another one of the same kind and the same strength adds time; one of a different strength can’t be used until the running one has ended. Shorter waits can’t go above 90%. A save goes straight into the member’s pocket when it is bought (not into the inventory): the size and hours aren’t used.</p>
+        <label class="check"><input type="hidden" name="inventory" value="off"><input type="checkbox" name="inventory" value="on" <%= it.inventory ? 'checked' : '' %>> Keep in the inventory (/item inventory)</label>
+        <label class="check"><input type="hidden" name="usable" value="off"><input type="checkbox" name="usable" value="on" <%= it.usable ? 'checked' : '' %>> Usable with /item use (roles are given when used, not when bought)</label>
+        <label class="check"><input type="hidden" name="droppable" value="off"><input type="checkbox" name="droppable" value="on" <%= it.droppable ? 'checked' : '' %>> Can drop from spawns (Spawns module; only items kept in the inventory)</label>
+        <div class="field"><label>Reply when bought (optional)</label><textarea name="reply" rows="2" maxlength="500" placeholder="{user} {item} {price} {balance}"><%= it.reply %></textarea></div>
+        <div class="field"><label>Reply when used (optional)</label><textarea name="useReply" rows="2" maxlength="500" placeholder="{user} {item}"><%= it.useReply %></textarea></div>
+      </section>
+      <div class="save-bar panel-full">
+        <a class="btn btn-ghost" href="/servers/<%= guild.id %>/economy-store">Back</a>
+        <% if (!isNew) { %>
+          <label class="check small"><input type="checkbox" name="removeOwned"> also take it from inventories</label>
+          <button class="btn btn-ghost btn-danger" type="submit" formaction="/servers/<%= guild.id %>/economy-store/delete" formnovalidate data-confirm="Delete this item from the store?"><%- icon('trash') %> Delete</button>
+        <% } %>
+        <button class="btn" type="submit"><%- icon('check') %> Save item</button>
+      </div>
+    </form>
+<% } else { var curEmoji = /^<a?:\w+:(\d+)>$/.exec(String(currency || '').trim()); %>
+    <section class="panel">
+      <div class="store-head">
+        <div><h3 class="panel-title">Store items <span class="badge"><%= 50 - items.length %> remaining</span></h3><p class="panel-desc">Create and organise the items members can buy from your store.</p>
+          <%# The starter set; it opens a page with tick boxes, nothing is added by this link %>
+          <p class="sg-open"><a class="btn btn-ghost" href="/servers/<%= guild.id %>/starters/store"><%- icon('spark') %> Add suggested items</a></p></div>
+        <% if (items.length) { %><div class="store-tools">
+          <label class="search-box"><%- icon('search') %><input type="search" name="q" placeholder="Search items" data-lf="store" data-key="search"></label>
+          <% if (categories.length) { %><select name="cat" data-lf="store" data-key="cat" data-plain aria-label="Category"><option value="">All categories</option><% categories.forEach(function (c, n) { %><option value="c<%= n %>"><%= c %></option><% }) %></select><% } %>
+          <select name="sort" data-lf="store" data-key="sort" data-plain aria-label="Sort"><option value="">Store order</option><option value="name">Name A–Z</option><option value="price">Price: low to high</option><option value="-price">Price: high to low</option><option value="-owned">Most owned</option></select>
+          <label class="check small-check"><input type="checkbox" name="stock" value="in" data-lf="store" data-key="stock"> In stock only</label>
+        </div><% } %>
+      </div>
+      <% if (items.length) { %><div class="list-meta"><span class="muted small"><span data-lf-count="store"></span> items</span><button type="button" class="link-btn small" data-lf-clear="store" hidden>Clear filters</button></div><% } %>
+      <div class="store-grid">
+        <a class="store-card store-new" href="?item=new"><span class="store-plus"><%- icon('plus') %></span><span>CREATE ITEM</span></a>
+        <div class="store-items" data-list="store">
+        <% items.forEach(function (x) { var custom = /^<a?:\w+:(\d+)>$/.exec(x.emoji); %>
+          <div class="store-cell" data-item data-search="<%= (x.name + ' ' + (x.category || '') + ' ' + (x.description || '')).toLowerCase() %>"
+               data-cat="c<%= categories.indexOf(x.category) %>" data-stock="<%= x.stock === 0 ? 'out' : 'in' %>"
+               data-sort-name="<%= x.name %>" data-sort-price="<%= x.price %>" data-sort-owned="<%= owners[x.name] || 0 %>">
+            <label class="store-pick" title="Select"><input type="checkbox" data-bulk="store" value="<%= x.id %>" aria-label="Select <%= x.name %>"></label>
+            <a class="store-card store-item" href="?item=<%= x.id %>">
+              <span class="store-emoji"><% if (custom) { %><img src="https://cdn.discordapp.com/emojis/<%= custom[1] %>.png?size=96" alt=""><% } else { %><%= x.emoji || '🎁' %><% } %></span>
+              <span class="store-name"><%= x.name %></span>
+              <span class="store-price"><% if (curEmoji) { %><img class="cur-emoji" src="https://cdn.discordapp.com/emojis/<%= curEmoji[1] %>.png?size=32" alt=""> <%= fmt.num(x.price, 'en') %><% } else { %><%= money(x.price) %><% } %></span>
+              <span class="muted small"><%= [x.category, x.stock >= 0 ? (x.stock === 0 ? 'sold out' : x.stock + ' left') : '', owners[x.name] ? owners[x.name] + ' owned' : ''].filter(Boolean).join(' · ') %></span>
+            </a>
+          </div>
+        <% }) %>
+        </div>
+      </div>
+      <% if (!items.length) { %><p class="muted small store-hint">Members buy items with <code>/item buy</code>. Create your first one with the card above, or start from the suggested items.</p><% } %>
+      <%- include('partials/empty', { id: 'store', ic: 'search', title: 'No items match', text: 'Try another word or category.', clear: 'store' }) %>
+    </section>
+<%- include('partials/bulkbar', { id: 'store', name: 'ids', actions: [{ url: '/servers/' + guild.id + '/economy-store/bulk-delete', label: 'Delete', icon: 'trash', danger: true, confirm: 'Delete {n} items from the store? Members keep what they already bought.' }] }) %>
+<% } %>
+  </div>
+</div>
+<%- include('partials/footer') %>

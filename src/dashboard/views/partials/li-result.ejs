@@ -1,0 +1,10 @@
+<%# One result cell of the level import's preview (words, not only a colour); the CSV's results %>
+<% if (r.result === 'raise') { %><b>Raise to <%= r.to %></b><%
+} else if (r.result === 'keep') { %><span class="badge">Keeps <%= r.now %></span><%
+} else if (r.result === 'on the board') { %><span class="muted">On the board</span><%
+} else if (r.result === 'in the CSV') { %><span class="muted">In the CSV</span><%
+} else if (r.result === 'twice') { %><span class="muted">Skipped: this member is in the CSV twice</span><%
+} else if (r.result === 'bot') { %><span class="muted">Skipped: a bot</span><%
+} else if (r.result === 'several') { %><span class="muted">Skipped: several members have this name</span><%
+} else if (r.result === 'left') { %><span class="muted">Skipped: left the server</span><%
+} else { %><span class="muted">Skipped: no member with this name (left or renamed)</span><% } %>

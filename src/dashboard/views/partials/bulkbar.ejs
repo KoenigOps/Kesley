@@ -1,0 +1,13 @@
+<%# Floating bar that appears when items are ticked: include('partials/bulkbar', { id, name, actions: [{ url, label, icon, confirm, danger, value, field }] , reason }) %>
+<div class="bulk-bar" data-bulk-bar="<%= id %>" data-bulk-name="<%= name %>" hidden>
+  <span class="bulk-count">0 selected</span>
+  <button type="button" class="link-btn" data-bulk-clear>Clear</button>
+  <form method="post" action="<%= actions[0].url %>" class="bulk-actions">
+    <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="back" value="">
+    <% if (typeof reason !== 'undefined' && reason) { %><input type="text" name="reason" placeholder="<%= reason %>" maxlength="500" class="bulk-reason"><% } %>
+    <% actions.forEach(function (a) { %>
+      <button type="submit" class="btn btn-small <%= a.danger ? 'btn-danger-solid' : a.ghost ? 'btn-ghost' : '' %>" formaction="<%= a.url %>"
+        <% if (a.field) { %>name="<%= a.field %>" value="<%= a.value %>"<% } %> <% if (a.confirm) { %>data-confirm="<%= a.confirm %>"<% } %>><% if (a.icon) { %><%- icon(a.icon) %> <% } %><%= a.label %></button>
+    <% }) %>
+  </form>
+</div>

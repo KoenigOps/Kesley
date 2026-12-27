@@ -1,0 +1,555 @@
+<%- include('partials/header', { ownSide: true, title: 'Ticket Panels · ' + guild.name }) %>
+<%- include('partials/guild-top', { crumb: true }) %>
+<%
+  var botName = botUser ? botUser.username : 'Bot';
+  var botAvatar = botUser ? botUser.displayAvatarURL({ size: 64 }) : null;
+  function sw(name, on, label, help) { %>
+    <div class="sw-row">
+      <div class="sw-text"><span class="sw-label"><%= label %></span><% if (help) { %><span class="help"><%= help %></span><% } %></div>
+      <label class="switch"><input type="hidden" name="<%= name %>" value="off"><input type="checkbox" name="<%= name %>" value="on" <%= on ? 'checked' : '' %>><span class="slider"></span></label>
+    </div>
+<% }
+  function dur(name, total, units) {
+    var parts = { d: 86400, h: 3600, m: 60, s: 1 }; var rest = total; %>
+    <div class="dur">
+      <% units.forEach(function (u) { var v = Math.floor(rest / parts[u]); rest -= v * parts[u]; %>
+        <label class="dur-box"><input type="number" name="<%= name %>_<%= u %>" value="<%= v %>" min="0" max="<%= u === 'd' ? 365 : u === 'h' ? 23 : 59 %>"><span><%= { d: 'days', h: 'hrs', m: 'min', s: 'sec' }[u] %></span></label>
+      <% }) %>
+    </div>
+<% }
+  // the "?" help of a panel setting (src/helptext.js, tickets.<key>)
+  function qh(key, label) { %><%- include('partials/qhelp', { H: typeof helpFor === 'function' ? helpFor(key) : null, label: label, hid: key }) %><% }
+  function opts(list, selected, empty, prefix) { %>
+    <option value=""><%= empty %></option>
+    <% list.forEach(function (c) { %><option value="<%= c.id %>" <%= c.id === selected ? 'selected' : '' %>><%= prefix || '' %><%= c.name %></option><% }) %>
+<% } %>
+<div class="layout">
+  <%- include('partials/sidebar', { current: 'tickets' }) %>
+  <div class="module-page">
+
+<% if (panel) { var p = panel; %>
+  <!-- ============ Panel editor ============ -->
+  <form method="post" action="/servers/<%= guild.id %>/ticket-panels/save" id="panel-form" class="rep-form">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input type="hidden" name="id" value="<%= p.id %>">
+    <input type="hidden" name="_tab" value="<%= tab %>" class="tab-input">
+    <div class="edit-head">
+      <h1 class="page-title"><a class="crumb-link" href="/servers/<%= guild.id %>/ticket-panels">‹ Ticket Panels</a> / <%= p.name %></h1>
+      <div class="send-box">
+        <select name="sendChannel" aria-label="Channel to post panel in"><% opts(channels, null, 'Channel to post panel in', '#') %></select>
+        <button class="btn" type="submit" name="send" value="1">Send the panel</button>
+      </div>
+    </div>
+    <% if (!moduleOn) { %><div class="notice">The Tickets module is <b>off</b>. <a href="/servers/<%= guild.id %>/m/tickets">Switch it on</a> so members can open tickets.</div><% } %>
+
+    <div class="tabs" role="tablist" aria-label="Panel settings">
+      <% ['General', 'Embed', 'Messages', 'Forms', 'Roles', 'Availability', 'Logging', 'Advanced'].forEach(function (t) { %>
+        <button type="button" class="tab <%= t === tab ? 'active' : '' %>" data-tab="<%= t %>" role="tab" aria-selected="<%= t === tab ? 'true' : 'false' %>"><%= t %></button>
+      <% }) %>
+    </div>
+
+    <!-- General -->
+    <div class="tab-panel" data-tab="General" <%= tab === 'General' ? '' : 'hidden' %>>
+      <div class="panels">
+        <section class="panel panel-full">
+          <% sw('enabled', p.enabled, 'Panel enabled', 'When off, its button stops working and it’s left out of posted panels.') %>
+          <div class="fields fields-2">
+            <div class="field"><label>Panel name</label><input type="text" name="name" value="<%= p.name %>" maxlength="60" required></div>
+          </div>
+          <div class="field field-roles"><label>Support roles <span class="hint" title="Can see and answer this panel’s tickets">ⓘ</span></label>
+            <%- include('partials/picker', { name: 'supportRoles', items: roles, selected: p.supportRoles, kind: 'roles' }) %></div>
+          <%# Roles that read the tickets but can't write in them %>
+          <div class="field field-roles"><div class="lbl-row"><label>Observer roles (read, can’t write)</label><% qh('observerRoles', 'Observer roles') %></div>
+            <%- include('partials/picker', { name: 'observerRoles', items: roles, selected: p.observerRoles, kind: 'roles' }) %>
+            <p class="help">They see this panel’s new tickets and their history but can’t send messages, files or threads, and they aren’t staff (no Claim or Close). They keep reading after a claim and after close. Changing the list updates this panel’s tickets that are still there. In threading mode a thread can’t be read-only: observers are added to the thread and can write there.</p></div>
+        </section>
+
+        <section class="panel panel-half">
+          <h3 class="panel-title">Ticket location</h3>
+          <div class="field"><label>Panel category <span class="hint" title="New ticket channels go here">ⓘ</span></label>
+            <select name="category"><% opts(categories, p.category, '— no category —') %></select></div>
+          <div class="field"><label>Overflow categories <span class="hint" title="Used in order when the main category is full (Discord allows 50 channels per category)">ⓘ</span></label>
+            <%- include('partials/picker', { name: 'overflow', items: categories, selected: p.overflow, kind: 'channels' }) %></div>
+          <% sw('threads', p.threads, 'Threading mode', 'Tickets become private threads instead of channels (no 50-channel limit).') %>
+          <div class="field" data-show-if="threads"><label>Channel for the ticket threads</label>
+            <select name="threadChannel"><% opts(threadChannels, p.threadChannel, '— the channel where the panel is —', '#') %></select></div>
+        </section>
+
+        <section class="panel panel-half">
+          <h3 class="panel-title">Transcripts</h3>
+          <% sw('saveTranscripts', p.saveTranscripts, 'Save transcripts', 'Keep a copy of closed tickets on the Ticket Management page.') %>
+          <% sw('privateTranscripts', p.privateTranscripts, 'Private transcripts', 'Don’t send the member a copy of the transcript when their ticket closes.') %>
+          <%# The member's own view (#), who else may read them %>
+          <div class="lbl-row"><span class="row-label">The member can read it on the website</span><% qh('memberTranscripts', 'The member can read it on the website') %></div>
+          <% sw('memberTranscripts', p.memberTranscripts, 'Member’s own transcript', 'The member who opened the ticket reads it on My page (what they could see).') %>
+          <div class="field field-roles"><div class="lbl-row"><label>Roles that may read this panel’s transcripts</label><% qh('transcriptRoles', 'Roles that may read this panel’s transcripts') %></div>
+            <%- include('partials/picker', { name: 'transcriptRoles', items: roles, selected: p.transcriptRoles, kind: 'roles' }) %></div>
+          <h3 class="panel-title">Claiming</h3>
+          <% sw('claimEnabled', p.claimEnabled, 'Claiming system', 'Staff can claim a ticket so everyone knows who handles it.') %>
+          <div class="field"><label>Ticket visibility after claiming</label>
+            <select name="claimVisibility"><% Object.keys(tp.VISIBILITY).forEach(function (k) { %><option value="<%= k %>" <%= p.claimVisibility === k ? 'selected' : '' %>><%= tp.VISIBILITY[k] %></option><% }) %></select></div>
+        </section>
+
+        <section class="panel panel-full">
+          <h3 class="panel-title">Ticket settings</h3>
+          <div class="lbl-row"><span class="row-label">Channel name</span><% qh('nameCustom', 'Channel name') %></div>
+          <div class="radio-cards">
+            <% [['user', tp.NAME_MODES.user], ['number', tp.NAME_MODES.number], ['custom', null]].forEach(function (o) { %>
+              <label class="radio-card"><input type="radio" name="nameMode" value="<%= o[0] %>" <%= p.nameMode === o[0] ? 'checked' : '' %>>
+                <% if (o[1]) { %><code><%= o[1] %></code><% } else { %><input type="text" name="nameCustom" value="<%= p.nameCustom %>" maxlength="120" aria-label="Your own channel name" placeholder="Your own, e.g. {panel.name}-{ticket.creator.displayname}-{ticket.number}"><% } %>
+              </label>
+            <% }) %>
+          </div>
+          <p class="help">Your own name can use <code>{panel.name}</code> <code>{ticket.number}</code> <code>{ticket.creator.username}</code> <code>{ticket.creator.displayname}</code> <code>{ticket.date}</code> <code>{ticket.topic}</code> <code>{answer1}</code>…<code>{answer5}</code> <code>{server}</code>. Letters of any language and emoji stay; an answer gives 20 characters, the topic 30.</p>
+          <div class="fields fields-2">
+            <div class="field field-roles"><label>Roles required to create tickets</label>
+              <%- include('partials/picker', { name: 'requiredRoles', items: roles, selected: p.requiredRoles, kind: 'roles' }) %>
+              <div class="seg-line">Members must have
+                <span class="seg"><label><input type="radio" name="requiredMode" value="any" <%= p.requiredMode === 'any' ? 'checked' : '' %>><span>Any</span></label><label><input type="radio" name="requiredMode" value="all" <%= p.requiredMode === 'all' ? 'checked' : '' %>><span>All</span></label></span>
+                of the selected roles.</div></div>
+            <div class="field field-roles"><label>Roles blocked from creating tickets</label>
+              <%- include('partials/picker', { name: 'blockedRoles', items: roles, selected: p.blockedRoles, kind: 'roles' }) %></div>
+            <div class="field"><label>Minimum account age <span class="hint" title="How old the member’s Discord account must be">ⓘ</span></label><% dur('minAccountAge', p.minAccountAge * 60, ['d', 'h', 'm']) %></div>
+            <div class="field"><label>Minimum time in server</label><% dur('minServerTime', p.minServerTime * 60, ['d', 'h', 'm']) %></div>
+            <div class="field field-roles"><label>Ticket limit bypass roles <span class="hint" title="These roles ignore the per-user limit and the cooldown">ⓘ</span></label>
+              <%- include('partials/picker', { name: 'bypassRoles', items: roles, selected: p.bypassRoles, kind: 'roles' }) %></div>
+            <div class="field"><label>Max open tickets per user</label><input type="number" name="maxPerUser" value="<%= p.maxPerUser %>" min="1" max="25"></div>
+            <div class="field"><label>Max open tickets in total (0 = no limit)</label><input type="number" name="maxTotal" value="<%= p.maxTotal %>" min="0" max="500"></div>
+            <div class="field"><label>Ticket creation cooldown</label><% dur('cooldown', p.cooldown, ['d', 'h', 'm', 's']) %></div>
+          </div>
+          <% sw('usersCanClose', p.usersCanClose, 'Users can close tickets', 'When off, only staff can close (members can still ask).') %>
+          <% sw('dmOnStaffReply', p.dmOnStaffReply, 'DM creator on staff replies', 'The member gets a DM with every staff message, with a link to the ticket.') %>
+          <div class="field"><label>Ticket footer (small text under the bot’s messages in tickets)</label><input type="text" name="footer" value="<%= p.footer %>" maxlength="200" placeholder="e.g. Cozy Corner Support"></div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Embed (the panel message) -->
+    <div class="tab-panel" data-tab="Embed" <%= tab === 'Embed' ? '' : 'hidden' %>>
+      <div class="panels">
+        <section class="panel panel-full">
+          <h3 class="panel-title">Panel message</h3>
+          <p class="panel-desc">What members see in the channel. Placeholders: <code>{server}</code> <code>{panel.name}</code></p>
+          <div class="field"><label>Text above the embed (optional)</label><textarea name="content" rows="2" maxlength="2000"><%= p.content %></textarea></div>
+          <%- include('partials/embed-editor', { p: 'embed', e: p.embed, botName: botName, botAvatar: botAvatar }) %>
+          <%# The panel as members will see it (placeholders filled, mentions, the button), drawn in the browser %>
+          <%- include('partials/preview', { kind: 'ticketpanel', hint: 'The panel as members see it in the channel. Nothing is sent.' }) %>
+        </section>
+        <section class="panel panel-half">
+          <h3 class="panel-title">Panel button style</h3>
+          <div class="sw-row"><span class="sw-label">Button type</span>
+            <span class="seg"><label><input type="radio" name="button[style]" value="button" <%= p.button.style === 'button' ? 'checked' : '' %>><span>Button</span></label><label><input type="radio" name="button[style]" value="dropdown" <%= p.button.style === 'dropdown' ? 'checked' : '' %>><span>Dropdown</span></label></span></div>
+          <%- include('partials/button-editor', { p: 'button', b: p.button, title: '', unclaim: false, toggle: false }) %>
+          <div class="field"><label>Description in the drop-down (optional)</label><input type="text" name="button[description]" value="<%= p.button.description %>" maxlength="100"></div>
+        </section>
+        <section class="panel panel-half">
+          <h3 class="panel-title">Linked panels</h3>
+          <p class="panel-desc">Add the buttons (or menu options) of other panels to this panel’s message, so one message offers several kinds of tickets.</p>
+          <% var others = panels.filter(function (x) { return x.id !== p.id; }); %>
+          <% if (!others.length) { %><p class="muted small">Make another panel first.</p><% } %>
+          <div class="check-list">
+            <% others.forEach(function (x) { %><label class="check"><input type="checkbox" name="linked" value="<%= x.id %>" <%= p.linked.indexOf(x.id) !== -1 ? 'checked' : '' %>> <%= x.button.emoji %> <%= x.name %><%= x.enabled ? '' : ' (off)' %></label><% }) %>
+          </div>
+          <h3 class="panel-title">FAQ</h3>
+          <div class="field"><label>FAQ panel <span class="hint" title="Adds a button that lets members browse and search your FAQ before opening a ticket">ⓘ</span></label>
+            <select name="faq"><option value="">— no FAQ button —</option><% faqs.forEach(function (f) { %><option value="<%= f.id %>" <%= p.faq === f.id ? 'selected' : '' %>><%= f.name %> (<%= f.entries.length %>)</option><% }) %></select></div>
+          <a class="small" href="?faq=new">＋ Make a FAQ panel</a>
+          <%# Matching FAQ answers after the pop-up, before the ticket opens %>
+          <div class="lbl-row"><span class="row-label">Before a ticket opens</span><% qh('faqSuggest', 'Suggest FAQ answers before the ticket opens') %></div>
+          <% sw('faqSuggest', p.faqSuggest, 'Suggest FAQ answers first', 'After the pop-up, up to 3 answers of this FAQ that match the topic and answers are shown privately; “Open my ticket anyway” opens it. No match: it opens at once.') %>
+          <% if (p.faqSuggest && !(p.topicField.enabled || (p.askQuestions && p.questions.length))) { %><p class="help warn-text">This needs the Topic field or a question (Forms tab): without a pop-up there is nothing to match, so tickets open at once.</p><% } %>
+        </section>
+        <%# The team status, also switched with /ticket status %>
+        <section class="panel panel-full">
+          <div class="lbl-row"><h3 class="panel-title">Team status</h3><% qh('status', 'Team status') %></div>
+          <div class="radio-cards tk-status">
+            <% Object.keys(tp.STATUSES).forEach(function (k) { %>
+              <label class="radio-card"><input type="radio" name="status" value="<%= k %>" <%= p.status === k ? 'checked' : '' %>> <span><%= { open: '🟢', reduced: '🟡', urgent: '🔴' }[k] %> <%= tp.STATUSES[k] %></span></label>
+            <% }) %>
+          </div>
+          <p class="help">Posted panels show the note at once. Staff can also switch it in Discord with <code>/ticket status</code>. The texts are in Messages → Refusals and team status.</p>
+        </section>
+        <%# Link buttons and role buttons under the panel %>
+        <section class="panel panel-half">
+          <div class="lbl-row"><h3 class="panel-title">Link buttons</h3><% qh('linkButtons', 'Link buttons') %></div>
+          <p class="panel-desc">Up to <%= tp.MAX_LINK_BUTTONS %> buttons that open a web page. Leave a row empty to remove it.</p>
+          <% for (var ln = 0; ln < tp.MAX_LINK_BUTTONS; ln++) { var lb = p.linkButtons[ln] || {}; %>
+            <fieldset class="tk-btnrow"><legend>Link button <%= ln + 1 %></legend>
+              <div class="fields fields-3">
+                <div class="field"><label for="lb<%= ln %>e">Emoji</label><input id="lb<%= ln %>e" type="text" name="linkButtons[<%= ln %>][emoji]" value="<%= lb.emoji || '' %>" maxlength="64" data-picker="emoji"></div>
+                <div class="field"><label for="lb<%= ln %>l">Label</label><input id="lb<%= ln %>l" type="text" name="linkButtons[<%= ln %>][label]" value="<%= lb.label || '' %>" maxlength="80"></div>
+                <div class="field"><label for="lb<%= ln %>u">Link (https)</label><input id="lb<%= ln %>u" type="url" name="linkButtons[<%= ln %>][url]" value="<%= lb.url || '' %>" maxlength="500" placeholder="https://"></div>
+              </div>
+            </fieldset>
+          <% } %>
+        </section>
+        <section class="panel panel-half">
+          <div class="lbl-row"><h3 class="panel-title">Role buttons</h3><% qh('roleButtons', 'Role buttons') %></div>
+          <p class="panel-desc">Up to <%= tp.MAX_ROLE_BUTTONS %> buttons in a row of their own: press to get the role, again to lose it. Pick no role to remove a row.</p>
+          <% for (var rn = 0; rn < tp.MAX_ROLE_BUTTONS; rn++) { var rb = p.roleButtons[rn] || {}; %>
+            <fieldset class="tk-btnrow"><legend>Role button <%= rn + 1 %></legend>
+              <div class="fields fields-3">
+                <div class="field"><label for="rb<%= rn %>r">Role</label><select id="rb<%= rn %>r" name="roleButtons[<%= rn %>][role]"><% opts(roles, rb.role || null, '— no role —', '@') %></select></div>
+                <div class="field"><label for="rb<%= rn %>e">Emoji</label><input id="rb<%= rn %>e" type="text" name="roleButtons[<%= rn %>][emoji]" value="<%= rb.emoji || '' %>" maxlength="64" data-picker="emoji"></div>
+                <div class="field"><label for="rb<%= rn %>l">Label</label><input id="rb<%= rn %>l" type="text" name="roleButtons[<%= rn %>][label]" value="<%= rb.label || '' %>" maxlength="80" placeholder="The role’s name"></div>
+              </div>
+              <div class="seg-line">Colour
+                <span class="seg"><% [['primary', 'Blurple'], ['secondary', 'Grey'], ['success', 'Green'], ['danger', 'Red']].forEach(function (c) { %><label><input type="radio" name="roleButtons[<%= rn %>][color]" value="<%= c[0] %>" <%= (rb.color || 'secondary') === c[0] ? 'checked' : '' %>><span><%= c[1] %></span></label><% }) %></span></div>
+            </fieldset>
+          <% } %>
+        </section>
+      </div>
+    </div>
+
+    <!-- Messages (inside the ticket) -->
+    <div class="tab-panel" data-tab="Messages" <%= tab === 'Messages' ? '' : 'hidden' %>>
+      <div class="panels">
+        <section class="panel panel-full">
+          <h3 class="panel-title">Welcome message</h3>
+          <p class="panel-desc">The first message in every new ticket. Placeholders: <code>{ticket.creator.mention}</code> <code>{ticket.creator.username}</code> <code>{ticket.creator.displayname}</code> <code>{ticket.number}</code> <code>{ticket.date}</code> <code>{ticket.topic}</code> <code>{answer1}</code>…<code>{answer5}</code> <code>{panel.name}</code> <code>{server}</code></p>
+          <p class="help">These placeholders work in every text about a ticket on this tab too (claimed, closed, close request, the DM, reminders…). A member’s answer or topic never pings anyone; one with a word the bot never repeats or a word your Auto Moderation blocks shows as “(hidden)” (staff still read it in the 📝 Answers).</p>
+          <div class="check-row">
+            <label class="check"><input type="hidden" name="welcome[pingCreator]" value="off"><input type="checkbox" name="welcome[pingCreator]" value="on" <%= p.welcome.pingCreator ? 'checked' : '' %>> Mention the ticket creator</label>
+            <label class="check"><input type="hidden" name="welcome[pingSupport]" value="off"><input type="checkbox" name="welcome[pingSupport]" value="on" <%= p.welcome.pingSupport ? 'checked' : '' %>> Mention the support roles</label>
+          </div>
+          <div class="field field-roles"><label>Also mention these roles</label><%- include('partials/picker', { name: 'welcome[pingRoles]', items: roles, selected: p.welcome.pingRoles, kind: 'roles' }) %></div>
+          <div class="field"><label>Text above the embed (optional)</label><textarea name="welcome[content]" rows="2" maxlength="2000"><%= p.welcome.content %></textarea></div>
+          <%- include('partials/embed-editor', { p: 'welcome[embed]', e: p.welcome.embed, botName: botName, botAvatar: botAvatar }) %>
+          <%- include('partials/preview', { kind: 'ticketwelcome', hint: 'The first message in a new ticket, opened by you as the sample member.' }) %>
+          <% sw('welcome[autoPin]', p.welcome.autoPin, 'Auto pin welcome message') %>
+        </section>
+        <section class="panel panel-third"><%- include('partials/button-editor', { p: 'closeButton', b: p.closeButton, title: 'Close button', unclaim: false, toggle: true }) %></section>
+        <section class="panel panel-third"><%- include('partials/button-editor', { p: 'claimButton', b: p.claimButton, title: 'Claim button', unclaim: true, toggle: true }) %></section>
+        <section class="panel panel-third"><%- include('partials/button-editor', { p: 'requestCloseButton', b: p.requestCloseButton, title: 'Request close button', unclaim: false, toggle: true }) %>
+          <p class="help">Staff press it to ask the member if the ticket can be closed.</p></section>
+        <%# The hold button on the welcome message (staff only); its label swaps like Claim / Unclaim %>
+        <section class="panel panel-third"><div class="lbl-row"><span class="row-label">On hold</span><% qh('holdButton', 'Hold button') %></div><%- include('partials/button-editor', { p: 'holdButton', b: p.holdButton, title: 'Hold button', unclaim: false, toggle: true, hold: true }) %>
+          <p class="help">Staff put the ticket on hold (no auto-close, no reminders) and take it off hold again. Members can’t use it.</p></section>
+        <section class="panel panel-full">
+          <h3 class="panel-title">Other texts</h3>
+          <div class="fields fields-2">
+            <div class="field"><label>DM to the member when the ticket closes</label><textarea name="texts[closedDm]" rows="2" maxlength="1500"><%= p.texts.closedDm %></textarea><span class="help"><code>{ticket.name}</code> <code>{server}</code> <code>{panel.name}</code> · the reason and rating buttons are added below it</span></div>
+            <div class="field"><label>Close request</label><textarea name="texts[closeRequest]" rows="2" maxlength="1500"><%= p.texts.closeRequest %></textarea><span class="help"><code>{staff}</code> = who asked</span></div>
+            <div class="field"><label>When someone claims the ticket</label><textarea name="texts[claimed]" rows="2" maxlength="500"><%= p.texts.claimed %></textarea><span class="help"><code>{staff}</code></span></div>
+            <div class="field"><label>Warning before auto-close</label><textarea name="texts[staleWarning]" rows="2" maxlength="1000"><%= p.texts.staleWarning %></textarea><span class="help"><code>{time}</code> = when it closes (see Advanced)</span></div>
+          </div>
+          <div class="lbl-row"><span class="row-label">More texts</span><% qh('otherTexts', 'More texts') %></div>
+          <div class="fields fields-2">
+            <div class="field"><label for="tx_ready">The private reply when the ticket is made</label><textarea id="tx_ready" name="texts[ready]" rows="1" maxlength="300" placeholder="<%= tp.TEXTS.ready[0] %>"><%= p.texts.ready %></textarea><span class="help"><code>{channel}</code></span></div>
+            <div class="field"><label for="tx_placeholder">Text in the dropdown of the panel</label><textarea id="tx_placeholder" name="texts[placeholder]" rows="1" maxlength="150" placeholder="<%= tp.TEXTS.placeholder[0] %>"><%= p.texts.placeholder %></textarea></div>
+            <%# The hold notes (the words /ticket hold always wrote) %>
+            <div class="field"><label for="tx_held">When staff put it on hold</label><textarea id="tx_held" name="texts[held]" rows="1" maxlength="500" placeholder="<%= tp.TEXTS.held[0] %>"><%= p.texts.held %></textarea><span class="help"><code>{staff}</code></span></div>
+            <div class="field"><label for="tx_unheld">When staff take it off hold</label><textarea id="tx_unheld" name="texts[unheld]" rows="1" maxlength="500" placeholder="<%= tp.TEXTS.unheld[0] %>"><%= p.texts.unheld %></textarea><span class="help"><code>{staff}</code></span></div>
+          </div>
+        </section>
+        <%# The texts and buttons that were fixed in older versions. An empty box = the standard text. %>
+        <details class="panel panel-full tk-more">
+          <summary class="tk-more-sum"><span class="panel-title">Closed tickets: texts and buttons</span></summary>
+          <div class="lbl-row"><p class="panel-desc">What the bot says when a ticket is closed, reopened or deleted. An empty box means the standard text.</p><% qh('closedTexts', 'Closed tickets: texts and buttons') %></div>
+          <div class="fields fields-2">
+            <div class="field"><label for="tx_closed">When staff or the member close it</label><textarea id="tx_closed" name="texts[closed]" rows="1" maxlength="500" placeholder="<%= tp.TEXTS.closed[0] %>"><%= p.texts.closed %></textarea><span class="help"><code>{staff}</code></span></div>
+            <div class="field"><label for="tx_closedMember">When the member says yes to a close request</label><textarea id="tx_closedMember" name="texts[closedMember]" rows="1" maxlength="500" placeholder="<%= tp.TEXTS.closedMember[0] %>"><%= p.texts.closedMember %></textarea></div>
+            <div class="field"><label for="tx_closedInactive">When it closes for inactivity</label><textarea id="tx_closedInactive" name="texts[closedInactive]" rows="1" maxlength="500" placeholder="<%= tp.TEXTS.closedInactive[0] %>"><%= p.texts.closedInactive %></textarea></div>
+            <div class="field"><label for="tx_closedLeft">When it closes because the member left</label><textarea id="tx_closedLeft" name="texts[closedLeft]" rows="1" maxlength="500" placeholder="<%= tp.TEXTS.closedLeft[0] %>"><%= p.texts.closedLeft %></textarea></div>
+            <div class="field"><label for="tx_closedExpired">When nobody answered the close request</label><textarea id="tx_closedExpired" name="texts[closedExpired]" rows="1" maxlength="500" placeholder="<%= tp.TEXTS.closedExpired[0] %>"><%= p.texts.closedExpired %></textarea></div>
+            <div class="field"><label for="tx_reopened">When staff reopen it</label><textarea id="tx_reopened" name="texts[reopened]" rows="1" maxlength="500" placeholder="<%= tp.TEXTS.reopened[0] %>"><%= p.texts.reopened %></textarea><span class="help"><code>{staff}</code></span></div>
+            <div class="field"><label for="tx_deleting">When staff press Delete</label><textarea id="tx_deleting" name="texts[deleting]" rows="1" maxlength="500" placeholder="<%= tp.TEXTS.deleting[0] %>"><%= p.texts.deleting %></textarea><span class="help"><code>{staff}</code> <code>{seconds}</code></span></div>
+          </div>
+          <div class="tk-btns3">
+            <%- include('partials/button-editor', { p: 'reopenButton', b: p.reopenButton, title: 'Reopen button', unclaim: false, toggle: false }) %>
+            <%- include('partials/button-editor', { p: 'deleteButton', b: p.deleteButton, title: 'Delete button', unclaim: false, toggle: false }) %>
+            <%- include('partials/button-editor', { p: 'transcriptButton', b: p.transcriptButton, title: 'Transcript button', unclaim: false, toggle: false }) %>
+          </div>
+        </details>
+        <details class="panel panel-full tk-more">
+          <summary class="tk-more-sum"><span class="panel-title">Close request: texts and buttons</span></summary>
+          <div class="lbl-row"><p class="panel-desc">The question staff send with Request close or <code>/ticket closerequest</code>. Its text is under Other texts.</p><% qh('requestTexts', 'Close request: texts and buttons') %></div>
+          <div class="fields fields-2">
+            <div class="field"><label for="tx_closeRequestTitle">Title of the close request</label><textarea id="tx_closeRequestTitle" name="texts[closeRequestTitle]" rows="1" maxlength="256" placeholder="<%= tp.TEXTS.closeRequestTitle[0] %>"><%= p.texts.closeRequestTitle %></textarea></div>
+            <div class="field"><label for="tx_closeRequestExpiry">The line with the clock</label><textarea id="tx_closeRequestExpiry" name="texts[closeRequestExpiry]" rows="1" maxlength="300" placeholder="<%= tp.TEXTS.closeRequestExpiry[0] %>"><%= p.texts.closeRequestExpiry %></textarea><span class="help"><code>{time}</code> = when it closes by itself</span></div>
+          </div>
+          <div class="tk-btns3">
+            <%- include('partials/button-editor', { p: 'creqYesButton', b: p.creqYesButton, title: 'Yes (the member)', unclaim: false, toggle: false }) %>
+            <%- include('partials/button-editor', { p: 'creqNoButton', b: p.creqNoButton, title: 'No (the member)', unclaim: false, toggle: false }) %>
+            <%- include('partials/button-editor', { p: 'creqWithdrawButton', b: p.creqWithdrawButton, title: 'Withdraw (staff)', unclaim: false, toggle: false }) %>
+          </div>
+        </details>
+        <details class="panel panel-full tk-more">
+          <summary class="tk-more-sum"><span class="panel-title">Refusals and team status</span></summary>
+          <div class="lbl-row"><p class="panel-desc">What a member is told when they can’t open a ticket, and the team status notes.</p><% qh('refusals', 'Refusals and team status') %></div>
+          <div class="fields fields-2">
+            <div class="field"><label for="tx_refuseLimit">Max open tickets of this panel reached</label><textarea id="tx_refuseLimit" name="texts[refuseLimit]" rows="1" maxlength="500" placeholder="<%= tp.TEXTS.refuseLimit[0] %>"><%= p.texts.refuseLimit %></textarea><span class="help"><code>{tickets}</code></span></div>
+            <div class="field"><label for="tx_refuseLimitAll">Max open tickets of all panels reached</label><textarea id="tx_refuseLimitAll" name="texts[refuseLimitAll]" rows="1" maxlength="500" placeholder="<%= tp.TEXTS.refuseLimitAll[0] %>"><%= p.texts.refuseLimitAll %></textarea><span class="help"><code>{count}</code> <code>{tickets}</code></span></div>
+            <div class="field"><label for="tx_refuseCooldown">Cooldown</label><textarea id="tx_refuseCooldown" name="texts[refuseCooldown]" rows="1" maxlength="300" placeholder="<%= tp.TEXTS.refuseCooldown[0] %>"><%= p.texts.refuseCooldown %></textarea><span class="help"><code>{time}</code></span></div>
+            <div class="field"><label for="tx_refuseRoles">Missing a required role</label><textarea id="tx_refuseRoles" name="texts[refuseRoles]" rows="1" maxlength="500" placeholder="<%= tp.TEXTS.refuseRoles[0] %>"><%= p.texts.refuseRoles %></textarea><span class="help"><code>{roles}</code></span></div>
+            <div class="field"><label for="tx_refuseBlocked">Has a blocked role</label><textarea id="tx_refuseBlocked" name="texts[refuseBlocked]" rows="1" maxlength="300" placeholder="<%= tp.TEXTS.refuseBlocked[0] %>"><%= p.texts.refuseBlocked %></textarea></div>
+            <div class="field"><label for="tx_refuseFull">Too many open tickets of this panel</label><textarea id="tx_refuseFull" name="texts[refuseFull]" rows="1" maxlength="300" placeholder="<%= tp.TEXTS.refuseFull[0] %>"><%= p.texts.refuseFull %></textarea></div>
+            <div class="field"><label for="tx_statusReduced">Team status “Reduced”</label><textarea id="tx_statusReduced" name="texts[statusReduced]" rows="1" maxlength="300" placeholder="<%= tp.TEXTS.statusReduced[0] %>"><%= p.texts.statusReduced %></textarea></div>
+            <div class="field"><label for="tx_statusUrgent">Team status “Urgent only”</label><textarea id="tx_statusUrgent" name="texts[statusUrgent]" rows="1" maxlength="300" placeholder="<%= tp.TEXTS.statusUrgent[0] %>"><%= p.texts.statusUrgent %></textarea></div>
+          </div>
+          <div class="tk-btns3">
+            <%- include('partials/button-editor', { p: 'urgentButton', b: p.urgentButton, title: '“Urgent only”: the member’s button', unclaim: false, toggle: false }) %>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <!-- Forms -->
+    <div class="tab-panel" data-tab="Forms" <%= tab === 'Forms' ? '' : 'hidden' %>>
+      <div class="panels">
+        <section class="panel panel-full">
+          <h3 class="panel-title">Forms</h3>
+          <%# The pop-up holds 5 fields: the Topic field, the questions and the earlier-ticket picker share them %>
+          <p class="muted small" id="popup-count">The pop-up holds 5 fields. This panel uses <b><%= tp.fieldsUsed(p) %></b>: <%= p.topicField.enabled ? 'the Topic field, ' : '' %><%= p.askQuestions ? p.questions.length + ' question' + (p.questions.length === 1 ? '' : 's') : 'no questions' %><%= p.relatedField.enabled ? ', the earlier-ticket picker' : '' %>.</p>
+          <div class="tk-subbox">
+            <div class="lbl-row"><span class="row-label">Topic</span><% qh('topicField', 'Ask for a topic') %></div>
+            <% sw('topicField[enabled]', p.topicField.enabled, 'Ask for a topic', 'The first field of the pop-up: what the ticket is about. It becomes the ticket’s topic (staff can change it with /ticket topic), {ticket.topic} in names and texts, the channel topic and a column on Ticket Management.') %>
+            <div class="fields fields-2">
+              <div class="field"><label for="tf-label">Label (max 45)</label><input id="tf-label" type="text" name="topicField[label]" value="<%= p.topicField.label %>" maxlength="45"></div>
+              <div class="field"><label for="tf-ph">Placeholder</label><input id="tf-ph" type="text" name="topicField[placeholder]" value="<%= p.topicField.placeholder %>" maxlength="100"></div>
+              <div class="field"><label for="tf-max">Max characters (10–100)</label><input id="tf-max" type="number" name="topicField[max]" value="<%= p.topicField.max %>" min="10" max="100"></div>
+              <div class="field"><label>Required</label><label class="switch"><input type="hidden" name="topicField[required]" value="off"><input type="checkbox" name="topicField[required]" value="on" aria-label="Topic required" <%= p.topicField.required ? 'checked' : '' %>><span class="slider"></span></label></div>
+            </div>
+          </div>
+          <% sw('askQuestions', p.askQuestions, 'Ask questions', 'Members fill in a form (up to 5 questions) before the ticket opens. The answers are posted in the ticket.') %>
+          <div class="q-list" data-repeat="questions" data-max="5">
+            <% var qKinds = { short: 'Single Line', paragraph: 'Multi Line', dropdown: 'Dropdown', number: 'Number', date: 'Date', time: 'Time', datetime: 'Date and time', timezone: 'Time zone' }; /* the last four */ %>
+            <% function qItem(q, open) { var kind = qKinds[q.type] || 'Single Line'; %>
+              <details class="rep-item q-item" data-qtype="<%= q.type %>" <%= open ? 'open' : '' %>>
+                <summary><span class="drag">⋮⋮</span><b class="q-sum"><%= q.label || 'New question' %></b> <span class="muted small q-kind"><%= kind %></span>
+                  <span class="q-tools"><button type="button" class="icon-btn rep-up" title="Move up" aria-label="Move up">↑</button><button type="button" class="icon-btn rep-remove" title="Remove" aria-label="Remove"><%- icon('trash') %></button></span></summary>
+                <div class="fields fields-2">
+                  <div class="field field-wide"><label>Question label (max 45)</label><input type="text" data-key="[label]" value="<%= q.label %>" maxlength="45" data-q-label></div>
+                  <div class="field field-wide"><label>Description</label><input type="text" data-key="[description]" value="<%= q.description %>" maxlength="100" placeholder="Optional helper text for this question"></div>
+                  <div class="field"><label>Answer type <% qh('questionTypes', 'Answer type') %></label><select data-key="[type]" data-q-type><option value="short" <%= q.type === 'short' ? 'selected' : '' %>>Single Line</option><option value="paragraph" <%= q.type === 'paragraph' ? 'selected' : '' %>>Multi Line</option><option value="dropdown" <%= q.type === 'dropdown' ? 'selected' : '' %>>Dropdown</option><option value="number" <%= q.type === 'number' ? 'selected' : '' %>>Number</option><% ['date', 'time', 'datetime', 'timezone'].forEach(function (k) { %><option value="<%= k %>" <%= q.type === k ? 'selected' : '' %>><%= qKinds[k] %></option><% }) %></select></div>
+                  <div class="field"><label>Required</label><label class="switch"><input type="hidden" data-key="[required]" value="off"><input type="checkbox" data-key="[required]" value="on" <%= q.required ? 'checked' : '' %>><span class="slider"></span></label></div>
+                  <div class="field field-wide"><label>Placeholder</label><input type="text" data-key="[placeholder]" value="<%= q.placeholder %>" maxlength="100"></div>
+                  <%# What a date or time question is in the pop-up %>
+                  <p class="field field-wide q-only q-when q-when-typed muted small">The member types it in one field (for example <code>24 Dec 2026</code>, <code>20:30</code> or <code>fri 20:00</code>) and the bot reads it in their own time zone (<code>/time set</code>), else the server’s. What can’t be read is refused with what fits. It is kept as a real date or time: in Discord everyone sees a time in their own time zone.</p>
+                  <p class="field field-wide q-only q-when q-when-zone muted small">A menu in the pop-up: the member’s saved time zone (<code>/time set</code>) first, then 24 common zones with the time there now.</p>
+                  <div class="field q-only q-text"><label>Min characters</label><input type="number" data-key="[min]" value="<%= q.min %>" min="0" max="4000"></div>
+                  <div class="field q-only q-text"><label>Max characters</label><input type="number" data-key="[max]" value="<%= q.max %>" min="1" max="4000"></div>
+                  <div class="field q-only q-text"><label>Pattern (regex, optional)</label><input type="text" data-key="[regex]" value="<%= q.regex %>" maxlength="200" placeholder="e.g. ^[A-Za-z0-9_-]{3,16}$"></div>
+                  <div class="field q-only q-text"><label>Message when it doesn’t match</label><input type="text" data-key="[regexError]" value="<%= q.regexError %>" maxlength="150"></div>
+                  <div class="field field-wide q-only q-dropdown"><label>Choices (one per line, up to 25; “Label | description” adds a second line)</label><textarea data-key="[choices]" rows="5" maxlength="5200" placeholder="Ground forces&#10;Air forces | planes and helicopters&#10;Naval"><%= (q.choices || []).map(function (c) { return c.label + (c.description ? ' | ' + c.description : ''); }).join('\n') %></textarea></div>
+                  <div class="field q-only q-dropdown"><label>Least picks</label><input type="number" data-key="[minPick]" value="<%= q.minPick || 1 %>" min="1" max="25"></div>
+                  <div class="field q-only q-dropdown"><label>Most picks (1 = one choice)</label><input type="number" data-key="[maxPick]" value="<%= q.maxPick || 1 %>" min="1" max="25"></div>
+                  <div class="field q-only q-number"><label>Lowest number (empty: any)</label><input type="text" inputmode="decimal" data-key="[minValue]" value="<%= q.minValue === null || q.minValue === undefined ? '' : q.minValue %>" maxlength="15"></div>
+                  <div class="field q-only q-number"><label>Highest number (empty: any)</label><input type="text" inputmode="decimal" data-key="[maxValue]" value="<%= q.maxValue === null || q.maxValue === undefined ? '' : q.maxValue %>" maxlength="15"></div>
+                  <div class="field q-only q-number"><label>Decimals allowed</label><label class="switch"><input type="hidden" data-key="[decimals]" value="off"><input type="checkbox" data-key="[decimals]" value="on" <%= q.decimals ? 'checked' : '' %>><span class="slider"></span></label></div>
+                </div>
+              </details>
+            <% } %>
+            <% p.questions.forEach(function (q) { qItem(q, false); }) %>
+            <template><% qItem({ label: '', description: '', type: 'short', required: true, placeholder: '', min: 0, max: 200, regex: '', regexError: '', choices: [], minPick: 1, maxPick: 1, minValue: null, maxValue: null, decimals: false }, true) %></template>
+            <button type="button" class="btn btn-small btn-ghost rep-add">＋ Add to form (<span class="rep-count"><%= p.questions.length %></span>/5)</button>
+          </div>
+          <div class="tk-subbox">
+            <div class="lbl-row"><span class="row-label">An earlier ticket</span><% qh('relatedField', 'Ask about an earlier ticket') %></div>
+            <% sw('relatedField[enabled]', p.relatedField.enabled, 'Ask about an earlier ticket', 'The last field of the pop-up: members who opened a ticket before may pick one of their last 25 tickets. Staff see the link in the ticket, on the website and on the transcript.') %>
+            <div class="field"><label for="rf-label">Label (max 45)</label><input id="rf-label" type="text" name="relatedField[label]" value="<%= p.relatedField.label %>" maxlength="45"></div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Roles -->
+    <div class="tab-panel" data-tab="Roles" <%= tab === 'Roles' ? '' : 'hidden' %>>
+      <div class="panels">
+        <section class="panel panel-full">
+          <h3 class="panel-title">Roles while a ticket is open</h3>
+          <p class="panel-desc">Give the member roles when they open a ticket (e.g. a “Has ticket” role). Who can see and answer tickets is set with the support roles in General.</p>
+          <div class="field field-roles"><label>Give these roles to the member</label><%- include('partials/picker', { gives: true, label: 'Give these roles to the member', name: 'openRoles', items: roles, selected: p.openRoles, kind: 'roles' }) %></div>
+          <% sw('removeOpenRoles', p.removeOpenRoles, 'Take the roles away when the ticket closes', 'Only when the member has no other open ticket of this panel.') %>
+        </section>
+      </div>
+    </div>
+
+    <!-- Availability -->
+    <div class="tab-panel" data-tab="Availability" <%= tab === 'Availability' ? '' : 'hidden' %>>
+      <div class="panels">
+        <section class="panel panel-full">
+          <h3 class="panel-title">Opening hours</h3>
+          <% sw('hours[enabled]', p.hours.enabled, 'Use opening hours', 'Outside these hours, members are told the team is away (or can’t open tickets).') %>
+          <div class="fields fields-2">
+            <div class="field"><label>Time zone</label><input type="text" name="hours[timezone]" value="<%= p.hours.timezone %>" maxlength="64" placeholder="Europe/Amsterdam"></div>
+            <div class="field"><label>Outside opening hours</label>
+              <select name="hours[mode]"><option value="warn" <%= p.hours.mode === 'warn' ? 'selected' : '' %>>Members can open tickets, with a note</option><option value="block" <%= p.hours.mode === 'block' ? 'selected' : '' %>>Members can’t open tickets</option></select></div>
+          </div>
+          <div class="hours">
+            <% tp.DAYS.forEach(function (d, n) { var h = p.hours.days[n]; %>
+              <div class="hours-row">
+                <label class="check"><input type="hidden" name="hours[days][<%= n %>][on]" value="off"><input type="checkbox" name="hours[days][<%= n %>][on]" value="on" <%= h.on ? 'checked' : '' %>> <%= d %></label>
+                <input type="time" name="hours[days][<%= n %>][from]" value="<%= h.from %>"> <span class="muted">to</span> <input type="time" name="hours[days][<%= n %>][to]" value="<%= h.to %>">
+              </div>
+            <% }) %>
+          </div>
+          <p class="help">A day like 20:00 to 02:00 runs past midnight. Same start and end = open all day.</p>
+          <div class="field"><label>Message outside opening hours</label><textarea name="hours[message]" rows="2" maxlength="1000"><%= p.hours.message %></textarea></div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Logging -->
+    <div class="tab-panel" data-tab="Logging" <%= tab === 'Logging' ? '' : 'hidden' %>>
+      <div class="panels">
+        <section class="panel panel-full">
+          <h3 class="panel-title">Logging</h3>
+          <div class="field"><label>Log channel for this panel</label><select name="logChannel"><% opts(channels, p.logChannel, '— the default log channel (Tickets settings) —', '#') %></select></div>
+          <% [['open', 'Ticket opened'], ['claim', 'Claimed / unclaimed'], ['close', 'Ticket closed'], ['transcript', 'Attach the transcript file to the close log'], ['rating', 'Ratings and comments']].forEach(function (o) { sw('logEvents[' + o[0] + ']', p.logEvents[o[0]], o[1]); }) %>
+        </section>
+      </div>
+    </div>
+
+    <!-- Advanced -->
+    <div class="tab-panel" data-tab="Advanced" <%= tab === 'Advanced' ? '' : 'hidden' %>>
+      <div class="panels">
+        <section class="panel panel-half">
+          <h3 class="panel-title">Auto-close</h3>
+          <div class="field"><label>Warn after hours without messages (0 = never)</label><input type="number" name="autoCloseHours" value="<%= p.autoCloseHours %>" min="0" max="720"></div>
+          <div class="field"><label>…then close after (hours)</label><input type="number" name="graceHours" value="<%= p.graceHours %>" min="1" max="168"></div>
+          <% sw('closeOnLeave', p.closeOnLeave, 'Close when the member leaves the server') %>
+        </section>
+        <section class="panel panel-half">
+          <h3 class="panel-title">Closing</h3>
+          <% sw('requireReason', p.requireReason, 'A reason is required to close') %>
+          <% sw('askRating', p.askRating, 'Ask the member to rate the help (1–5 stars)') %>
+          <% sw('askFeedback', p.askFeedback, 'After rating, ask for a written comment', 'Comments show up in Analytics.') %>
+          <div class="field"><div class="lbl-row"><label for="f_crh">Close request closes the ticket after (hours, 0 = never)</label><% qh('closeRequestHours', 'Close request closes the ticket after') %></div><input id="f_crh" type="number" name="closeRequestHours" value="<%= p.closeRequestHours %>" min="0" max="168"></div>
+        </section>
+        <%# Closed tickets keep their channel %>
+        <section class="panel panel-full">
+          <div class="lbl-row"><h3 class="panel-title">Closed tickets</h3><% qh('closedState', 'Closed tickets') %></div>
+          <p class="panel-desc">A closed ticket keeps its channel: the member (and anyone added with /ticket add) loses access and staff get Reopen, Delete and Transcript buttons.</p>
+          <div class="fields fields-3">
+            <div class="field"><label for="f_cc">Move closed tickets to</label><select id="f_cc" name="closedCategory"><% opts(categories, p.closedCategory, '— leave them where they are —') %></select></div>
+            <div class="field"><label for="f_adh">Delete closed tickets after (hours, 0 = only by hand)</label><input id="f_adh" type="number" name="autoDeleteHours" value="<%= p.autoDeleteHours %>" min="0" max="720"></div>
+            <div class="field"><div class="lbl-row"><label for="f_dd">After pressing Delete, the channel goes in (seconds)</label><% qh('deleteDelay', 'After pressing Delete') %></div><input id="f_dd" type="number" name="deleteDelay" value="<%= p.deleteDelay %>" min="3" max="300"></div>
+          </div>
+          <p class="help">Tickets in threading mode can’t move: their thread is locked and archived instead. 720 hours = 30 days.</p>
+        </section>
+        <%# Staff reminders and the channel topic %>
+        <section class="panel panel-half">
+          <div class="lbl-row"><h3 class="panel-title">Staff reminders</h3><% qh('remindHours', 'Staff reminders') %></div>
+          <div class="field"><label for="f_rh">Remind staff after (hours without a staff reply, 0 = off)</label><input id="f_rh" type="number" name="remindHours" value="<%= p.remindHours %>" min="0" max="168"></div>
+          <div class="field"><label for="tx_remindClaimer">Reminder in the ticket (claimed)</label><textarea id="tx_remindClaimer" name="texts[remindClaimer]" rows="2" maxlength="500" placeholder="<%= tp.TEXTS.remindClaimer[0] %>"><%= p.texts.remindClaimer %></textarea><span class="help"><code>{staff}</code> = the claimer · <code>{member}</code> <code>{time}</code></span></div>
+          <div class="field"><label for="tx_remindStaff">Reminder for staff (unclaimed)</label><textarea id="tx_remindStaff" name="texts[remindStaff]" rows="2" maxlength="500" placeholder="<%= tp.TEXTS.remindStaff[0] %>"><%= p.texts.remindStaff %></textarea><span class="help"><code>{staff}</code> = the support roles · <code>{ticket}</code> <code>{channel}</code> <code>{time}</code></span></div>
+          <p class="help">Once per wait. A claimed ticket is reminded in the ticket; an unclaimed one in the status board’s channel (Tickets settings), or in the ticket when there is none. Not while on hold or outside opening hours.</p>
+        </section>
+        <section class="panel panel-half">
+          <div class="lbl-row"><h3 class="panel-title">Channel topic</h3><% qh('topicInfo', 'Channel topic') %></div>
+          <% sw('topicInfo', p.topicInfo, 'Show quick information in the channel topic', 'Created at … | Claimed by @staff (or Unclaimed) | On hold | Priority, then the text of /ticket topic. Kept up to date; closed tickets show when and by whom.') %>
+          <p class="help">Discord lets a channel’s topic change twice per 10 minutes: a later change waits until it may go. Tickets in threading mode have no topic.</p>
+        </section>
+      </div>
+    </div>
+
+    <div class="save-bar">
+      <button type="submit" class="btn btn-ghost btn-danger" formaction="/servers/<%= guild.id %>/ticket-panels/delete" formnovalidate data-confirm="Delete this panel? Open tickets keep working. Tick “also the posted messages” to remove its messages in Discord."><%- icon('trash') %> Delete</button>
+      <label class="check small"><input type="checkbox" name="deleteMessages"> also the posted messages</label>
+      <button type="submit" class="btn btn-ghost" formaction="/servers/<%= guild.id %>/ticket-panels/duplicate" formnovalidate>Duplicate</button>
+      <button class="btn" type="submit"><%- icon('check') %> Save</button>
+    </div>
+  </form>
+
+<% } else if (faq) { var f = faq; %>
+  <!-- ============ FAQ editor ============ -->
+  <form method="post" action="/servers/<%= guild.id %>/ticket-panels/faq-save" class="rep-form">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input type="hidden" name="id" value="<%= isNewFaq ? '' : f.id %>">
+    <div class="edit-head"><h1 class="page-title"><a class="crumb-link" href="/servers/<%= guild.id %>/ticket-panels">‹ Ticket Panels</a> / FAQ: <%= f.name %></h1></div>
+    <div class="panels">
+      <section class="panel panel-full">
+        <p class="panel-desc">Members press the FAQ button on a panel, pick a question or search, and get the answer privately. Link it to a panel in the panel’s Embed tab.</p>
+        <%# The public FAQ page, one per server; each FAQ opts in %>
+        <div class="lbl-row"><span class="row-label">Public FAQ page</span><% qh('faqPublic', 'Show on the public FAQ page') %></div>
+        <% sw('public', f.public, 'Show on the public FAQ page', 'Anyone with the link can read this FAQ on the website, without logging in.') %>
+        <% if (typeof faqPagePath !== 'undefined' && faqPagePath) { %><p class="help">The page: <a href="<%= faqPagePath %>" target="_blank" rel="noopener"><%= faqPagePath %></a><% if (!moduleOn) { %> (shown once the Tickets module is on)<% } %></p><% } %>
+        <div class="fields fields-3">
+          <div class="field"><label>Name</label><input type="text" name="name" value="<%= f.name %>" maxlength="60" required></div>
+          <div class="field"><label>Button label</label><input type="text" name="buttonLabel" value="<%= f.buttonLabel %>" maxlength="80"></div>
+          <div class="field"><label>Button emoji</label><input type="text" name="buttonEmoji" value="<%= f.buttonEmoji %>" maxlength="64" data-picker="emoji"></div>
+        </div>
+        <div class="q-list" data-repeat="entries" data-max="25">
+          <span class="row-label">Questions (<span class="rep-count"><%= f.entries.length %></span>/25)</span>
+          <% function fItem(e) { %>
+            <div class="rep-item faq-item">
+              <input type="text" data-key="[q]" value="<%= e.q %>" maxlength="100" placeholder="Question">
+              <textarea data-key="[a]" rows="3" maxlength="2000" placeholder="Answer (Markdown works)"><%= e.a %></textarea>
+              <span class="q-tools"><button type="button" class="icon-btn rep-up" title="Move up">↑</button><button type="button" class="icon-btn rep-remove" title="Remove"><%- icon('trash') %></button></span>
+            </div>
+          <% } %>
+          <% f.entries.forEach(fItem) %>
+          <template><% fItem({ q: '', a: '' }) %></template>
+          <button type="button" class="btn btn-small btn-ghost rep-add">＋ Add question</button>
+        </div>
+      </section>
+    </div>
+    <div class="save-bar">
+      <% if (!isNewFaq) { %><button type="submit" class="btn btn-ghost btn-danger" formaction="/servers/<%= guild.id %>/ticket-panels/faq-delete" formnovalidate data-confirm="Delete this FAQ panel?"><%- icon('trash') %> Delete</button><% } %>
+      <button class="btn" type="submit"><%- icon('check') %> Save</button>
+    </div>
+  </form>
+
+<% } else { %>
+  <!-- ============ Panel list ============ -->
+  <div class="module-head">
+    <h1 class="page-title"><a href="/servers/<%= guild.id %>/m/tickets" class="crumb-link">Tickets</a> / Ticket Panels</h1>
+    <span class="badge"><%= moduleOn ? 'module is on' : 'module is off' %></span>
+  </div>
+  <p class="muted module-desc">Ticket panels let your members open tickets. Each panel has its own button, staff, location, form and messages.</p>
+  <% if (legacy) { %><div class="notice">These panels were made from your old ticket types. Check them and press <b>Save</b> once on any panel to keep them. Panels you posted before keep working.</div><% } %>
+
+  <section class="panel create-panel">
+    <h3 class="panel-title">Create new panel</h3>
+    <form method="post" action="/servers/<%= guild.id %>/ticket-panels/new" class="create-row">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <button class="btn" type="submit">＋ Blank panel</button>
+      <%# The templates moved to the starter page (see them first, tick, add once); they were one-press buttons here %>
+      <span class="muted small">or start from a template:</span>
+      <a class="btn btn-ghost" href="/servers/<%= guild.id %>/starters/panels"><%- icon('spark') %> Add suggested panels</a>
+    </form>
+  </section>
+
+  <section class="panel">
+    <div class="row-between"><h3 class="panel-title">Your ticket panels</h3><span class="badge"><%= panels.length %>/<%= tp.MAX_PANELS %></span></div>
+    <input type="search" class="cmd-filter" placeholder="Search for panels…" data-filter=".tp-row">
+    <div class="tp-table">
+      <div class="tp-head"><span>Info</span><span>Status</span><span>Open tickets</span><span></span></div>
+      <% panels.forEach(function (x) { var where = x.threads ? 'private threads' : (categoryName(x.category) || 'no category'); %>
+        <div class="tp-row">
+          <span class="tp-info"><span class="tp-icon"><%= x.button.emoji || '🎫' %></span><span><a href="?panel=<%= x.id %>"><b><%= x.name %></b></a><br><span class="muted small">🗂 <%= where %> · <%= x.supportRoles.length %> support role<%= x.supportRoles.length === 1 ? '' : 's' %><%= x.linked.length ? ' · +' + x.linked.length + ' linked' : '' %></span></span></span>
+          <span><span class="pill <%= x.enabled ? 'pill-on' : 'pill-off' %>"><%= x.enabled ? 'Enabled' : 'Disabled' %></span></span>
+          <span class="tp-num"><%= (openCounts[x.id] || 0) + (openCounts[x.name] || 0) %></span>
+          <span class="tp-actions"><a class="btn btn-small btn-ghost" href="?panel=<%= x.id %>">Edit</a></span>
+        </div>
+      <% }) %>
+      <% if (!panels.length) { %><%- include('partials/empty', { ic: 'ticket', title: 'No ticket panels yet', text: 'Pick a template above (Support, Report…) or start blank.' }) %><% } %>
+    </div>
+  </section>
+
+  <div class="panels">
+    <section class="panel panel-half">
+      <div class="row-between"><h3 class="panel-title">FAQ panels</h3><a class="btn btn-small btn-ghost" href="?faq=new">＋ New FAQ</a></div>
+      <% if (!faqs.length) { %><p class="muted small">A FAQ button lets members find answers before opening a ticket.</p><% } %>
+      <% faqs.forEach(function (x) { %>
+        <a class="rr-item" href="?faq=<%= x.id %>"><b><%= x.buttonEmoji %> <%= x.name %></b><span class="muted small"><%= x.entries.length %> question<%= x.entries.length === 1 ? '' : 's' %> · used by <%= panels.filter(function (pp) { return pp.faq === x.id; }).length %> panel(s)</span></a>
+      <% }) %>
+    </section>
+    <section class="panel panel-half">
+      <h3 class="panel-title">Posted panel messages</h3>
+      <p class="panel-desc">These messages are updated automatically when you save a panel. Post one with “Send the Panel” in the editor or <code>/ticket panel</code>.</p>
+      <% if (!posts.length) { %><p class="muted small">Nothing posted yet.</p><% } %>
+      <% posts.forEach(function (x) { var pn = panels.find(function (pp) { return pp.id === x.panel_id; }); %>
+        <form method="post" action="/servers/<%= guild.id %>/ticket-panels/forget-post" class="post-row">
+          <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="message" value="<%= x.message_id %>">
+          <span><b><%= pn ? pn.name : 'deleted panel' %></b> in <a href="https://discord.com/channels/<%= guild.id %>/<%= x.channel_id %>/<%= x.message_id %>">#<%= channelName(x.channel_id) || 'deleted channel' %></a> <span class="muted small"><time data-ts="<%= x.posted_at %>"></time></span></span>
+          <button class="icon-btn" type="submit" title="Stop updating this message"><%- icon('x') %></button>
+        </form>
+      <% }) %>
+    </section>
+  </div>
+<% } %>
+  </div>
+</div>
+<%- include('partials/footer') %>

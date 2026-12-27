@@ -1,0 +1,69 @@
+{
+  "id": "goblin_cook",
+  "name": "The Goblin Cook",
+  "kind": "camp",
+  "picture": "goblin-camp",
+  "slot": "room",
+  "depth": [
+    3,
+    9
+  ],
+  "weight": 2,
+  "text": "A goblin in an apron stirs a cauldron taller than he is and tastes it with a ladle. “Needs something,” he says, and looks at you thoughtfully.",
+  "choices": [
+    {
+      "id": "taste",
+      "type": "skill",
+      "label": "Taste the stew",
+      "emoji": "🍲",
+      "roll": {
+        "save": "con",
+        "dc": 11
+      },
+      "success": {
+        "text": "Surprisingly good. You feel like a new adventurer.",
+        "heal": "lot"
+      },
+      "partial": {
+        "text": "Edible. Mostly.",
+        "heal": "little"
+      },
+      "failure": {
+        "text": "It needed something. It did not need that.",
+        "hit": "light"
+      }
+    },
+    {
+      "id": "season",
+      "type": "skill",
+      "label": "Season it for him",
+      "emoji": "🧂",
+      "roll": {
+        "skill": "survival",
+        "dc": 12
+      },
+      "success": {
+        "text": "A pinch of this, a leaf of that. He weeps with joy and pays you from the tip jar.",
+        "loot": "medium",
+        "heal": "little"
+      },
+      "partial": {
+        "text": "He says it is “fine”.",
+        "loot": "small"
+      },
+      "failure": {
+        "text": "He chases you out of his kitchen with the ladle.",
+        "hit": "light"
+      }
+    },
+    {
+      "id": "decline",
+      "type": "safe",
+      "label": "Decline and move on",
+      "emoji": "🚶",
+      "success": {
+        "text": "You pat your stomach, shake your head and keep walking. He looks hurt."
+      }
+    }
+  ]
+}

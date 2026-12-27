@@ -1,0 +1,223 @@
+<%- include('partials/header', { side: true, title: 'Commands' }) %>
+<%
+  // rebuilt. A switch shows "/ commands" (default) or "prefix commands". Without scripts the switch is two links
+  // (?view=prefix) and the page is rendered with the chosen list; with scripts it switches in place.
+  // Every command that has sub-commands is a folding group, closed by default: one row with its name, description and
+  // number of sub-commands. Native <details>, so it works without scripts. With scripts: Expand all / Collapse all, the
+  // open groups are remembered in this browser, the search opens every group with a match, and an address like
+  // /commands#gamble opens that group. Commands without sub-commands stay as they were.
+  var slashOn = view !== 'prefix';
+  var shown = total - movedCount - 1; // the owner-only command is not listed
+%>
+<h1 class="page-title">All commands</h1>
+<div class="cmd-switch" role="group" aria-label="Which commands to show">
+  <a class="cmd-switch-btn" href="/commands" data-view="slash"<%- slashOn ? ' aria-current="page"' : '' %>>/ commands</a>
+  <a class="cmd-switch-btn" href="/commands?view=prefix" data-view="prefix"<%- slashOn ? '' : ' aria-current="page"' %>>prefix commands</a>
+</div>
+<p class="muted"><%= total %> commands, including <%= contextCount %> right-click commands (<%= contextMessage %> on a message and <%= contextMember %> on a member: right-click → Apps) and one owner-only command that isn’t listed here. Type <code>/</code> in Discord to use the others. Things in <b>[brackets]</b> are optional.
+Server admins can switch commands off or limit them, so some may not work on every server.</p>
+
+
+<section class="cmd-view" id="view-slash" data-view="slash"<%- slashOn ? '' : ' hidden' %> aria-label="Slash commands">
+  <p class="muted small"><%= shown %> commands below, <%= groupCount %> of them groups (a group holds several commands: type the group, then pick one). <%= folds.length %> commands have sub-commands: they are folded, so click one to see what is inside.</p>
+
+  <div class="cmd-tools">
+    <input type="search" class="cmd-filter" placeholder="Find a command…" aria-label="Find a command">
+    <span class="cmd-fold-btns">
+      <button type="button" class="btn btn-small btn-ghost" data-fold-all="open">Expand all</button>
+      <button type="button" class="btn btn-small btn-ghost" data-fold-all="close">Collapse all</button>
+    </span>
+  </div>
+
+  <div class="cmd-layout">
+    <nav class="cmd-jump" aria-label="Jump to a group">
+      <p class="cmd-jump-title">Jump to a group</p>
+      <div class="toc">
+        <% folds.forEach(function (f) { %>
+          <a class="btn btn-small btn-ghost" href="#<%= f.anchor %>" data-jump="<%= f.anchor %>">/<%= f.name %></a>
+        <% }) %>
+      </div>
+    </nav>
+
+    <div class="cmd-main">
+  <% groups.forEach(function (g) { %>
+    <h2 class="group-title cmd-group"><%= g.label %></h2>
+    <% g.modules.forEach(function (m) { %>
+      <section class="card cmd-module" id="m-<%= m.key %>">
+        <h3><%= m.label %></h3>
+        <p class="muted small"><%= m.description %></p>
+        <% m.commands.forEach(function (c) {
+             var entries = c.subs.length ? c.subs : [{ name: c.name, description: c.description, options: c.options }];
+             var isFold = c.subs.length > 0; %>
+          <% if (isFold) { %>
+            <details class="cmd-fold" data-fold="<%= c.anchor %>" data-search="<%= (c.name + ' ' + c.description + ' ' + c.subs.map(function (s) { return s.name + ' ' + (s.from ? s.from.old : ''); }).join(' ') + ' ' + m.label).toLowerCase() %>">
+              <summary class="cmd-fold-sum">
+                <span class="cmd-fold-name"><% if (c.isGroup) { %><span class="cmd-badge">Group</span> <% } %><b>/<%= c.name %></b><%- c.needsPermission ? ' ' + icon('key') : '' %></span>
+                <span class="cmd-fold-desc"><%= c.description %></span>
+                <span class="cmd-fold-count"><%= c.subs.length %> sub-command<%= c.subs.length === 1 ? '' : 's' %></span>
+                <%- icon('chevron', 'cmd-fold-chev') %>
+              </summary>
+              <%# the anchor sits inside the folded part: a browser that opens folded text for an address like /commands#gamble does so without scripts %>
+              <div class="cmd-fold-body" id="<%= c.anchor %>">
+                <p class="muted small cmd-fold-list"><%= c.subs.map(function (s) { return s.name.split(' ').slice(1).join(' '); }).join(', ') %></p>
+          <% } %>
+          <% entries.forEach(function (e) {
+               var sub = e.name.split(' ').slice(1).join(' ');
+               var movedTo = c.movedSubs && c.movedSubs[sub]; %>
+            <div class="cmd-item<%= isFold ? ' cmd-in-group' : '' %>"<%- isFold ? '' : ' id="' + c.anchor + '"' %> data-search="<%= (e.name + ' ' + e.description + ' ' + m.label + (e.from ? ' ' + e.from.old : '')).toLowerCase() %>">
+              <div class="cmd-usage">
+                <% if (c.isContext) { %>Right-click a <%= c.contextOn %> → Apps → <b><%= c.name %></b>
+                <% } else { %><b>/<%= e.name %></b><% e.options.forEach(function (o) { %> <%= o.required ? o.name : '[' + o.name + ']' %><% }) %><% } %>
+                <%- c.needsPermission ? ' ' + icon('key') : '' %>
+              </div>
+              <div class="muted small"><%= e.description %></div>
+              <% if (e.from) { %>
+                <div class="cmd-from small">Was <code><%= e.from.old %></code><%= e.from.works ? ', which still works for now' : '' %>.</div>
+              <% } %>
+              <% if (movedTo) { %>
+                <div class="cmd-from small">Moved to <code><%= movedTo %></code>. This one still works for now.</div>
+              <% } %>
+              <% if (e.options.length) { %>
+                <div class="cmd-opt"><% e.options.forEach(function (o, n) { %><%= n ? ' · ' : '' %><b><%= o.name %></b>: <%= o.description %><% }) %></div>
+                <% e.options.forEach(function (o) { if (o.choices) { %>
+                  <details class="cmd-choices"><summary><%= o.choices.length %> choices for <b><%= o.name %></b> (Discord shows only a few at a time)</summary>
+                    <ul><% o.choices.forEach(function (ch) { %><li><%= ch.label %> <code><%= ch.value %></code></li><% }) %></ul>
+                    <p class="muted small">Choices that a server has switched off are not offered there.</p>
+                  </details>
+                <% } }) %>
+              <% } %>
+            </div>
+          <% }) %>
+          <% if (isFold) { %>
+              </div>
+            </details>
+          <% } %>
+        <% }) %>
+      </section>
+    <% }) %>
+  <% }) %>
+
+  <p class="muted small cmd-none" hidden>No command matches that. Try another word.</p>
+  <p class="muted small"><%- icon('key') %> = only for members with a matching Discord permission (for example Ban Members). In a group that mixes member and staff commands, the bot checks the staff ones itself.</p>
+    </div>
+  </div>
+</section>
+
+<section class="cmd-view" id="view-prefix" data-view="prefix"<%- slashOn ? ' hidden' : '' %> aria-label="Prefix commands">
+  <p>Some simple commands also work typed in a normal message, after the prefix <code><%= prefix.prefix %></code> (for example <code><%= prefix.prefix %>roll 2d20</code>). Each server can pick its own prefix of 1 to 3 characters; <code><%= prefix.prefix %></code> is the default. The bot answers as a reply to your message.</p>
+  <p class="muted small"><%= prefix.rows.length %> prefix commands. Every other command only works as a slash command: typed after the prefix, the bot says which slash command to use. That goes for the casino games and for everything that needs a menu, a picker or a pop-up. A command that a server set to private replies also only works as the slash command there.</p>
+  <div class="table-wrap"><table class="table table-stack prefix-table">
+    <thead><tr><th>Type this</th><th>What it does</th><th>Same as</th></tr></thead>
+    <tbody>
+      <% prefix.rows.forEach(function (r) { %>
+        <tr>
+          <td data-label="Type this"><code><%= r.typed %><%= r.words ? ' ' + r.words : '' %></code><%- r.staff ? ' ' + icon('key') : '' %></td>
+          <td data-label="What it does"><%= r.description %><% if (r.note) { %> <span class="muted small"><%= r.note.replace(/\*\*/g, '') %></span><% } %></td>
+          <td data-label="Same as"><code><%= r.slash %></code><% if (r.also) { %><br><span class="muted small"><code><%= r.also %></code> works too</span><% } %></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table></div>
+  <p class="muted small"><%- icon('key') %> = moderators only, the same as the slash command.</p>
+</section>
+
+<script nonce="<%= typeof nonce !== 'undefined' ? nonce : '' %>">
+  (function () {
+    var slash = document.getElementById('view-slash');
+    var f = document.querySelector('.cmd-filter');
+    var folds = Array.prototype.slice.call(slash.querySelectorAll('.cmd-fold'));
+    var none = slash.querySelector('.cmd-none');
+    var KEY = 'cmd-open';
+    var each = function (list, fn) { Array.prototype.forEach.call(list, fn); };
+
+    // --- which groups are open is remembered in this browser ---
+    var remembered = [];
+    try { remembered = JSON.parse(localStorage.getItem(KEY) || '[]') || []; } catch (e) { remembered = []; }
+    if (!Array.isArray(remembered)) remembered = [];
+    var searching = false;
+    var save = function () {
+      if (searching) return; // what the search opened is not a choice to keep
+      remembered = folds.filter(function (d) { return d.open; }).map(function (d) { return d.getAttribute('data-fold'); });
+      try { localStorage.setItem(KEY, JSON.stringify(remembered)); } catch (e) { /* storage blocked: it works for this visit */ }
+    };
+    var restore = function () { folds.forEach(function (d) { d.open = remembered.indexOf(d.getAttribute('data-fold')) !== -1; }); };
+    restore();
+    // only what the visitor opens or closes themselves is remembered (a click or a key press on the row)
+    folds.forEach(function (d) { d.querySelector('summary').addEventListener('click', function () { setTimeout(save, 0); }); });
+
+    // --- /commands#gamble opens that group (also when the address changes while the page is open) ---
+    var openHash = function (scroll) {
+      var id = decodeURIComponent(String(location.hash || '').slice(1));
+      if (!id) return;
+      var el = document.getElementById(id);
+      var d = el && el.closest ? el.closest('.cmd-fold') : null;
+      if (!d) return;
+      d.open = true;
+      if (scroll) d.scrollIntoView({ block: 'start' });
+    };
+    openHash(true);
+    window.addEventListener('hashchange', function () { openHash(true); });
+    each(slash.querySelectorAll('[data-jump]'), function (a) {
+      a.addEventListener('click', function () { var b = document.getElementById(a.getAttribute('data-jump')); var d = b && b.closest('.cmd-fold'); if (d) d.open = true; });
+    });
+
+    // --- Expand all / Collapse all ---
+    each(slash.querySelectorAll('[data-fold-all]'), function (b) {
+      b.addEventListener('click', function () {
+        var open = b.getAttribute('data-fold-all') === 'open';
+        folds.forEach(function (d) { if (d.style.display !== 'none') d.open = open; });
+        save();
+      });
+    });
+
+    // --- the search: shows what matches and opens every group with a match ---
+    // Only focus the box on a big screen with a mouse: on a phone it would open the keyboard and scroll past the heading.
+    if (f && !slash.hidden && !location.hash && window.matchMedia('(min-width: 700px) and (hover: hover)').matches) f.focus({ preventScroll: true });
+    if (f) f.addEventListener('input', function () {
+      var q = f.value.toLowerCase().trim();
+      searching = Boolean(q);
+      var hit = function (el) { return el.getAttribute('data-search').indexOf(q) !== -1; };
+      each(slash.querySelectorAll('.cmd-item'), function (el) { el.style.display = hit(el) ? '' : 'none'; });
+      folds.forEach(function (d) {
+        var items = d.querySelectorAll('.cmd-item');
+        var any = Array.prototype.some.call(items, function (el) { return el.style.display !== 'none'; });
+        // the group's own name or description matches, but none of its commands: show the whole group
+        if (!any && q && hit(d)) { each(items, function (el) { el.style.display = ''; }); any = true; }
+        d.style.display = any ? '' : 'none';
+        if (q) d.open = any;
+      });
+      if (!q) restore();
+      var found = 0;
+      each(slash.querySelectorAll('.cmd-module'), function (sec) {
+        var any = Array.prototype.some.call(sec.querySelectorAll('.cmd-item'), function (el) { return el.style.display !== 'none'; });
+        sec.style.display = any ? '' : 'none';
+        if (any) found++;
+      });
+      each(slash.querySelectorAll('.cmd-group'), function (h) {
+        var n = h.nextElementSibling; var any = false;
+        while (n && !n.classList.contains('cmd-group')) { if (n.classList.contains('cmd-module') && n.style.display !== 'none') any = true; n = n.nextElementSibling; }
+        h.style.display = any ? '' : 'none';
+      });
+      if (none) none.hidden = !q || found > 0;
+    });
+
+    // the switch: change the list in place, keep the address in step (a reload or a shared link shows the same list)
+    var btns = document.querySelectorAll('.cmd-switch-btn');
+    btns.forEach(function (b) {
+      b.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        var v = b.getAttribute('data-view');
+        document.querySelectorAll('.cmd-view').forEach(function (s) { s.hidden = s.getAttribute('data-view') !== v; });
+        btns.forEach(function (x) { if (x === b) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
+        // the side menu marks the list that is showing
+        each(document.querySelectorAll('[data-site-view]'), function (a) {
+          var on = a.getAttribute('data-site-view') === v;
+          a.classList.toggle('current', on);
+          if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+        });
+        try { history.replaceState(null, '', v === 'prefix' ? '/commands?view=prefix' : '/commands'); } catch (e) { /* ignore */ }
+      });
+    });
+  })();
+</script>
+<%- include('partials/footer') %>

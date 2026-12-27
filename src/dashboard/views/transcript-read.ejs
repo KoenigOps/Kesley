@@ -1,0 +1,14 @@
+<%- include('partials/header', { title: title }) %>
+<%# A transcript for a reader (a panel's roles) or for the member who opened it (their own, as they could see it).
+    Read-only: the transcript is in a sandboxed frame. %>
+<p class="crumbs"><a href="<%= back %>"><%= backLabel %></a></p>
+<div class="row-between">
+  <h1 class="page-title"><%= heading %></h1>
+  <a class="btn btn-small btn-ghost" href="<%= download %>">Download</a>
+</div>
+<% if (note) { %><p class="muted small"><%= note %></p><% } %>
+<%# Related earlier tickets (for a member only their own; another member's says only that staff linked one) %>
+<% if (typeof related !== 'undefined' && related && related.length) { %><p class="tr-related small"><b>Related:</b>
+  <% related.forEach(function (r, n) { %><%= n ? ' · ' : '' %><% if (r.href) { %><a href="<%= r.href %>"><%= r.text %></a><% } else { %><span class="<%= r.muted ? 'muted' : '' %>"><%= r.text %></span><% } %><% }) %></p><% } %>
+<iframe class="transcript-frame" sandbox src="<%= raw %>" title="Transcript"></iframe>
+<%- include('partials/footer') %>

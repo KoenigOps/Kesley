@@ -1,0 +1,105 @@
+<%- include('partials/header', { ownSide: true, title: 'Giveaways · ' + guild.name }) %>
+<%- include('partials/guild-top', { crumb: true }) %>
+<%
+  var d = defaults;
+  var inAWeek = new Date(Date.now() + 7 * 86400e3);
+  var local = function (dt) { return new Date(dt.getTime() - dt.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
+%>
+<div class="layout">
+  <%- include('partials/sidebar', { current: 'giveaways' }) %>
+  <div class="module-page">
+    <div class="module-head">
+      <h1 class="page-title"><% if (typeof can === 'function' ? can('giveaways') : (access && access.full)) { %><a href="/servers/<%= guild.id %>/m/giveaways" class="crumb-link">Giveaways</a> / <% } %>Giveaway Management</h1>
+      <span class="tp-actions">
+        <a class="btn btn-ghost btn-small" href="/servers/<%= guild.id %>/analytics?tab=giveaways"><%- icon('chart') %> Analytics</a>
+        <% if (!showNew) { %><a class="btn btn-small" href="?new=1">＋ Create giveaway</a><% } %>
+      </span>
+    </div>
+    <p class="muted module-desc">Make giveaways here (or with <code>/giveaway start</code>), end them early or pick new winners.</p>
+
+    <% if (showNew) { %>
+    <form method="post" action="/servers/<%= guild.id %>/giveaways/create" class="panel gw-form" data-gw-form>
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="row-between"><h3 class="panel-title">New giveaway</h3><a class="icon-btn" href="/servers/<%= guild.id %>/giveaways" title="Close"><%- icon('x') %></a></div>
+      <div class="field"><label>Giveaway title</label><input type="text" name="prize" maxlength="200" required placeholder="e.g. Discord Nitro"></div>
+      <div class="field"><label>Prize details (optional)</label><textarea name="description" rows="3" maxlength="2000"></textarea></div>
+      <div class="fields fields-3">
+        <div class="field"><label>Starts on (empty = now)</label><input type="datetime-local" name="startsAt" data-ms="startsAtMs"><input type="hidden" name="startsAtMs"></div>
+        <div class="field"><label>Ends on</label><input type="datetime-local" name="endsAt" value="<%= local(inAWeek) %>" required data-ms="endsAtMs"><input type="hidden" name="endsAtMs"></div>
+        <div class="field"><label>Number of winners</label><input type="number" name="winners" value="1" min="1" max="50"></div>
+      </div>
+      <div class="field"><label>Giveaway channel</label>
+        <select name="channel" required><option value="">Select channel</option><% channels.forEach(function (c) { %><option value="<%= c.id %>" <%= c.id === d.channel ? 'selected' : '' %>>#<%= c.name %></option><% }) %></select></div>
+
+      <h4 class="gw-sub">Options</h4>
+      <div class="check-grid">
+        <label class="check-box"><input type="hidden" name="useButtons" value="off"><input type="checkbox" name="useButtons" value="on" <%= d.useButtons !== false ? 'checked' : '' %>> Use buttons <span class="hint" title="Off = members react with 🎉">ⓘ</span></label>
+        <label class="check-box"><input type="hidden" name="dmWinners" value="off"><input type="checkbox" name="dmWinners" value="on" <%= d.dmWinners ? 'checked' : '' %>> DM winners <span class="hint" title="Winners get a private message">ⓘ</span></label>
+      </div>
+      <div class="fields fields-2">
+        <div class="field"><label>Mention @everyone / @role</label>
+          <select name="pingRole"><option value="">Nobody</option><option value="everyone">@everyone</option><% roles.forEach(function (r) { %><option value="<%= r.id %>" <%= r.id === d.pingRole ? 'selected' : '' %>>@<%= r.name %></option><% }) %></select></div>
+        <div class="field"><label>Winners role <span class="hint" title="Given to the winners">ⓘ</span></label>
+          <select name="winnerRole" data-picker="role" data-picker-gives><option value="">None</option><% roles.forEach(function (r) { %><option value="<%= r.id %>" <%= r.id === d.winnerRole ? 'selected' : '' %>>@<%= r.name %><%= r.assignable ? '' : ' ⚠' %></option><% }) %></select></div>
+      </div>
+
+      <h4 class="gw-sub">Image</h4>
+      <div class="field"><input type="url" name="image" placeholder="Picture link (https://…), shown big in the giveaway" maxlength="500"></div>
+
+      <h4 class="gw-sub">Entry options</h4>
+      <div class="check-grid">
+        <label class="check-box"><input type="hidden" name="dailyEntries" value="off"><input type="checkbox" name="dailyEntries" value="on" <%= d.dailyEntries ? 'checked' : '' %>> Allow daily entries <span class="hint" title="Members who entered can press “Daily entry” once a day for an extra entry">ⓘ</span></label>
+      </div>
+
+      <h4 class="gw-sub">Permissions</h4>
+      <label class="check-box"><input type="hidden" name="hidden" value="off"><input type="checkbox" name="hidden" value="on"> Make the giveaway page hidden from non-members and members who can’t enter <span class="hint" title="The public page needs a Discord login then">ⓘ</span></label>
+      <div class="field"><label>Invite link to invite non-members (optional)</label><input type="url" name="inviteLink" placeholder="https://discord.gg/…" maxlength="100"></div>
+      <div class="fields fields-2">
+        <div class="field field-roles"><label>Allowed roles <span class="hint" title="Nothing ticked = everyone">ⓘ</span></label><%- include('partials/picker', { name: 'allowedRoles', items: roles, selected: [], kind: 'roles' }) %></div>
+        <div class="field field-roles"><label>Ignored roles</label><%- include('partials/picker', { name: 'ignoredRoles', items: roles, selected: [], kind: 'roles' }) %></div>
+      </div>
+      <%# The giveaway post as Discord will show it, drawn in the browser while you type %>
+      <%- include('partials/preview', { kind: 'giveaway', hint: 'The giveaway post as Discord shows it, hosted by you. Nothing is sent.' }) %>
+      <div class="save-bar"><a class="btn btn-ghost" href="/servers/<%= guild.id %>/giveaways">Cancel</a><button class="btn" type="submit"><%- icon('check') %> Save giveaway</button></div>
+    </form>
+    <% } %>
+
+    <section class="panel">
+      <% var cnt = { running: 0, planned: 0, ended: 0 }; rows.forEach(function (g) { cnt[g.ended ? 'ended' : g.planned ? 'planned' : 'running']++; }); %>
+      <% if (!rows.length) { %>
+        <%- include('partials/empty', { ic: 'gift', title: 'No giveaways yet', text: 'Start one here or with <code>/giveaway start</code> in Discord.', href: '/servers/' + guild.id + '/giveaways?new=1', button: 'Create giveaway' }) %>
+      <% } else { %>
+      <div class="list-tools">
+        <div class="seg" role="radiogroup" aria-label="Show">
+          <% [['', 'All', rows.length], ['running', 'Running', cnt.running], ['planned', 'Planned', cnt.planned], ['ended', 'Ended', cnt.ended]].forEach(function (o, n) { %>
+            <label><input type="radio" name="show" value="<%= o[0] %>" data-lf="gw" data-key="state" <%= n === 0 ? 'checked' : '' %>><span><%= o[1] %> <span class="seg-count"><%= o[2] %></span></span></label>
+          <% }) %>
+        </div>
+        <label class="search-box"><%- icon('search') %><input type="search" name="q" placeholder="Search prize or channel…" data-lf="gw" data-key="search"></label>
+        <select name="sort" data-lf="gw" data-key="sort" data-plain aria-label="Sort">
+          <option value="-time">Newest first</option><option value="time">Oldest first</option><option value="-entries">Most entries</option><option value="prize">Prize A–Z</option>
+        </select>
+      </div>
+      <div class="list-meta"><span class="muted small"><span data-lf-count="gw"></span> giveaways</span><button type="button" class="link-btn small" data-lf-clear="gw" hidden>Clear filters</button></div>
+      <div data-list="gw">
+      <% rows.forEach(function (g) { var st = g.ended ? 'ended' : g.planned ? 'planned' : 'running'; %>
+        <form method="post" class="gw-row" data-item data-state="<%= st %>" data-search="<%= (g.prize + ' ' + g.channelName).toLowerCase() %>"
+              data-sort-time="<%= g.planned ? g.starts_at : g.ends_at %>" data-sort-entries="<%= g.entries || 0 %>" data-sort-prize="<%= g.prize %>">
+          <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= g.id %>">
+          <span class="gw-main"><span class="gw-ic"><%- icon('gift') %></span><span><b><%= g.prize %></b><br><span class="muted small">#<%= g.channelName %> · <%= g.winners %> winner<%= g.winners === 1 ? '' : 's' %> · <%= g.use_buttons === 0 ? 'reaction' : g.entries + ' entr' + (g.entries === 1 ? 'y' : 'ies') %><%= g.daily_entries ? ' · daily entries' : '' %></span></span></span>
+          <span class="small"><% if (g.planned) { %>Starts <time data-ts="<%= g.starts_at %>"></time><% } else { %><%= g.ended ? 'Ended' : 'Ends' %> <time data-ts="<%= g.ends_at %>"></time><% } %></span>
+          <span><span class="pill <%= g.ended ? 'pill-closed' : g.planned ? '' : 'pill-on' %>"><%= g.ended ? 'Ended' : g.planned ? 'Planned' : 'Running' %></span></span>
+          <span class="tp-actions">
+            <% if (!g.ended) { %><button class="btn btn-small btn-ghost" formaction="/servers/<%= guild.id %>/giveaways/end" data-confirm="<%= g.planned ? 'Cancel this planned giveaway?' : 'End this giveaway now and draw the winners?' %>"><%- icon(g.planned ? 'x' : 'check') %> <%= g.planned ? 'Cancel' : 'End now' %></button><% } %>
+            <% if (g.ended) { %><button class="btn btn-small btn-ghost" formaction="/servers/<%= guild.id %>/giveaways/reroll" data-confirm="Pick new winners? They are announced in Discord."><%- icon('history') %> Reroll</button><% } %>
+            <% if (g.message_id) { %><a class="btn btn-small btn-ghost" href="<%= pageUrl(g) %>">Page</a><a class="btn btn-small btn-ghost" href="https://discord.com/channels/<%= guild.id %>/<%= g.channel_id %>/<%= g.message_id %>">Open</a><% } %>
+          </span>
+        </form>
+      <% }) %>
+      </div>
+      <%- include('partials/empty', { id: 'gw', ic: 'search', title: 'No giveaways match', text: 'Try another tab or word.', clear: 'gw' }) %>
+      <% } %>
+    </section>
+  </div>
+</div>
+<%- include('partials/footer') %>

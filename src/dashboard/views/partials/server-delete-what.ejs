@@ -1,0 +1,11 @@
+<%# What goes and what stays when everything of a server is deleted (src/serverdata.js). what: { total, kinds }, running: sentences, keep: copies kept, botIn %>
+<% if (what.kinds.length) { %>
+  <p><b>This goes, for everybody in the server, and can’t be brought back:</b></p>
+  <ul>
+    <% what.kinds.forEach(function (k) { %><li><%= k.label %>: <b><%= fmt.num(k.rows, 'en') %></b></li><% }) %>
+  </ul>
+<% } else { %><p>The bot keeps nothing of this server right now.</p><% } %>
+<% if (running.length) { %>
+  <p><b>Still going on:</b> <%= running.join(', ') %>. The bot forgets about them, so end them yourself in Discord, before or after.</p>
+<% } %>
+<p class="muted small">What stays: everything the bot posted in Discord; the <%= keep === 1 ? 'last daily copy' : 'last ' + keep + ' daily copies' %> of the database, until newer ones replace <%= keep === 1 ? 'it' : 'them' %>; and what members chose for every server, like their time zone or message style. Those they can delete themselves with <code>/privacy delete</code>.</p>

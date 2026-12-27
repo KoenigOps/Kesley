@@ -1,0 +1,65 @@
+{
+  "id": "old_gate",
+  "name": "The Old Gate",
+  "kind": "entry",
+  "picture": "entrance",
+  "slot": "entry",
+  "depth": [
+    1,
+    1
+  ],
+  "weight": 2,
+  "text": "A torch still burns beside the archway, which means somebody lit it. Beyond it the stairs go down, and the air smells of dust and old coins.",
+  "choices": [
+    {
+      "id": "search",
+      "type": "search",
+      "label": "Search the gatehouse",
+      "emoji": "🔍",
+      "roll": {
+        "skill": "investigation",
+        "dc": 9
+      },
+      "success": {
+        "text": "Under a loose stone lies a pouch that someone hid and never came back for.",
+        "loot": "small"
+      },
+      "partial": {
+        "text": "Dust, cobwebs, and one lonely coin.",
+        "loot": "tiny"
+      },
+      "failure": {
+        "text": "You find nothing but dust, and sneeze loudly enough to announce yourself."
+      }
+    },
+    {
+      "id": "listen",
+      "type": "skill",
+      "label": "Listen at the stairs",
+      "emoji": "👂",
+      "roll": {
+        "skill": "perception",
+        "dc": 9
+      },
+      "success": {
+        "text": "Voices below, and the clink of a cook-pot. You know what waits and where.",
+        "bless": true
+      },
+      "partial": {
+        "text": "Dripping water. Probably."
+      },
+      "failure": {
+        "text": "You hear your own heartbeat. It is not helpful."
+      }
+    },
+    {
+      "id": "walk",
+      "type": "safe",
+      "label": "Walk in",
+      "emoji": "🚶",
+      "success": {
+        "text": "You take the torch’s advice and go down."
+      }
+    }
+  ]
+}

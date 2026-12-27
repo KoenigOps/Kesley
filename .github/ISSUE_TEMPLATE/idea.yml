@@ -1,0 +1,15 @@
+name: An idea
+description: Something Kesley could do
+labels: [idea]
+body:
+  - type: textarea
+    id: want
+    attributes:
+      label: What do you want to be able to do?
+      description: And for whom? An example helps.
+    validations:
+      required: true
+  - type: textarea
+    id: now
+    attributes:
+      label: How do you do it now?

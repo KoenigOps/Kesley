@@ -1,0 +1,89 @@
+{
+  "id": "cat_on_the_chest",
+  "name": "The Cat on the Chest",
+  "kind": "puzzle",
+  "picture": "treasure",
+  "slot": "room",
+  "depth": [
+    2,
+    9
+  ],
+  "weight": 2,
+  "text": "A large grey cat sits on a locked chest and looks at you the way cats look at furniture. A brass plate on the lid reads ANSWER FOR THE CAT, and then, in smaller letters, a riddle.",
+  "riddles": [
+    {
+      "text": "“I spend my life between two pages and never read a word. Lose me, and you lose your place. What am I?”",
+      "answers": [
+        "A bookmark",
+        "A pressed flower",
+        "A librarian"
+      ],
+      "right": 0
+    },
+    {
+      "text": "“I wear a cap and stand on one leg. I grow up overnight where the rats run. Cooks love me; wise heroes ask which kind I am first. What am I?”",
+      "answers": [
+        "A mushroom",
+        "A gnome",
+        "A hat stand"
+      ],
+      "right": 0
+    },
+    {
+      "text": "“Something small with eight legs makes me; anything with a broom breaks me. I catch dinner without moving an inch. What am I?”",
+      "answers": [
+        "A cobweb",
+        "A fishing net",
+        "A rat trap"
+      ],
+      "right": 0
+    },
+    {
+      "text": "“I hang upside down all day and I am not washing. I see with my ears and I leave by the ceiling. What am I?”",
+      "answers": [
+        "A bat",
+        "A chandelier",
+        "An acrobat"
+      ],
+      "right": 0
+    }
+  ],
+  "solved": {
+    "text": "The cat steps off the chest, which unlocks itself with a click. It lets you take a share. A share.",
+    "loot": "small",
+    "tags": [
+      "chest"
+    ]
+  },
+  "wrong": {
+    "text": "The cat knocks your answer off the lid, slowly, without looking away. You feel judged for some time afterwards.",
+    "curse": true
+  },
+  "choices": [
+    {
+      "id": "fuss",
+      "type": "talk",
+      "label": "Bribe the cat with a fuss",
+      "emoji": "🐈",
+      "roll": {
+        "skill": "animal_handling",
+        "dc": 12
+      },
+      "success": {
+        "text": "Chin, then ears. The cat falls over sideways, off the chest, and the lock clicks.",
+        "loot": "small",
+        "tags": [
+          "chest"
+        ]
+      },
+      "partial": {
+        "text": "It allows one stroke and moves one inch. You get an arm into the chest up to the elbow.",
+        "loot": "tiny"
+      },
+      "failure": {
+        "text": "Wrong spot. Claws.",
+        "hit": "light"
+      }
+    }
+  ]
+}

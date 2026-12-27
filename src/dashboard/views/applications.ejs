@@ -1,0 +1,55 @@
+<%- include('partials/header', { ownSide: true, title: 'Application forms' }) %>
+<%- include('partials/shell-open') %>
+<h1 class="page-title">Application forms</h1>
+<%- include('partials/app-tabs', { guildId: guild.id, current: 'forms', waiting: waiting }) %>
+<p class="muted">Build forms like Google Forms. Members fill them in step by step in a private thread. Finished applications go to your forum channel.</p>
+
+<% if (!appSettings.enabled || !appSettings.forumChannel) { %>
+  <div class="notice">
+    Before members can apply:
+    <% if (!appSettings.enabled) { %><br>• Switch on the <b>Applications</b> module.<% } %>
+    <% if (!appSettings.forumChannel) { %><br>• Pick a <b>forum channel</b> for finished applications.<% } %>
+    <br><a href="/servers/<%= guild.id %>#applications">Open the Applications settings</a>
+  </div>
+<% } %>
+
+<div class="form-list">
+  <% forms.forEach(function (f) { %>
+    <div class="card form-item">
+      <div>
+        <h2><%= f.name %> <% if (!f.enabled) { %><span class="badge">closed</span><% } %></h2>
+        <p class="muted meta-row"><span><%= f.sections.length %> section<%= f.sections.length === 1 ? '' : 's' %></span><span><%= f.questionCount %> question<%= f.questionCount === 1 ? '' : 's' %></span>
+          <% if (f.pending) { %><b><%= f.pending %> still open</b><% } %></p>
+      </div>
+      <div class="form-item-actions">
+        <a class="btn" href="/servers/<%= guild.id %>/applications/<%= f.id %>"><%- icon('pencil') %> Edit</a>
+        <form method="post" action="/servers/<%= guild.id %>/applications/<%= f.id %>/delete" data-confirm="Delete “<%= f.name %>”? This can’t be undone.">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <button class="btn btn-ghost" type="submit">Delete</button>
+        </form>
+      </div>
+    </div>
+  <% }) %>
+  <% if (!forms.length) { %><div class="card"><%- include('partials/empty', { ic: 'form', title: 'No forms yet', text: 'Start with one of the templates below, or a blank form.' }) %></div><% } %>
+</div>
+
+<div class="card">
+  <h2>New form</h2>
+  <form method="post" action="/servers/<%= guild.id %>/applications/new" class="new-form-buttons">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <button class="btn" name="template" value="staff" type="submit">Staff application (moderators and event staff)</button>
+    <button class="btn btn-ghost" name="template" value="blank" type="submit">Blank form</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>How to use</h2>
+  <ol class="steps">
+    <li>Edit a form and click <b>Save</b>.</li>
+    <li>In Discord, type <code>/apply panel</code> in the channel where members should apply.</li>
+    <li>Members click <b>Apply</b> and answer the questions in a private thread.</li>
+    <li>Finished applications show up in your forum channel with <b>Accept</b> / <b>Deny</b> buttons.</li>
+  </ol>
+</div>
+<%- include('partials/shell-close') %>
+<%- include('partials/footer') %>

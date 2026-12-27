@@ -1,0 +1,105 @@
+{
+  "id": "pendulum",
+  "name": "The Pendulum Passage",
+  "kind": "trap",
+  "picture": "corridor-trap",
+  "slot": "room",
+  "depth": [
+    3,
+    9
+  ],
+  "weight": 3,
+  "text": "Three great blades swing across the passage, slow and steady, as they have for a century. The floor between them is worn smooth.",
+  "choices": [
+    {
+      "id": "time",
+      "type": "skill",
+      "label": "Time your run",
+      "emoji": "⏱️",
+      "roll": {
+        "skill": "acrobatics",
+        "dc": 12
+      },
+      "success": {
+        "text": "One, two, three. You do not even lose your hat."
+      },
+      "partial": {
+        "text": "One, two, and most of three.",
+        "hit": "light"
+      },
+      "failure": {
+        "text": "You counted wrong.",
+        "hit": "medium"
+      }
+    },
+    {
+      "id": "wedge",
+      "type": "force",
+      "label": "Wedge the gears",
+      "emoji": "🪨",
+      "roll": {
+        "skill": "athletics",
+        "dc": 13
+      },
+      "success": {
+        "text": "The blades grind to a halt. In the gear-box lies what the last visitor dropped.",
+        "loot": "small"
+      },
+      "partial": {
+        "text": "One blade stops. Good enough."
+      },
+      "failure": {
+        "text": "The stone shoots back out like a sling-bullet.",
+        "hit": "medium"
+      }
+    },
+    {
+      "id": "disarm",
+      "type": "disarm",
+      "label": "Disarm it",
+      "emoji": "🔧",
+      "only": [
+        "rogue"
+      ],
+      "roll": {
+        "skill": "sleight_of_hand",
+        "dc": 12
+      },
+      "success": {
+        "text": "You stop the works and unscrew the silver counterweights while you are in there.",
+        "loot": "medium"
+      },
+      "partial": {
+        "text": "The blades slow to a crawl. You stroll through."
+      },
+      "failure": {
+        "text": "The works do not like being poked.",
+        "hit": "light"
+      }
+    },
+    {
+      "id": "beat",
+      "type": "skill",
+      "label": "Count its beat",
+      "emoji": "🎼",
+      "only": [
+        "bard"
+      ],
+      "roll": {
+        "skill": "performance",
+        "dc": 10
+      },
+      "success": {
+        "text": "It keeps better time than most drummers. You stroll through on the off beat, and pick a caught satchel off the blade’s arm as it goes by.",
+        "loot": "small"
+      },
+      "partial": {
+        "text": "You come in half a beat early and leave a little of your sleeve behind."
+      },
+      "failure": {
+        "text": "It changes tempo. They never do that in the songs.",
+        "hit": "light"
+      }
+    }
+  ]
+}

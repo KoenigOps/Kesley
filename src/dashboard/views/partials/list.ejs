@@ -1,0 +1,203 @@
+<%#
+  The list piece. include('partials/list', { list }) with the model of dashboard/lists.js model(). One table for every
+  long list of the website: - the filters are a GET form, the column headers are submit buttons of that form
+  (name="sortby"), the pages are links: all of it works without scripts; public/list.js then sorts a short list without a
+  reload, keeps the header in view, saves the column choice in the background and counts the ticked rows; - a real <table>
+  (with its roles written out, so it stays a table for a screen reader when the rows become cards on a narrow screen),
+  aria-sort on the sorted column, a status line with the count; - nothing here decides access: the tick boxes and the bulk
+  form are only drawn when the page says the member may change things (list.canBulk), and the server checks every post
+  again.
+%>
+<%
+  var LT = list;
+  var fid = 'lt-form-' + LT.key;
+  var bid = 'lt-bulk-' + LT.key;
+  var canBulk = Boolean(LT.canBulk && LT.bulk.length);
+  var colCount = LT.columns.length + 1 + (canBulk ? 1 : 0);
+  if (typeof page !== 'undefined' && page) page.listScript = true; // the footer loads public/list.js on this page only
+%>
+<div class="lt" data-lt="<%= LT.key %>"<%- LT.clientSort ? ' data-lt-client-sort' : '' %> data-lt-views="<%= LT.viewsUrl %>" data-lt-query="<%= LT.query %>">
+  <% if (LT.result) { %>
+    <div class="notice lt-result<%= LT.result.ok ? ' lt-result-ok' : '' %>" role="status" data-lt-result>
+      <b><%= LT.result.title %></b>
+      <details<%= LT.result.ok ? '' : ' open' %>>
+        <summary>What happened per <%= LT.noun[0] %></summary>
+        <ul class="lt-result-list">
+          <% LT.result.rows.forEach(function (x) { %>
+            <li class="<%= x.ok ? 'lt-ok' : 'lt-bad' %>"><span aria-hidden="true"><%= x.ok ? '✓' : '✗' %></span> <b><%= x.label %></b><span class="sr-only"> <%= x.ok ? 'worked' : 'did not work' %>:</span> <%= x.text %></li>
+          <% }) %>
+        </ul>
+      </details>
+    </div>
+  <% } %>
+
+  <div class="lt-head">
+  <form method="get" action="<%= LT.base %>" id="<%= fid %>" class="filter-row list-tools lt-tools" data-autosubmit data-lt-form>
+    <% LT.filters.forEach(function (f) { %>
+      <% if (f.kind === 'text') { %>
+        <label class="search-box<%= f.wide ? ' lt-search' : ' lt-text' %>"><%- icon('search') %><input type="search" name="<%= f.key %>" value="<%= f.value %>" placeholder="<%= f.placeholder || f.label %>" aria-label="<%= f.label %>" maxlength="80"></label>
+      <% } else if (f.kind === 'select' || f.kind === 'when') { %>
+        <select name="<%= f.key %>" data-plain aria-label="<%= f.label %>">
+          <option value=""><%= f.all %></option>
+          <% f.options.forEach(function (o) { %><option value="<%= o[0] %>"<%= o[0] === f.value ? ' selected' : '' %>><%= o[1] %></option><% }) %>
+        </select>
+      <% } else if (f.kind === 'check') { %>
+        <label class="check-box lt-check"><input type="checkbox" name="<%= f.key %>" value="1"<%= f.value === '1' ? ' checked' : '' %>> <%= f.label %></label>
+      <% } else if (f.kind === 'day') { %>
+        <label class="date-box lt-day"><span class="muted small"><%= f.label %></span><input type="date" name="<%= f.key %>" value="<%= f.value %>" aria-label="<%= f.label %> (a day)"></label>
+      <% } %>
+    <% }) %>
+    <label class="date-box lt-sort"><span class="muted small">Sort by</span>
+      <select name="sort" data-plain aria-label="Sort by" data-lt-sortlist data-default="<%= LT.defaultSort %>">
+        <% LT.sortOptions.forEach(function (o) { %><option value="<%= o[0] %>"<%= o[0] === LT.sortValue ? ' selected' : '' %>><%= o[1] %></option><% }) %>
+      </select>
+    </label>
+    <button class="btn btn-small lt-apply" type="submit">Apply</button>
+  </form>
+
+  <% if (LT.quick.length) { %>
+    <p class="lt-quick" role="group" aria-label="Quick filters">
+      <% LT.quick.forEach(function (c) { %><a class="btn btn-small <%= c.on ? '' : 'btn-ghost' %> lt-chip" href="<%= c.href %>"<%- c.on ? ' aria-current="true"' : '' %>><%= c.label %><% if (c.on) { %><span class="sr-only"> (on; press to take it off)</span><% } %></a><% }) %>
+    </p>
+  <% } %>
+
+  <div class="lt-bar">
+    <span class="muted small lt-count" role="status" data-lt-count><%= LT.totalText %></span>
+    <% if (LT.state.any) { %><a class="link-btn small" href="<%= LT.clearUrl %>">Clear filters</a><% } %>
+    <span class="lt-menus">
+      <details class="lt-menu" data-lt-menu="saved">
+        <summary class="btn btn-small btn-ghost"><%- icon('star') %> Saved filters<% if (LT.saved.length) { %> <span class="lt-n"><%= LT.saved.length %></span><% } %></summary>
+        <div class="lt-pop">
+          <% if (!LT.saved.length) { %><p class="muted small">No saved filters yet. Set the filters you use often, then save them here under a name.</p><% } %>
+          <% if (LT.saved.length) { %>
+            <ul class="lt-saved">
+              <% LT.saved.forEach(function (f) { %>
+                <li>
+                  <a href="<%= f.href %>"<%- f.current ? ' aria-current="true"' : '' %>><%= f.name %></a>
+                  <details class="lt-edit">
+                    <summary class="link-btn small">Edit<span class="sr-only"> the saved filter <%= f.name %></span></summary>
+                    <form method="post" action="<%= LT.viewsUrl %>" class="lt-inline">
+                      <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= f.id %>"><input type="hidden" name="q" value="<%= LT.query %>">
+                      <input type="text" name="name" value="<%= f.name %>" maxlength="60" required aria-label="New name for <%= f.name %>">
+                      <button class="btn btn-small" type="submit" name="do" value="rename">Rename</button>
+                      <button class="btn btn-small btn-ghost btn-danger" type="submit" name="do" value="delete" formnovalidate data-confirm="Delete the saved filter “<%= f.name %>”?">Delete</button>
+                    </form>
+                  </details>
+                </li>
+              <% }) %>
+            </ul>
+          <% } %>
+          <form method="post" action="<%= LT.viewsUrl %>" class="lt-inline lt-save">
+            <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="q" value="<%= LT.savedQuery %>">
+            <input type="text" name="name" maxlength="60" required placeholder="A name, like: Open, older than 2 days" aria-label="Name for the filters you see now">
+            <button class="btn btn-small" type="submit" name="do" value="save">Save these filters</button>
+          </form>
+          <p class="help">Only you see your saved filters (<%= LT.saved.length %> of <%= LT.maxSaved %>). A date like “older than 2 days” stays relative: it is worked out again each time.</p>
+        </div>
+      </details>
+      <details class="lt-menu" data-lt-menu="columns">
+        <summary class="btn btn-small btn-ghost"><%- icon('sliders') %> Columns</summary>
+        <div class="lt-pop">
+          <form method="post" action="<%= LT.viewsUrl %>" class="lt-cols" data-lt-cols>
+            <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="q" value="<%= LT.query %>">
+            <% LT.columns.forEach(function (c) { %>
+              <label class="check lt-colcheck"><input type="checkbox" name="show" value="<%= c.key %>"<%= c.hidden ? '' : ' checked' %><%= c.always ? ' disabled' : '' %> data-lt-col="<%= c.key %>"> <span><%= c.label %><%= c.always ? ' (always shown)' : '' %></span></label>
+            <% }) %>
+            <div class="lt-pop-foot">
+              <button class="btn btn-small" type="submit" name="do" value="columns" data-lt-cols-save>Save columns</button>
+              <button class="btn btn-small btn-ghost" type="submit" name="do" value="columns-reset">Standard columns</button>
+            </div>
+            <p class="help">Kept with your account, for this list in this server. An export holds the columns you show.</p>
+          </form>
+        </div>
+      </details>
+      <details class="lt-menu" data-lt-menu="export">
+        <summary class="btn btn-small btn-ghost"><%- icon('download') %> Export</summary>
+        <div class="lt-pop">
+          <p class="small"><% if (LT.export.over) { %>This list is longer than one export: a file holds the first <b><%= LT.export.maxText %></b> rows in the order you see now. Narrow it with a filter (a date) to get the rest.<% } else { %>A file with <b><%= LT.totalText.replace(/ match(es)?$/, '') %></b>: the filters, the order and the columns you see now.<% } %></p>
+          <p class="lt-pop-foot">
+            <a class="btn btn-small" href="<%= LT.export.comma %>" data-lt-export="comma" download><%- icon('download') %> CSV (comma)</a>
+            <a class="btn btn-small btn-ghost" href="<%= LT.export.semi %>" data-lt-export="semi" download><%- icon('download') %> CSV for Excel (semicolon)</a>
+          </p>
+          <p class="help">Excel with Dutch and most European settings wants the semicolon file. Times are in the server’s time zone (<%= LT.tz %>).</p>
+        </div>
+      </details>
+    </span>
+  </div>
+
+  </div>
+
+  <% if (canBulk) { %>
+    <form method="post" action="<%= LT.bulkUrl %>" id="<%= bid %>" class="lt-bulk" data-lt-bulk>
+      <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="back" value="<%= LT.query %>">
+      <span class="lt-bulk-count" role="status" data-lt-picked data-noun="<%= LT.noun[0] %>|<%= LT.noun[1] %>">Tick <%= LT.noun[1] %> in the list, then:</span>
+      <% LT.bulk.forEach(function (a) { %><button type="submit" name="do" value="<%= a.key %>" class="btn btn-small<%= a.danger ? ' btn-danger-solid' : '' %>"><% if (a.icon) { %><%- icon(a.icon) %> <% } %><%= a.label %></button><% }) %>
+      <%# "select all" needs a script, so it is hidden until one runs; it is here and not in the table's header, so the cards have it too %>
+      <label class="check lt-all"><input type="checkbox" data-lt-all hidden> <span>All on this page</span></label>
+      <button type="button" class="link-btn lt-bulk-clear" data-lt-clear hidden>Clear</button>
+    </form>
+  <% } %>
+
+  <div class="lt-body">
+  <% if (!LT.rows.length) { %>
+    <div class="empty-box lt-empty">
+      <%- include('kesley', { pose: 'thinking', size: 96 }) %>
+      <% if (LT.state.any) { %>
+        <b>No <%= LT.noun[1] %> match.</b>
+        <p class="muted">Try another word or fewer filters.</p>
+        <a class="btn btn-small btn-ghost" href="<%= LT.clearUrl %>">Clear filters</a>
+      <% } else { %>
+        <b><%= LT.emptyTitle || ('No ' + LT.noun[1] + ' yet') %></b>
+        <% if (LT.emptyText) { %><p class="muted"><%= LT.emptyText %></p><% } %>
+        <% if (LT.emptyHref) { %><a class="btn btn-small" href="<%= LT.emptyHref %>"><%= LT.emptyButton %></a><% } %>
+      <% } %>
+    </div>
+  <% } else { %>
+    <div class="lt-wrap">
+      <table class="lt-table" role="table" aria-label="<%= LT.title %>" data-lt-table>
+        <thead role="rowgroup">
+          <tr role="row">
+            <% if (canBulk) { %><th scope="col" role="columnheader" class="lt-pick"><span class="sr-only">Select</span></th><% } %>
+            <% LT.columns.forEach(function (c) { %>
+              <th scope="col" role="columnheader" data-col="<%= c.key %>" class="<%= c.cls %>"<%= c.num ? ' data-num' : '' %><%- c.aria ? ' aria-sort="' + c.aria + '"' : '' %><%= c.hidden ? ' hidden' : '' %>>
+                <% if (c.sortable) { %>
+                  <button type="submit" form="<%= fid %>" name="sortby" value="<%= c.next %>" class="lt-sortbtn" data-lt-sort="<%= c.key %>" data-first="<%= c.next.split(':')[1] %>" title="Sort by <%= c.label.toLowerCase() %>"><span><%= c.label %></span><span class="lt-arrow" aria-hidden="true"></span></button>
+                <% } else { %><span class="lt-colname"><%= c.label %></span><% } %>
+              </th>
+            <% }) %>
+            <th scope="col" role="columnheader" class="lt-more"><span class="sr-only">Details</span></th>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          <% LT.rows.forEach(function (r) { var did = 'lt-' + LT.key + '-' + r.key; %>
+            <tr role="row" class="lt-row" data-key="<%= r.key %>" data-tie="<%= r.tie %>">
+              <% if (canBulk) { %><td role="cell" class="lt-pick"><% if (r.selectable) { %><input type="checkbox" name="ids" value="<%= r.key %>" form="<%= bid %>" data-lt-pick aria-label="Select <%= r.label %>"><% } %></td><% } %>
+              <% LT.columns.forEach(function (c) { var cell = r.cells[c.key] || {}; %>
+                <td role="cell" data-col="<%= c.key %>" data-label="<%= c.label %>" class="<%= c.cls %>"<% if (c.sortable) { %> data-sort="<%= r.sortv[c.key] %>"<% } %><%= c.hidden ? ' hidden' : '' %>><span class="lt-val"><% if (cell.avatar) { %><img class="lt-avatar" src="<%= cell.avatar %>" alt="" loading="lazy"><% } else if (cell.letter) { %><span class="avatar-ph lt-avatar" aria-hidden="true"><%= cell.letter %></span><% }
+                  %><span class="lt-stack"><%
+                  if (cell.ts) { %><time data-ts="<%= cell.ts %>" data-style="list"><%= LT.stamp(cell.ts) %></time><% }
+                  else if (cell.pill) { %><span class="pill <%= cell.pill %>"><%= cell.text %></span><% }
+                  else if (c.always) { %><a class="lt-open" href="<%= r.detailHref %>" data-lt-detail="<%= did %>" aria-expanded="<%= r.open ? 'true' : 'false' %>" aria-controls="<%= did %>"><span class="<%= cell.muted ? 'muted' : 'lt-strong' %>"><%= cell.text %></span><span class="sr-only">: details of <%= r.label %></span><%- icon('chevron', 'lt-chev') %></a><% }
+                  else { %><span class="<%= cell.strong ? 'lt-strong' : cell.muted ? 'muted' : 'lt-text-val' %>"><% if (cell.icon) { %><%- icon(cell.icon) %> <% } %><%= cell.text %></span><% }
+                  if (cell.sub) { %><span class="muted small lt-sub"><%= cell.sub %></span><% } %></span></span></td>
+              <% }) %>
+              <td role="cell" class="lt-more"><a class="btn btn-small btn-ghost lt-detail-btn" href="<%= r.detailHref %>" data-lt-detail="<%= did %>" aria-expanded="<%= r.open ? 'true' : 'false' %>" aria-controls="<%= did %>">Details<span class="sr-only"> of <%= r.label %></span></a></td>
+            </tr>
+            <tr role="row" class="lt-detail" id="<%= did %>"<%= r.open ? '' : ' hidden' %>>
+              <td role="cell" colspan="<%= colCount %>"><% if (LT.detail) { %><%- include('list-detail-' + LT.detail, { d: r.detail, row: r }) %><% } %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <% if (LT.pages > 1) { %>
+      <nav class="pager lt-pager" aria-label="Pages of this list">
+        <% if (LT.page > 1) { %><a class="btn btn-small btn-ghost" href="<%= LT.pageUrl(LT.page - 1) %>" rel="prev">‹ Previous</a><% } %>
+        <span class="muted small">Page <%= LT.page %> of <%= LT.pages %></span>
+        <% if (LT.page < LT.pages) { %><a class="btn btn-small btn-ghost" href="<%= LT.pageUrl(LT.page + 1) %>" rel="next">Next ›</a><% } %>
+      </nav>
+    <% } %>
+  <% } %>
+  <% if (LT.hint) { %><p class="help lt-hint"><%= LT.hint %></p><% } %>
+  </div>
+</div>

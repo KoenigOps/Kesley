@@ -1,0 +1,115 @@
+{
+  "id": "deep_king",
+  "name": "The King of the Deep",
+  "kind": "boss",
+  "picture": "boss",
+  "slot": "boss",
+  "depth": [
+    10,
+    10
+  ],
+  "weight": 2,
+  "text": "The throne at the end of the hall is far too big for a man, and so is the troll sitting on it, wearing a chandelier as a crown. He claps slowly as you come in.",
+  "choices": [
+    {
+      "id": "fight",
+      "type": "fight",
+      "label": "Fight",
+      "emoji": "⚔️",
+      "roll": {
+        "attack": 14
+      },
+      "success": {
+        "text": "He topples like a tree. By the time he has found his dignity again you are gone with his treasury.",
+        "loot": "huge",
+        "tags": [
+          "boss",
+          "defeat:troll:1"
+        ],
+        "drop": "boss"
+      },
+      "partial": {
+        "text": "He goes down at last, and so nearly do you.",
+        "loot": "huge",
+        "hit": "heavy",
+        "floor1": true,
+        "tags": [
+          "boss",
+          "defeat:troll:1"
+        ],
+        "drop": "boss"
+      },
+      "failure": {
+        "text": "A hand like a shovel sends you sliding back down the hall.",
+        "hit": "heavy",
+        "again": true
+      }
+    },
+    {
+      "id": "fire",
+      "type": "search",
+      "label": "Use the braziers",
+      "emoji": "🔥",
+      "roll": {
+        "skill": "investigation",
+        "dc": 14
+      },
+      "success": {
+        "text": "Trolls hate fire. One kicked brazier, one burning carpet, one troll leaving by the back door: the treasury is yours.",
+        "loot": "huge",
+        "tags": [
+          "boss",
+          "defeat:troll:1"
+        ],
+        "drop": "boss"
+      },
+      "partial": {
+        "text": "He stamps the fire out, but he has stopped clapping.",
+        "again": true,
+        "next": 2
+      },
+      "failure": {
+        "text": "The brazier is heavier than it looks, and he is quicker.",
+        "hit": "medium",
+        "again": true
+      }
+    },
+    {
+      "id": "herald",
+      "type": "talk",
+      "label": "Offer to be his herald",
+      "emoji": "💬",
+      "roll": {
+        "skill": "deception",
+        "dc": 14
+      },
+      "success": {
+        "text": "He pays a month’s wages in advance. You announce him once, very loudly, and resign from a safe distance.",
+        "loot": "large"
+      },
+      "partial": {
+        "text": "He is thinking it over. Trolls think slowly.",
+        "again": true,
+        "next": 2
+      },
+      "failure": {
+        "text": "He already has a herald. It is that skull on the armrest.",
+        "hit": "medium",
+        "again": true,
+        "textFamily": "He already has a herald. It is that bucket on the armrest, with a face painted on it."
+      }
+    },
+    {
+      "id": "flee",
+      "type": "flee",
+      "label": "Flee",
+      "emoji": "🏃",
+      "success": {
+        "text": "You run. He does not bother to get up.",
+        "hit": "light",
+        "floor1": true,
+        "end": true
+      }
+    }
+  ]
+}

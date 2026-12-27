@@ -1,0 +1,151 @@
+<%- include('partials/header', { ownSide: true, title: 'Reaction Roles · ' + guild.name }) %>
+<%- include('partials/guild-top', { crumb: true }) %>
+<div class="layout">
+  <%- include('partials/sidebar', { current: 'buttonroles' }) %>
+  <div class="module-page">
+    <div class="module-head">
+      <h1 class="page-title"><a href="/servers/<%= guild.id %>" class="crumb-link">Modules</a> / <a href="/servers/<%= guild.id %>/m/buttonroles" class="crumb-link">Reaction Roles</a> / Messages</h1>
+      <span class="badge"><%= enabled ? 'module is on' : 'module is off' %></span>
+    </div>
+    <p class="muted module-desc">Build role messages here: members pick roles with reactions, buttons or a drop-down menu. Press <b>Save &amp; post</b> to put the message in Discord (or update it).</p>
+
+    <div class="rr-layout">
+      <aside class="panel rr-list">
+        <a class="btn rr-new" href="?msg=new">＋ New message</a>
+        <%# Starter role menus (Pronouns, Region, Pings); a page with tick boxes, no role is made by this link %>
+        <a class="btn btn-ghost rr-new" href="/servers/<%= guild.id %>/starters/rolemenus"><%- icon('spark') %> Add suggested menus</a>
+        <% if (!messages.length) { %><p class="muted small empty-inline">No role messages yet. Press <b>New</b> to make the first one.</p><% } %>
+        <% messages.forEach(function (m) { %>
+          <a class="rr-item <%= current && current.id === m.id ? 'current' : '' %>" href="?msg=<%= m.id %>">
+            <b><%= m.name %></b>
+            <span class="muted small"><%= m.selection %> · <%= m.entries.length %> role<%= m.entries.length === 1 ? '' : 's' %><%= m.postedId ? '' : ' · not posted' %></span>
+          </a>
+        <% }) %>
+      </aside>
+
+      <div>
+      <% if (!current) { %>
+        <section class="panel"><p class="muted">Pick a role message on the left, or make a new one.</p></section>
+      <% } else { var m = current; %>
+        <form method="post" action="/servers/<%= guild.id %>/reaction-roles/save" class="panels rr-form">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <input type="hidden" name="id" value="<%= isNew ? '' : m.id %>">
+
+          <section class="panel">
+            <h3 class="panel-title">Message settings</h3>
+            <div class="fields fields-2">
+              <div class="field"><label>Name (only for you)</label><input type="text" name="name" value="<%= m.name %>" maxlength="60" placeholder="Give it a unique name" required></div>
+              <div class="field"><label>Channel to post in</label>
+                <select name="channel"><option value="">— choose a channel —</option>
+                  <% channels.forEach(function (c) { %><option value="<%= c.id %>" <%= c.id === m.channel ? 'selected' : '' %>>#<%= c.name %></option><% }) %>
+                </select></div>
+            </div>
+            <span class="row-label rr-sub">Message type</span>
+            <div class="rr-radios">
+              <% [['plain', 'Plain message'], ['embed', 'Embed message'], ['existing', 'Existing message']].forEach(function (o) { %>
+                <label class="check"><input type="radio" name="msgType" value="<%= o[0] %>" <%= m.msgType === o[0] ? 'checked' : '' %>> <%= o[1] %></label>
+              <% }) %>
+            </div>
+            <div class="fields" data-show-for="plain embed">
+              <div class="field field-wide" data-show-for="embed"><label>Embed title (optional)</label><input type="text" name="embedTitle" value="<%= m.embedTitle %>" maxlength="256"></div>
+              <div class="field field-wide"><label>Text (the role list is added below it for reactions)</label><textarea name="content" rows="3" maxlength="2000"><%= m.content %></textarea></div>
+              <div class="field" data-show-for="embed"><label>Embed colour</label><input type="color" name="embedColor" value="<%= m.embedColor %>"></div>
+            </div>
+            <div class="fields" data-show-for="existing">
+              <div class="field field-wide"><label>Link or ID of the message (right-click it → Copy Message Link)</label><input type="text" name="existingId" value="<%= m.existingId || '' %>"></div>
+              <p class="help field-wide">With an existing message only <b>reactions</b> can be used (Discord only lets bots add buttons to their own messages).</p>
+            </div>
+            <span class="row-label rr-sub">Selection type</span>
+            <div class="rr-radios">
+              <% [['reactions', 'Reactions'], ['buttons', 'Buttons'], ['dropdowns', 'Drop-down menu']].forEach(function (o) { %>
+                <label class="check"><input type="radio" name="selection" value="<%= o[0] %>" <%= m.selection === o[0] ? 'checked' : '' %>> <%= o[1] %></label>
+              <% }) %>
+            </div>
+          </section>
+
+          <section class="panel">
+            <h3 class="panel-title">Roles</h3>
+            <p class="panel-desc">One line per role. The emoji is required for reactions; for buttons and menus the label is shown (empty = the role’s name).</p>
+            <div class="rr-entries" id="rr-entries">
+              <% var rows = m.entries.concat([{}, {}]); rows.forEach(function (e) { %>
+                <div class="rr-entry">
+                  <input type="text" name="e_emoji" value="<%= e.emoji || '' %>" placeholder="Emoji 🔥" maxlength="64" data-picker="emoji" aria-label="Emoji">
+                  <select name="e_role" data-picker="role" data-picker-gives aria-label="Role"><option value="">— role —</option>
+                    <% roles.forEach(function (r) { %><option value="<%= r.id %>" <%= r.id === e.role ? 'selected' : '' %>>@<%= r.name %><%= r.assignable ? '' : ' ⚠' %></option><% }) %>
+                  </select>
+                  <input type="text" name="e_label" value="<%= e.label || '' %>" placeholder="Label (optional)" maxlength="80">
+                  <input type="text" name="e_desc" value="<%= e.description || '' %>" placeholder="Description (optional)" maxlength="100">
+                  <%# This role's own "remove after"; empty = the message's "Role lasts" below %>
+                  <input class="panel-full" type="text" name="e_after" value="<%= e.after || '' %>" placeholder="Remove after (optional, for example 30m, 2h or 7d)" maxlength="40" aria-label="Remove this role again after (optional)">
+                </div>
+              <% }) %>
+            </div>
+            <button type="button" class="btn btn-small btn-ghost" id="rr-add">＋ Add role</button>
+            <p class="help">To remove a role, set it to “— role —”. ⚠ = the role is above the bot’s role, so the bot can’t give it. <b>Remove after</b> (1 minute to 365 days, for example 7d): the bot takes that role away again that long after it is given; empty = the message’s “Role lasts” below. A second press before then takes it off, as always.</p>
+          </section>
+
+          <section class="panel">
+            <h3 class="panel-title">Options</h3>
+            <div class="fields fields-2">
+              <div class="field field-wide"><label>Type</label>
+                <select name="mode"><% Object.keys(MODES).forEach(function (k) { %><option value="<%= k %>" <%= m.mode === k ? 'selected' : '' %>><%= MODES[k] %></option><% }) %></select></div>
+              <div class="field field-roles"><label>Allowed roles (nothing ticked = everyone)</label>
+                <%- include('partials/picker', { name: 'allowedRoles', items: roles, selected: m.allowedRoles, kind: 'roles' }) %></div>
+              <div class="field field-roles"><label>Ignored roles</label>
+                <%- include('partials/picker', { name: 'ignoredRoles', items: roles, selected: m.ignoredRoles, kind: 'roles' }) %></div>
+              <div class="field"><label class="check"><input type="checkbox" name="shuffle" <%= m.shuffle ? 'checked' : '' %>> Shuffle the roles when posting</label></div>
+              <div class="field"><label class="check"><input type="checkbox" name="keepCounter" <%= m.keepCounter ? 'checked' : '' %>> Keep the reaction counter at 1</label></div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <h3 class="panel-title">Limits</h3>
+            <p class="help">Leave a box at 0 or empty for no limit. The limits are shown under the posted message.</p>
+            <div class="fields fields-3">
+              <div class="field"><label for="rr-max">Max members per role</label>
+                <input id="rr-max" type="number" name="maxPerRole" min="0" max="100000" value="<%= m.maxPerRole || 0 %>">
+                <p class="help">Only the first members who pick a role get it. Counts only people who got it through this message.</p></div>
+              <div class="field"><label for="rr-hours">Role lasts (hours)</label>
+                <input id="rr-hours" type="number" name="roleHours" min="0" max="8760" step="0.25" value="<%= m.roleHours || 0 %>">
+                <p class="help">The bot takes the role away again after this time. A role with its own “Remove after” above uses that instead.</p></div>
+              <div class="field"><label for="rr-close">Closes at (<%= tz %>)</label>
+                <input id="rr-close" type="datetime-local" name="closesAt" value="<%= closesValue %>">
+                <p class="help">After this moment, picking does nothing. Roles already given stay.</p></div>
+            </div>
+          </section>
+
+          <div class="save-bar panel-full">
+            <% if (!isNew) { %>
+              <button type="submit" class="btn btn-ghost btn-danger" formaction="/servers/<%= guild.id %>/reaction-roles/delete" data-confirm="Delete this role message on the dashboard? (Tick the box next to it to also delete it in Discord.)"><%- icon('trash') %> Delete</button>
+              <label class="check small"><input type="checkbox" name="deleteMessage"> also in Discord</label>
+            <% } %>
+            <button type="submit" class="btn btn-ghost"><%- icon('check') %> Save</button>
+            <button type="submit" class="btn" name="post" value="1">Save and post</button>
+          </div>
+        </form>
+      <% } %>
+      </div>
+    </div>
+  </div>
+</div>
+<script nonce="<%= typeof nonce !== 'undefined' ? nonce : '' %>">
+  (function () {
+    var form = document.querySelector('.rr-form');
+    if (!form) return;
+    function sync() {
+      var type = (form.querySelector('[name=msgType]:checked') || {}).value;
+      form.querySelectorAll('[data-show-for]').forEach(function (el) { el.hidden = el.getAttribute('data-show-for').split(' ').indexOf(type) === -1; });
+      if (type === 'existing') { var r = form.querySelector('[name=selection][value=reactions]'); if (r) r.checked = true; }
+    }
+    form.querySelectorAll('[name=msgType]').forEach(function (r) { r.addEventListener('change', sync); });
+    sync();
+    document.getElementById('rr-add').addEventListener('click', function () {
+      var list = document.getElementById('rr-entries');
+      var row = list.lastElementChild.cloneNode(true);
+      row.querySelectorAll('input').forEach(function (i) { i.value = ''; });
+      row.querySelector('select').value = '';
+      list.appendChild(row);
+    });
+  })();
+</script>
+<%- include('partials/footer') %>

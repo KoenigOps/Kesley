@@ -1,0 +1,97 @@
+{
+  "id": "whispering_door",
+  "name": "The Whispering Door",
+  "kind": "puzzle",
+  "picture": "puzzle-door",
+  "slot": "room",
+  "depth": [
+    3,
+    9
+  ],
+  "weight": 3,
+  "text": "This door has a bronze face, and the face is bored. “A riddle, then,” it yawns. “Get it right and I open. Get it wrong and I tell everyone.”",
+  "choices": [
+    {
+      "id": "think",
+      "type": "search",
+      "label": "Think it through",
+      "emoji": "🤔",
+      "roll": {
+        "skill": "investigation",
+        "dc": 12
+      },
+      "success": {
+        "text": "“Footsteps,” you say. The face looks almost disappointed, and opens. Behind it, on a hook, hangs the last guesser’s purse.",
+        "loot": "small",
+        "tags": [
+          "door"
+        ]
+      },
+      "partial": {
+        "text": "Third guess. The door opens out of pity.",
+        "tags": [
+          "door"
+        ]
+      },
+      "failure": {
+        "text": "It laughs for a long time, lets you through anyway, and you can still hear it laughing two rooms on.",
+        "curse": true
+      }
+    },
+    {
+      "id": "flatter",
+      "type": "talk",
+      "label": "Flatter it",
+      "emoji": "💬",
+      "roll": {
+        "skill": "persuasion",
+        "dc": 13
+      },
+      "success": {
+        "text": "Nobody has called it handsome in four hundred years. It opens with a happy sigh.",
+        "tags": [
+          "door"
+        ]
+      },
+      "partial": {
+        "text": "It knows what you are doing. It opens anyway.",
+        "tags": [
+          "door"
+        ]
+      },
+      "failure": {
+        "text": "“Flattery,” says the door, “and bad flattery at that.” It lets you squeeze by, laughing.",
+        "curse": true
+      }
+    },
+    {
+      "id": "riddle",
+      "type": "talk",
+      "label": "Ask it one back",
+      "emoji": "🎭",
+      "only": [
+        "bard"
+      ],
+      "roll": {
+        "skill": "performance",
+        "dc": 10
+      },
+      "success": {
+        "text": "It cannot solve yours. It sulks, opens, and pays the forfeit.",
+        "loot": "medium",
+        "tags": [
+          "door"
+        ]
+      },
+      "partial": {
+        "text": "It gets yours in the end. Fair is fair, and it opens.",
+        "tags": [
+          "door"
+        ]
+      },
+      "failure": {
+        "text": "It knew that one. It knew it when your grandmother was young."
+      }
+    }
+  ]
+}

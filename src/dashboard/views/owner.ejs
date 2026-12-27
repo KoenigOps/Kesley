@@ -1,0 +1,433 @@
+<%- include('partials/header', { side: true, title: 'Owner panel' }) %>
+<%
+  var activeTab = typeof tab !== 'undefined' && ['servers', 'settings', 'health', 'log'].indexOf(tab) !== -1 ? tab : 'servers';
+  var fmtDur = function (ms) { if (!ms) return '—'; var m = Math.floor(ms / 60000), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60); return d ? d + 'd ' + h + 'h' : h ? h + 'h ' + (m % 60) + 'm' : (m % 60) + 'm'; };
+  var stateLabel = { active: 'Active', paused: 'Paused', waiting: 'Waiting for approval', blocked: 'Blocked', gone: 'Not in it' };
+  var pillFor = { active: 'pill-on', paused: '', waiting: 'pill-warn', blocked: 'pill-closed', gone: '' };
+  var stuckNowCount = typeof stuckNow === 'number' ? stuckNow : timerRows.filter(function (t) { return t.stuckNow; }).length;
+  var err24Count = typeof recentErrors24h === 'number' ? recentErrors24h : errors.length;
+  var healthIssueCount = stuckNowCount + err24Count;
+  var problemTimers = timerRows.filter(function (t) { return t.stuckNow || t.errors || t.skipped || t.stuck; });
+  var vmPrimaryKeys = ['Memory', 'Disk (data folder)', 'CPU load', 'Response delay', 'Database file', 'Last restart'];
+  var vmPrimary = vmPrimaryKeys.map(function (k) { return vmRows.find(function (r) { return r[0] === k; }); }).filter(Boolean);
+  var vmRest = vmRows.filter(function (r) { return vmPrimaryKeys.indexOf(r[0]) === -1; });
+  var smSecs = function (ms) { return ms < 1000 ? Math.round(ms) + ' ms' : (ms / 1000).toFixed(ms < 10000 ? 1 : 0) + ' s'; };
+  var smTop = slowMoments.list.slice(0, 5);
+  var smRest = slowMoments.list.slice(5);
+%>
+<%# Owner-only styles stay here so style.css stays under its size budget %>
+<style>
+@media (pointer: coarse) { .owner-page .check-box, .owner-page .radio-pill { min-height: 44px; } }
+.owner-page > .kpis { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.owner-page .kpi-num, .owner-page .kpi-sub, .owner-page .kpi-label, .vm-facts dd, .vm-facts dt { overflow-wrap: anywhere; min-width: 0; }
+html[data-a11y-size] .vm-facts { grid-template-columns: minmax(0, 1fr); gap: 2px 0; }
+html[data-a11y-size] .vm-facts dd { margin-bottom: var(--sp-3); }
+.own-row { grid-template-columns: minmax(0, 1fr) auto; } .own-row .tp-actions { grid-column: 1 / -1; justify-content: flex-start; }
+html[data-a11y-size] .own-row { grid-template-columns: minmax(0, 1fr) auto; }
+html[data-a11y-size] .own-row .tp-actions { grid-column: 1 / -1; justify-content: flex-start; }
+@media (max-width: 520px) { html[data-a11y-size] .own-row { grid-template-columns: minmax(0, 1fr); } html[data-a11y-size] .own-row > span:has(> .pill) { justify-self: start; } }
+.owner-page .picker-filter:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.lf-sites { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: var(--sp-4) var(--sp-5); } .lf-sites > .field { min-width: 0; margin: 0; }
+.owner-tabs { margin: var(--sp-4) 0 var(--sp-4); }
+.owner-tabs .tab-count { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; font-size: var(--fs-xs); font-weight: 600; background: var(--panel-2); color: var(--muted); }
+.owner-tabs .tab-count-warn { background: var(--accent-soft); color: var(--orange); }
+.owner-stack { display: flex; flex-direction: column; gap: var(--sp-4); min-width: 0; }
+.owner-stack > .panel, .owner-stack > form.panel, .owner-stack > .two-col > .panel { margin: 0; }
+.owner-stack > .two-col { margin: 0; gap: var(--sp-4); }
+.owner-page .panel > p.muted.small { margin-bottom: var(--sp-2); }
+.owner-fold { margin-top: var(--sp-3); }
+.owner-fold > summary { cursor: pointer; font-weight: 600; font-size: var(--fs-sm); color: var(--text); padding: var(--sp-1) 0; }
+.owner-fold > summary:hover { color: var(--accent); }
+.vm-intro { margin: var(--sp-1) 0 var(--sp-3); }
+.vm-more { margin-top: var(--sp-3); border-top: 1px solid var(--border); padding-top: var(--sp-3); }
+.vm-more > summary { cursor: pointer; font-weight: 600; font-size: var(--fs-sm); color: var(--muted); }
+.vm-more > summary:hover { color: var(--text); }
+.vm-more .vm-facts { margin-top: var(--sp-3); }
+.sm-top-line { margin-top: var(--sp-3); }
+.owner-notice-link { margin-left: var(--sp-2); font-weight: 600; text-decoration: underline; }
+#translation > .row-between, #word-file > .row-between, #errors > .row-between { flex-wrap: wrap; gap: var(--sp-2); }
+.owner-more-mob { display: none; }
+.mob-list { display: none; list-style: none; margin: var(--sp-2) 0 0; padding: 0; }
+.mob-row { padding: var(--sp-2) 0; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.mob-row:last-child { border-bottom: 0; }
+.mob-row summary { list-style: none; position: relative; padding-right: 22px; min-height: 40px; cursor: pointer; }
+.mob-row summary::-webkit-details-marker { display: none; }
+.mob-row summary::after { content: "›"; position: absolute; right: 4px; width: 18px; text-align: center; top: 50%; font-size: 20px; line-height: 1; transform: translateY(-50%); color: var(--muted); }
+.mob-row details[open] > summary::after { transform: translateY(-50%) rotate(90deg); }
+.mob-row summary > span { display: block; }
+.mob-more { padding: var(--sp-1) 0 var(--sp-2); overflow-wrap: anywhere; } .mob-more p { margin: 0 0 var(--sp-1); }
+.mob-ok { color: var(--ok-text); font-weight: 600; } .mob-no { color: var(--danger-text); font-weight: 600; }
+.mob-l1 { font-size: var(--fs-md); line-height: 1.35; overflow-wrap: anywhere; }
+.mob-l2 { font-size: var(--fs-xs); color: var(--muted); line-height: 1.35; overflow-wrap: anywhere; }
+@media (min-width: 721px) {
+  .owner-wide-table .col-nowrap { white-space: nowrap; }
+}
+@media (max-width: 720px) {
+  .owner-actions-desk { display: none; }
+  .owner-more-mob { display: block; }
+  .owner-kpis-hide-mob { display: none; }
+  .owner-page .module-desc { margin: var(--sp-1) 0 var(--sp-2); }
+  .owner-page .notice { margin: var(--sp-2) 0; padding: var(--sp-2) var(--sp-3); }
+  .owner-tabs { margin: var(--sp-2) 0 var(--sp-3); gap: 0; } .owner-tabs .tab { padding: 8px 9px; } .owner-tabs .tab-count:not(.tab-count-warn) { display: none; }
+  .desk-table-only { display: none; }
+  .mob-list { display: block; }
+}
+</style>
+<div class="owner-page">
+  <div class="module-head">
+    <h1 class="page-title"><%- icon('shield') %> Owner panel</h1>
+    <span class="tp-actions owner-actions-desk">
+      <a class="btn btn-ghost btn-small" href="/owner/questboard"><%- icon('gear') %> Questboard AI</a>
+      <a class="btn btn-ghost btn-small" href="/bot-status"><%- icon('gear') %> Bot status text</a>
+    </span>
+    <details class="mod-more owner-more-mob" data-mod-more>
+      <summary class="btn btn-ghost btn-small" aria-label="More owner tools">More <%- icon('chevron') %></summary>
+      <div class="mod-more-menu">
+        <a href="/owner/questboard"><%- icon('gear') %> Questboard AI</a>
+        <a href="/bot-status"><%- icon('gear') %> Bot status text</a>
+      </div>
+    </details>
+  </div>
+  <p class="muted module-desc">Only you can see this page. Everything here works for the whole bot, in every server.</p>
+
+  <% if (s.maintenance.on) { %><div class="notice notice-warn"><%- icon('alert') %> <b>Maintenance mode is on.</b> Every server gets the maintenance message; you can still use everything.</div><% } %>
+  <% if (counts.waiting && activeTab !== 'servers') { %><div class="notice"><%- icon('clock') %> <b><%= counts.waiting %></b> server<%= counts.waiting === 1 ? '' : 's' %> tried to add the bot and <%= counts.waiting === 1 ? 'is' : 'are' %> waiting for your approval. <a class="owner-notice-link" href="/owner?tab=servers#servers">Open Servers</a></div><% } %>
+  <% if (healthIssueCount && activeTab !== 'health') { %>
+    <div class="notice notice-warn"><%- icon('alert') %>
+      <b>Health needs a look:</b>
+      <% if (stuckNowCount) { %> <%= stuckNowCount %> timer<%= stuckNowCount === 1 ? ' is' : 's are' %> stuck now<% if (err24Count) { %> · <% } %><% } %>
+      <% if (err24Count) { %> <%= err24Count %> bot error<%= err24Count === 1 ? '' : 's' %> in the last 24 hours<% } %>.
+      <a class="owner-notice-link" href="/owner?tab=health#errors">Open Health tab</a>
+    </div>
+  <% } %>
+
+  <% if (!wordFile.ready && activeTab !== 'settings') { %><div class="notice notice-warn"><%- icon('alert') %> <b>There is no word file yet</b>, so everything that repeats what members type is off. <a class="owner-notice-link" href="/owner?tab=settings#word-file">Add it</a></div><% } %>
+
+  <div class="kpis<%= activeTab !== 'servers' ? ' owner-kpis-hide-mob' : '' %>">
+    <div class="kpi"><span class="kpi-label">Servers</span><b class="kpi-num"><%= counts.servers %></b><span class="kpi-sub"><%= fmt.num(counts.members, 'en') %> members in total</span></div>
+    <div class="kpi"><span class="kpi-label">Who can add the bot</span><b class="kpi-num kpi-text"><%= s.mode === 'approved' ? 'Approved only' : 'Anyone' %></b><span class="kpi-sub"><%= counts.waiting %> waiting · <%= counts.blocked %> blocked</span></div>
+    <div class="kpi"><span class="kpi-label">Paused servers</span><b class="kpi-num"><%= counts.paused %></b><span class="kpi-sub"><%= s.disabledCommands.length %> command<%= s.disabledCommands.length === 1 ? '' : 's' %> off everywhere</span></div>
+    <div class="kpi"><span class="kpi-label">Running for</span><b class="kpi-num kpi-text"><%= fmtDur(uptime) %></b><span class="kpi-sub">Ping <%= ping != null ? ping + ' ms' : '—' %> · version <%= typeof botVersionLabel !== 'undefined' ? botVersionLabel : botVersion %></span></div>
+  </div>
+
+  <nav class="tabs owner-tabs" aria-label="Owner sections">
+    <a class="tab <%= activeTab === 'servers' ? 'active' : '' %>" href="/owner?tab=servers" <%= activeTab === 'servers' ? 'aria-current="page"' : '' %>>Servers <span class="tab-count"><%= counts.servers %></span></a>
+    <a class="tab <%= activeTab === 'settings' ? 'active' : '' %>" href="/owner?tab=settings" <%= activeTab === 'settings' ? 'aria-current="page"' : '' %>>Settings</a>
+    <a class="tab <%= activeTab === 'health' ? 'active' : '' %>" href="/owner?tab=health" <%= activeTab === 'health' ? 'aria-current="page"' : '' %>>Health<% if (healthIssueCount) { %> <span class="tab-count tab-count-warn"><%= healthIssueCount %></span><% } %></a>
+    <a class="tab <%= activeTab === 'log' ? 'active' : '' %>" href="/owner?tab=log" <%= activeTab === 'log' ? 'aria-current="page"' : '' %>>Log</a>
+  </nav>
+
+  <% if (activeTab === 'servers') { %>
+  <div class="owner-stack">
+    <section class="panel" id="servers">
+      <div class="row-between"><h2 class="panel-title">Servers</h2></div>
+      <form method="post" action="/owner/mode" class="mode-form">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <span class="muted">Who can add the bot:</span>
+        <label class="radio-pill"><input type="radio" name="mode" value="approved" <%= s.mode === 'approved' ? 'checked' : '' %> data-submit-on-change> <span>Only servers I approve</span></label>
+        <label class="radio-pill"><input type="radio" name="mode" value="open" <%= s.mode === 'open' ? 'checked' : '' %> data-submit-on-change> <span>Anyone</span></label>
+        <noscript><button class="btn btn-small" type="submit">Save</button></noscript>
+        <% if (s.mode === 'approved' && !enforcing) { %><span class="small warn-text">Set OWNER_ID in .env to enforce this.</span><% } %>
+      </form>
+      <p class="muted small">Also switch off <b>Public Bot</b> in the Discord developer portal (Bot tab), so only you can add it. The approve list is the safety net behind that. Servers you add yourself are approved at once. Do you want to let everybody add it? <a href="<%= guide %>" target="_blank" rel="noopener">Read this first</a>: what Discord asks, limits, copies and encryption.</p>
+
+      <% if (!rows.length) { %>
+        <%- include('partials/empty', { ic: 'server', title: 'No servers yet', text: 'The bot isn’t in any server.' }) %>
+      <% } else { %>
+      <% var cnt = { active: 0, paused: 0, waiting: 0, blocked: 0, gone: 0 }; rows.forEach(function (r) { cnt[r.state]++; }); %>
+      <div class="list-tools">
+        <div class="seg" role="radiogroup" aria-label="Show">
+          <% [['', 'All', rows.length], ['active', 'Active', cnt.active], ['waiting', 'Waiting', cnt.waiting], ['paused', 'Paused', cnt.paused], ['blocked', 'Blocked', cnt.blocked], ['gone', 'Left', cnt.gone]].forEach(function (o, n) { if (n && !o[2]) return; %>
+            <label><input type="radio" name="show" value="<%= o[0] %>" data-lf="srv" data-key="state" <%= n === 0 ? 'checked' : '' %>><span><%= o[1] %> <span class="seg-count"><%= o[2] %></span></span></label>
+          <% }) %>
+        </div>
+        <label class="search-box"><%- icon('search') %><input type="search" name="q" placeholder="Search name, ID or owner…" data-lf="srv" data-key="search"></label>
+        <select name="sort" data-lf="srv" data-key="sort" data-plain aria-label="Sort">
+          <option value="-members">Most members</option><option value="name">Name A–Z</option><option value="-joined">Newest first</option>
+        </select>
+      </div>
+      <div class="list-meta"><span class="muted small"><span data-lf-count="srv"></span> servers</span><button type="button" class="link-btn small" data-lf-clear="srv" hidden>Clear filters</button></div>
+      <div data-list="srv">
+        <% rows.forEach(function (r) { %>
+        <form method="post" class="own-row" data-item data-state="<%= r.state %>" data-search="<%= (r.name + ' ' + r.guild_id + ' ' + (r.ownerTag || '') + ' ' + (r.added_by || '')).toLowerCase() %>"
+              data-sort-members="<%= r.members || 0 %>" data-sort-name="<%= r.name %>" data-sort-joined="<%= r.joinedAt || r.first_seen || 0 %>">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <span class="own-main">
+            <% if (r.icon) { %><img class="own-icon" src="<%= r.icon %>" alt=""><% } else { %><span class="own-icon placeholder"><%= String(r.name).split(/\s+/).map(function (w) { return w[0]; }).join('').slice(0, 2) %></span><% } %>
+            <span class="own-text"><b><%= r.name %></b>
+              <span class="muted small"><%= r.members != null ? fmt.num(r.members, 'en') + ' members' : '' %><% if (r.ownerTag) { %> · owner <%= r.ownerTag %><% } %> · <code><%= r.guild_id %></code></span>
+              <span class="muted small"><% if (r.botIn) { %><%= r.modulesOn %>/<%= r.modulesTotal %> modules on<% if (r.questboardModule) { %> · Questboard on<% } %><% if (r.joinedAt) { %> · joined <time data-ts="<%= r.joinedAt %>"></time><% } %><% } else if (r.last_try) { %>Last tried <time data-ts="<%= r.last_try %>"></time><%= r.tries > 1 ? ' (' + r.tries + ' times)' : '' %><% } else { %>Bot isn’t in this server<% } %><% if (r.clearing) { %> · its data is being deleted now<% } else if (r.dueAt) { %> · its data goes <time data-ts="<%= r.dueAt %>"></time><% } %><% if (r.added_by) { %> · added by <%= r.added_by %><% } %><% if (r.paused && r.pause_reason) { %> · “<%= r.pause_reason %>”<% } %></span>
+            </span>
+          </span>
+          <span><span class="pill <%= pillFor[r.state] %>"><%= stateLabel[r.state] %></span></span>
+          <span class="tp-actions">
+            <% if (r.botIn) { %><a class="btn btn-small btn-ghost" href="/servers/<%= r.guild_id %>">Dashboard</a><% } %>
+            <% if (r.state === 'waiting' || (r.state === 'gone' && r.status !== 'approved')) { %><button class="btn btn-small" formaction="/owner/server/<%= r.guild_id %>/approve"><%- icon('check') %> Approve</button><% } %>
+            <% if (!r.botIn && r.status === 'approved') { %><a class="btn btn-small btn-ghost" href="<%= r.invite %>" target="_blank" rel="noopener">Add bot</a><% } %>
+            <% if (r.botIn && !r.paused) { %><button class="btn btn-small btn-ghost" formaction="/owner/server/<%= r.guild_id %>/pause" data-ask-reason="Why is the bot paused here? Members see this (optional)."><%- icon('pause') %> Pause</button><% } %>
+            <% if (r.botIn && r.paused) { %><button class="btn btn-small btn-ghost" formaction="/owner/server/<%= r.guild_id %>/resume"><%- icon('play') %> Resume</button><% } %>
+            <% if (r.botIn && !r.questboard) { %><button class="btn btn-small btn-ghost" formaction="/owner/server/<%= r.guild_id %>/questboard-ai-on" title="The AI game master is not allowed here. This allows it (the server's Questboard module is <%= r.questboardModule ? 'on' : 'off' %>)."><%- icon('play') %> Questboard AI</button><% } %>
+            <% if (r.botIn && r.questboard) { %><button class="btn btn-small btn-ghost" formaction="/owner/server/<%= r.guild_id %>/questboard-ai-off" data-confirm="Take the AI game master away from <%= r.name %>? A campaign whose game master is the AI gets its host as game master." title="The AI game master is allowed here."><%- icon('pause') %> Questboard AI allowed</button><% } %>
+            <% if (r.botIn) { %><button class="btn btn-small btn-ghost" formaction="/owner/server/<%= r.guild_id %>/leave" data-confirm="Remove the bot from <%= r.name %>? If someone adds it again, it needs your approval first."><%- icon('logout') %> Leave</button><% } %>
+            <% if (r.status !== 'blocked') { %><button class="btn btn-small btn-ghost btn-danger" formaction="/owner/server/<%= r.guild_id %>/block" data-confirm="Block <%= r.name %>? The bot leaves and won’t stay there again."><%- icon('ban') %> Block</button><% } else { %><button class="btn btn-small btn-ghost" formaction="/owner/server/<%= r.guild_id %>/unblock">Unblock</button><% } %>
+            <a class="btn btn-small btn-ghost btn-danger" href="/owner/server/<%= r.guild_id %>/delete-data"><%- icon('trash') %> Delete data</a>
+            <input type="hidden" name="reason" value="">
+          </span>
+        </form>
+        <% }) %>
+      </div>
+      <%- include('partials/empty', { id: 'srv', ic: 'search', title: 'No servers match', text: 'Try another tab or word.', clear: 'srv' }) %>
+      <% } %>
+    </section>
+
+    <form class="panel" method="post" action="/owner/delete-after" id="delete-after">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <h2 class="panel-title">Servers that removed the bot</h2>
+      <p class="muted small">What the bot kept of a server stays for a while after the bot was removed, so nothing is lost when it comes back. Then everything of that server is deleted. The days count from the removal.</p>
+      <div class="mode-form">
+        <label class="radio-pill"><input type="radio" name="when" value="days" <%= deleteAfter.days !== null ? 'checked' : '' %>> <span>Delete after</span></label>
+        <label class="small"><input type="number" name="days" min="<%= deleteAfter.min %>" max="<%= deleteAfter.max %>" value="<%= deleteAfter.days || deleteAfter.start %>" aria-label="Days"> days (<%= deleteAfter.min %> to <%= deleteAfter.max %>)</label>
+        <label class="radio-pill"><input type="radio" name="when" value="never" <%= deleteAfter.days === null ? 'checked' : '' %>> <span>Never</span></label>
+        <button class="btn btn-small" type="submit"><%- icon('check') %> Save</button>
+      </div>
+    </form>
+
+    <section class="panel" id="users">
+      <h2 class="panel-title">Blocked users</h2>
+      <p class="muted small">They can’t use commands, buttons or this website, in any server. Their login is ended right away.</p>
+      <form method="post" action="/owner/users/block" class="inline-form">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <input type="text" name="userId" placeholder="User ID (right-click them → Copy User ID)" required pattern="[<@!]*[0-9]{17,20}>?" maxlength="30">
+        <input type="text" name="reason" placeholder="Reason (only you see this)" maxlength="300">
+        <button class="btn" type="submit"><%- icon('ban') %> Block</button>
+      </form>
+      <% if (users.length) { %>
+        <div class="simple-list">
+          <% users.forEach(function (u) { %>
+          <form method="post" action="/owner/users/unblock" class="simple-row">
+            <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="userId" value="<%= u.user_id %>">
+            <span><b><%= u.tag || 'Unknown user' %></b> <code><%= u.user_id %></code><% if (u.reason) { %><span class="muted small"> · <%= u.reason %></span><% } %><span class="muted small"> · since <time data-ts="<%= u.at %>"></time></span></span>
+            <button class="btn btn-small btn-ghost" type="submit">Unblock</button>
+          </form>
+          <% }) %>
+        </div>
+      <% } else { %><p class="muted small">Nobody is blocked.</p><% } %>
+    </section>
+  </div>
+  <% } %>
+
+  <% if (activeTab === 'settings') { %>
+  <div class="owner-stack">
+    <div class="two-col" id="switches">
+      <form class="panel" method="post" action="/owner/maintenance">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <h2 class="panel-title">Maintenance mode</h2>
+        <p class="muted small">Every command and button in every server answers with this message. You can still use everything, so you can test.</p>
+        <label class="check-box"><input type="checkbox" name="on" value="on" <%= s.maintenance.on ? 'checked' : '' %>> Maintenance mode on</label>
+        <div class="field" style="margin-top: 12px"><label>Message (optional)</label><input type="text" name="message" maxlength="300" value="<%= s.maintenance.message %>" placeholder="Back in about 10 minutes."></div>
+        <div class="card-foot"><button class="btn" type="submit"><%- icon('check') %> Save</button></div>
+      </form>
+
+      <form class="panel" method="post" action="/owner/commands">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <h2 class="panel-title">Commands switched off everywhere</h2>
+        <p class="muted small">For example while a command has a problem. Servers can’t switch these back on.</p>
+        <div class="picker">
+          <input type="search" class="picker-filter" placeholder="Filter…">
+          <div class="picker-list">
+            <% commandNames.forEach(function (c) { %>
+              <label class="picker-item"><input type="checkbox" name="disabled" value="<%= c %>" <%= s.disabledCommands.indexOf(c) !== -1 ? 'checked' : '' %>> /<%= c %></label>
+            <% }) %>
+          </div>
+        </div>
+        <div class="card-foot"><button class="btn" type="submit"><%- icon('check') %> Save</button></div>
+      </form>
+
+      <form class="panel" method="post" action="/owner/protect-bot-owner" id="protect-bot-owner">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <h2 class="panel-title">Protect the bot owner</h2>
+        <p class="muted small">When on, nobody else can use uwulock, fake ban, joke names, pranks or perks on you, in any server. When off, you can be targeted like any member. Bots, protected roles and a running Troll shield are always safe. Off by default.</p>
+        <label class="check-box"><input type="checkbox" name="on" value="on" <%= s.protectBotOwner ? 'checked' : '' %>> Protect the bot owner</label>
+        <div class="card-foot"><button class="btn" type="submit"><%- icon('check') %> Save</button></div>
+      </form>
+
+      <form class="panel" method="post" action="/owner/alerts" id="alerts">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <h2 class="panel-title">Security alerts</h2>
+        <p class="muted small">Sent to you as a Discord DM<%= webhook ? ' and to the alert webhook' : '' %>. <% if (!webhook) { %>Add <code>ALERT_WEBHOOK_URL</code> to .env to also get them in a channel.<% } %></p>
+        <% Object.keys(alertTypes).forEach(function (k) { %>
+          <label class="check-box"><input type="checkbox" name="<%= k %>" value="on" <%= alertOn[k] ? 'checked' : '' %>> <%= alertTypes[k] %></label>
+        <% }) %>
+        <div class="card-foot"><button class="btn btn-ghost" type="submit" name="test" value="1">Send a test alert</button><button class="btn" type="submit"><%- icon('check') %> Save</button></div>
+      </form>
+    </div>
+
+    <section class="panel" id="word-file">
+      <div class="row-between"><h2 class="panel-title">Word file</h2>
+        <% if (!wordFile.ready) { %><span class="pill pill-closed">Missing</span><% } else if (wordFile.lost) { %><span class="pill pill-warn">File is gone</span><% } else { %><span class="pill pill-on"><%= fmt.num(wordFile.count, 'en') %> word<%= wordFile.count === 1 ? '' : 's' %></span><% } %>
+      </div>
+      <p class="muted small">Slurs the bot must never repeat. The bot comes without a list, so you give it one: a text file with one word a line. Start a line with <code>#</code> for a comment, or with <code>=</code> for a word that is also an everyday word (it then only counts when it is the whole text). The bot sees a change within half a minute.</p>
+      <p class="small">The file: <code class="err-msg"><%= wordFile.file %></code></p>
+      <% if (!wordFile.ready) { %>
+        <div class="notice notice-warn"><%- icon('alert') %> <b>Not used: <%= wordFile.problem %>.</b> Off until there is a list:</div>
+        <ul class="small"><% wordParts.forEach(function (p) { %><li><%= p %></li><% }) %></ul>
+      <% } else if (wordFile.lost) { %>
+        <div class="notice notice-warn"><%- icon('alert') %> <b>The file is gone or broken: <%= wordFile.problem %>.</b> The bot keeps its last list of <%= wordFile.count %> words until it restarts. Put the file back before that.</div>
+      <% } %>
+      <% if (wordFile.skipped.length) { %><p class="muted small">Left out, because it is not one word of 2 to 30 letters: line <%= wordFile.skipped.slice(0, 20).join(', ') %><%= wordFile.skipped.length > 20 ? ' and ' + (wordFile.skipped.length - 20) + ' more' : '' %>.</p><% } %>
+    </section>
+
+    <section class="panel" id="translation">
+      <div class="row-between"><h2 class="panel-title">Translation</h2>
+        <% if (translation.backend === 'deepl') { %>
+          <% if (translation.exhausted) { %><span class="pill pill-closed">Used up</span>
+          <% } else if (translation.totalPct != null && translation.totalPct >= 80) { %><span class="pill pill-warn"><%= translation.totalPct %>% used</span>
+          <% } else { %><span class="pill pill-on">DeepL</span><% } %>
+        <% } else if (translation.backend === 'libre') { %>
+          <span class="pill">LibreTranslate</span>
+        <% } %>
+      </div>
+      <% if (!translation.backend) { %>
+        <p class="muted small">Not set up (no <code>DEEPL_API_KEY</code> or <code>LIBRETRANSLATE_URL</code> in <code>.env</code>).</p>
+      <% } else if (translation.backend === 'libre') { %>
+        <p class="muted small">Using LibreTranslate. No character limits apply.</p>
+      <% } else { %>
+        <dl class="tk-facts vm-facts">
+          <dt>Total allowance</dt>
+          <dd><% if (translation.totalLimit != null) { %><b><%= fmt.num(translation.totalUsed, 'en') %></b> / <%= fmt.num(translation.totalLimit, 'en') %> characters (<%= translation.totalPct %>%)<% } else { %>Not checked with DeepL yet<% } %></dd>
+          <dt>Used this month</dt>
+          <dd><b><%= fmt.num(translation.monthUsed, 'en') %></b> / <%= fmt.num(translation.monthLimit, 'en') %> characters</dd>
+          <dt>DeepL last checked</dt>
+          <dd><% if (translation.usageAt) { %><time data-ts="<%= translation.usageAt %>"></time><% } else { %>Not checked yet<% } %></dd>
+          <dt>Most used this month</dt>
+          <dd><% if (!translation.topServers.length) { %><span class="muted">None this month</span><% } else { %><%= translation.topServers.map(function (s) { return s.name + ' (' + fmt.num(s.chars, 'en') + ')'; }).join(' · ') %><% } %></dd>
+        </dl>
+        <form method="post" action="/owner/translation" class="vm-more">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <p class="muted small">All servers share the month’s <%= fmt.num(translation.monthLimit, 'en') %> characters. A limit per server keeps one of them from using it all. The start value is <%= fmt.num(translation.guildMonthStart, 'en') %> a month, and it only counts when the bot is in more than one server.</p>
+          <div class="mode-form">
+            <label class="radio-pill"><input type="radio" name="how" value="start" <%= translation.guildMonthChoice === null ? 'checked' : '' %>> <span>Start value</span></label>
+            <label class="radio-pill"><input type="radio" name="how" value="number" <%= typeof translation.guildMonthChoice === 'number' ? 'checked' : '' %>> <span>At most</span></label>
+            <label class="small"><input type="number" name="limit" min="0" max="<%= translation.monthLimit %>" value="<%= typeof translation.guildMonthChoice === 'number' ? translation.guildMonthChoice : translation.guildMonthStart %>" aria-label="Characters a month for each server"> characters a month for each server</label>
+            <label class="radio-pill"><input type="radio" name="how" value="none" <%= translation.guildMonthChoice === 'none' ? 'checked' : '' %>> <span>No limit</span></label>
+            <button class="btn btn-small" type="submit"><%- icon('check') %> Save</button>
+          </div>
+        </form>
+      <% } %>
+    </section>
+
+    <form class="panel" method="post" action="/owner/link-fixer" id="link-fixer">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <h2 class="panel-title">Link fixer</h2>
+      <p class="muted small">The sites that give links a working preview, for members who switched the link fixer on in <code>/preferences</code>. These sites come and go: when one stops working, put another host name here or switch it off. You get an alert when five different posts in a row had no preview.</p>
+      <div class="lf-sites">
+      <% linkSites.forEach(function (s) { %>
+        <div class="field">
+          <label for="lf-<%= s.key %>"><%= s.label %> <% if (s.failing) { %><span class="pill pill-warn">No preview <%= s.failing %>×</span><% } %><% if (s.untested) { %><span class="pill">Not tested</span><% } %></label>
+          <input type="text" id="lf-<%= s.key %>" name="host_<%= s.key %>" value="<%= s.host %>" maxlength="100" required spellcheck="false" autocapitalize="none" autocomplete="off" aria-describedby="lf-<%= s.key %>-first">
+          <span class="muted small" id="lf-<%= s.key %>-first">The bot’s first choice: <%= s.first %></span>
+          <label class="check-box"><input type="checkbox" name="on_<%= s.key %>" value="on" <%= s.on ? 'checked' : '' %>> Fix <%= s.label %> links</label>
+        </div>
+      <% }) %>
+      </div>
+      <div class="card-foot"><button class="btn" type="submit"><%- icon('check') %> Save</button></div>
+    </form>
+  </div>
+  <% } %>
+
+  <% if (activeTab === 'health') { %>
+  <div class="owner-stack">
+    <section class="panel" id="vm">
+      <h2 class="panel-title">Machine</h2>
+      <p class="muted small vm-intro">The machine the bot runs on, as of when this page loaded.</p>
+      <dl class="tk-facts vm-facts">
+        <% vmPrimary.forEach(function (r) { %><dt><%= r[0] %></dt><dd><%= r[1] %></dd><% }) %>
+      </dl>
+      <% if (vmRest.length) { %>
+      <details class="vm-more"><summary>Details (<%= vmRest.length %> more)</summary>
+        <p class="muted small vm-intro">Members see a short version with <code>/status</code>; these details are only here.</p>
+        <dl class="tk-facts vm-facts">
+          <% vmRest.forEach(function (r) { %><dt><%= r[0] %></dt><dd><%= r[1] %></dd><% }) %>
+        </dl>
+      </details>
+      <% } %>
+    </section>
+
+    <section class="panel" id="errors">
+      <div class="row-between"><h2 class="panel-title">Bot errors, all servers</h2>
+        <% if (errors.length) { %><form method="post" action="/owner/errors/clear" data-confirm="Clear the error list for every server?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-ghost btn-small" type="submit"><%- icon('trash') %> Clear all</button></form><% } %>
+      </div>
+      <% if (!errors.length) { %><p class="muted small">No errors. 🎉</p><% } else { %>
+      <ul class="own-log">
+        <% errors.forEach(function (e) { %><li>
+          <time data-ts="<%= e.last_at %>"></time> <b><%= e.where %></b> · <%= e.serverName %><% if (e.count > 1) { %> · <%= e.count %>×<% } %>
+          <code class="err-msg"><%= e.message %></code>
+          <% if (e.stack) { %><details class="small"><summary>Details</summary><pre class="err-stack"><%= e.stack %></pre></details><% } %>
+        </li><% }) %>
+      </ul>
+      <% } %>
+    </section>
+
+    <section class="panel" id="slow-moments">
+      <h2 class="panel-title">Slow moments</h2>
+      <p class="muted small">Every time the bot stood still for <%= smSecs(slowMoments.momentMs) %> or longer<% if (smRest.length) { %>, the last <%= smTop.length %> of <%= slowMoments.list.length %><% } %>. Times are UTC.</p>
+      <% if (!slowMoments.list.length) { %><p class="muted">None so far.</p><% } else { %>
+        <%- include('partials/owner-slow', { list: smTop, name: 'The last slow moments' }) %>
+        <% if (smRest.length) { %>
+        <details class="owner-fold"><summary>Show the <%= smRest.length %> before <%= smRest.length === 1 ? 'it' : 'them' %></summary>
+          <%- include('partials/owner-slow', { list: smRest, name: 'Earlier slow moments' }) %>
+        </details>
+        <% } %>
+      <% } %>
+      <% if (slowMoments.labels.length) { %><p class="small sm-top-line"><strong>Most time standing still today:</strong> <%= slowMoments.labels.map(function (l) { return l.what + ' ' + smSecs(l.ms) + ' (' + l.n + '×)'; }).join(' · ') %></p><% } %>
+      <% if (slowMoments.statements.length) { %>
+      <details class="owner-fold"><summary>The statements that took the most time today (<%= slowMoments.statements.length %>)</summary>
+        <p class="muted small">Every run of today counted (UTC): one slow statement shows here, and so does a fast one that ran many thousands of times.</p>
+        <div class="table-wrap"><table class="table table-stack owner-wide-table">
+          <thead><tr><th>Statement</th><th>Times</th><th>In all</th><th>Longest</th></tr></thead>
+          <tbody>
+          <% slowMoments.statements.forEach(function (s) { %><tr>
+            <td data-label="Statement"><code class="err-msg"><%= s.sql %></code></td>
+            <td data-label="Times" class="col-nowrap"><%= fmt.num(s.n, 'en') %></td>
+            <td data-label="In all" class="col-nowrap"><%= smSecs(s.total) %></td>
+            <td data-label="Longest" class="col-nowrap"><%= smSecs(s.max) %></td>
+          </tr><% }) %>
+          </tbody>
+        </table></div>
+      </details>
+      <% } %>
+      <details class="owner-fold"><summary>About this list</summary>
+        <p class="muted small">The bot keeps the last <%= slowMoments.keep %>. Each one is also a line in the log (search it for “slow moment”). A statement is shown by its text only, never by the values it ran with.</p>
+      </details>
+    </section>
+
+    <section class="panel" id="timers">
+      <h2 class="panel-title">Timers</h2>
+      <% if (!problemTimers.length) { %>
+        <p class="muted small"><%= timerRows.length %> timers, no errors.</p>
+      <% } else { %>
+        <p class="muted small"><%= timerRows.length %> timers · <%= problemTimers.length %> with errors, skipped or stuck runs<%= stuckNowCount ? ', ' + stuckNowCount + ' stuck now' : '' %>.</p>
+        <%- include('partials/owner-timers', { list: problemTimers, name: 'Timers that need a look' }) %>
+      <% } %>
+      <details class="owner-fold"><summary>Show all <%= timerRows.length %> timers</summary>
+        <p class="muted small">A run that takes ten times its interval (at least ten minutes) counts as stuck: it is reported once under Bot errors and the next run starts anyway.</p>
+        <%- include('partials/owner-timers', { list: timerRows, name: 'All timers' }) %>
+      </details>
+    </section>
+  </div>
+  <% } %>
+
+  <% if (activeTab === 'log') { %>
+  <div class="owner-stack">
+    <section class="panel" id="log">
+      <h2 class="panel-title">What happened here</h2>
+      <% if (!log.length) { %><p class="muted small">Nothing yet.</p><% } else { %>
+      <ul class="own-log">
+        <% log.forEach(function (l) { %><li><time data-ts="<%= l.at %>"></time> <b><%= l.action %></b><% if (l.detail) { %> · <%= l.detail %><% } %></li><% }) %>
+      </ul>
+      <% } %>
+    </section>
+  </div>
+  <% } %>
+</div>
+<%- include('partials/footer') %>

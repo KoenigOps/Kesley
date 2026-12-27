@@ -1,0 +1,35 @@
+<%# Slow moments on the owner page. list: the moments · name: the list's name for a screen reader. A wide screen gets a
+    table; a phone two short lines per moment, with everything else one press away. %>
+<%
+  var smSecs = function (ms) { return ms < 1000 ? Math.round(ms) + ' ms' : (ms / 1000).toFixed(ms < 10000 ? 1 : 0) + ' s'; };
+  var smWhen = function (at) { return new Date(at).toISOString().replace('T', ' ').slice(0, 19); };
+  var smWhat = function (e) { return e.what ? (e.sure ? '' : 'probably ') + e.what : 'nothing with a label'; };
+  var smHow = function (e) {
+    if (e.runs) return 'one statement ' + fmt.num(e.runs, 'en') + ' times, ' + smSecs(e.runsMs) + ' in all';
+    return (e.sqlMs ? 'the slowest: ' + smSecs(e.sqlMs) : 'running then') + (e.n > 1 ? ' (' + e.n + ' slow statements, ' + smSecs(e.sum) + ' in all)' : '');
+  };
+%>
+<div class="table-wrap desk-table-only"><table class="table owner-wide-table">
+  <thead><tr><th>When (UTC)</th><th>How long</th><th>What was running</th><th>Statement</th></tr></thead>
+  <tbody>
+  <% list.forEach(function (e) { %><tr>
+    <td class="col-nowrap"><%= smWhen(e.at) %></td>
+    <td class="col-nowrap"><%= smSecs(e.ms) %></td>
+    <td><%= smWhat(e) %><% if (e.seen) { %><br><span class="muted small">seen by the watchdog while it lasted</span><% } %><% if (e.waiting && e.waiting.length) { %><br><span class="muted small">waiting behind it: <%= e.waiting.join(', ') %></span><% } %></td>
+    <td><% if (e.sql) { %><%= smHow(e) %><br><code class="err-msg"><%= e.sql %></code><% } else { %><span class="muted">none stood out</span><% } %></td>
+  </tr><% }) %>
+  </tbody>
+</table></div>
+<ul class="mob-list" aria-label="<%= name %>">
+  <% list.forEach(function (e) { %><li class="mob-row"><details>
+    <summary>
+      <span class="mob-l1"><span class="sr-only">How long: </span><b><%= smSecs(e.ms) %></b> · <span class="sr-only">what was running: </span><%= smWhat(e) %></span>
+      <span class="mob-l2"><span class="sr-only">When (UTC): </span><%= smWhen(e.at).slice(0, 16) %><% if (e.sql) { %> · <%= smHow(e) %><% } %></span>
+    </summary>
+    <div class="mob-more small">
+      <% if (e.seen) { %><p>Seen by the watchdog while it lasted.</p><% } %>
+      <% if (e.waiting && e.waiting.length) { %><p>Waiting behind it: <%= e.waiting.join(', ') %></p><% } %>
+      <% if (e.sql) { %><code class="err-msg"><%= e.sql %></code><% } else { %><p class="muted">No statement stood out.</p><% } %>
+    </div>
+  </details></li><% }) %>
+</ul>

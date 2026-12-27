@@ -1,0 +1,105 @@
+<%# Your themes / a server's themes (src/dashboard/themebuilder.js). 3 per member, 10 per server; sharing is a copy; a theme
+    that fails a website check is kept for pictures, cards and embeds. %>
+<% if (serverMode) { %>
+<%- include('partials/header', { ownSide: true, title: title }) %>
+<%- include('partials/guild-top', { crumb: true }) %>
+<div class="layout">
+  <%- include('partials/sidebar', { current: null }) %>
+  <div class="module-page">
+    <div class="module-head"><h1 class="page-title"><a href="/servers/<%= guild.id %>/server-settings" class="crumb-link">Server settings</a> / Themes</h1></div>
+    <nav class="tabs" aria-label="Server settings">
+      <% if (typeof can === 'function' && can('editor')) { %><a class="tab" href="/servers/<%= guild.id %>/access">Access control</a><% } %>
+      <a class="tab" href="/servers/<%= guild.id %>/server-settings?tab=http">HTTP events</a>
+      <a class="tab" href="/servers/<%= guild.id %>/server-settings?tab=personalizer">Bot personalizer</a>
+      <a class="tab active" href="/servers/<%= guild.id %>/themes" aria-current="page">Themes</a>
+    </nav>
+    <p class="muted module-desc">This server’s own themes, free like every theme. Use them for <b>the bot’s messages</b> and <b>the public pages</b> (Bot personalizer), and for <b>events and presets</b>. Members of this server also find them in Discord: the rank card’s theme menu and the quote card’s Background menu (“This server’s themes…”). Anyone with full access to this dashboard can make, change and delete them; a change shows everywhere the theme is used.</p>
+<% } else { %>
+<%- include('partials/header', { side: true, title: title, accountBar: true }) %>
+<h1 class="page-title">Your themes</h1>
+<p class="muted">Make up to <%= max %> themes of your own, free. Pick one as <b>your theme</b>: the website’s look (where it passes every contrast check), your <b>rank card</b> and new <b>quote cards</b> in every server, and the <b>gradient map</b> of <code>/image filter</code>. Only you can see and use them; copy one into a server you manage on that server’s Themes page.</p>
+<% } %>
+
+<section class="panel" aria-labelledby="tl-title">
+  <div class="row-between">
+    <h2 class="panel-title" id="tl-title"><%= serverMode ? 'This server’s themes' : 'Your themes' %> (<%= mine.length %> of <%= max %>)</h2>
+    <% if (mine.length < max) { %><a class="btn btn-small" href="<%= base %>/new">New theme</a><% } %>
+  </div>
+  <% if (!mine.length) { %>
+    <p class="empty">No themes yet. Start from a built-in theme below, or <a href="<%= base %>/new">start blank</a>.</p>
+  <% } else { %>
+  <ul class="tl-list">
+    <% mine.forEach(function (t) { %>
+      <li class="tl-item">
+        <span class="tl-sw" aria-hidden="true" style="background: linear-gradient(90deg, <%= t.ramp.map(function (c, i) { return c + ' ' + (i * 20) + '% ' + ((i + 1) * 20) + '%'; }).join(', ') %>)"></span>
+        <span class="tl-main">
+          <b class="tl-name"><%= t.name %></b>
+          <span class="small <%= t.web ? 'tl-ok' : 'tl-warn' %>"><%= t.web ? 'Passes every check: website, pictures and embeds' : 'Pictures, cards and embeds only: fails a contrast check for the website' %><%= t.charts ? '' : ' · charts keep their own colours (red beside green)' %></span>
+          <% if (t.inUse) { %><span class="badge">your theme</span><% } %>
+        </span>
+        <span class="tl-actions">
+          <a class="btn btn-small btn-ghost" href="<%= base %>/<%= t.id %>">Edit</a>
+          <% if (!serverMode && !t.inUse) { %><form method="post" action="/themes/<%= t.id %>/use"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-small btn-ghost" type="submit">Use as my theme</button></form><% } %>
+          <form method="post" action="<%= base %>/<%= t.id %>/delete" data-confirm="Delete “<%= t.name %>”? Everything that uses it goes back to the house look or the plain card."><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-small btn-danger" type="submit">Delete</button></form>
+        </span>
+      </li>
+    <% }) %>
+  </ul>
+  <% } %>
+</section>
+
+<% if (mine.length < max) { %>
+<section class="panel" aria-labelledby="tl-start">
+  <h2 class="panel-title" id="tl-start">Start from a built-in theme</h2>
+  <form method="get" action="<%= base %>/new" class="row-gap">
+    <label class="sr-only" for="tl-from">Built-in theme</label>
+    <select id="tl-from" name="from">
+      <option value="">Blank (calm greys)</option>
+      <optgroup label="Built-in themes"><% builtins.filter(function (b) { return (b.group || 'main') === 'main'; }).forEach(function (b) { %><option value="<%= b.value %>"><%= b.name %> · <%= b.mood %></option><% }) %></optgroup><optgroup label="Pride"><% builtins.filter(function (b) { return b.group === 'pride'; }).forEach(function (b) { %><option value="<%= b.value %>"><%= b.name %> · <%= b.desc %></option><% }) %></optgroup>
+    </select>
+    <button class="btn btn-small" type="submit">Start</button>
+  </form>
+</section>
+<% } %>
+
+<% if (serverMode && myOwn.length && mine.length < max) { %>
+<section class="panel" aria-labelledby="tl-mine">
+  <h2 class="panel-title" id="tl-mine">Copy one of your own themes into this server</h2>
+  <p class="muted small">A copy: your theme stays yours; changing or deleting it later doesn’t touch the server’s copy.</p>
+  <form method="post" action="<%= base %>/copy-mine" class="row-gap">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <label class="sr-only" for="tl-mine-pick">Your theme</label>
+    <select id="tl-mine-pick" name="id"><% myOwn.forEach(function (t) { %><option value="<%= t.id %>"><%= t.name %></option><% }) %></select>
+    <button class="btn btn-small" type="submit">Copy into this server</button>
+  </form>
+</section>
+<% } %>
+
+<% if (!serverMode) { %>
+<section class="panel" aria-labelledby="tl-servers">
+  <h2 class="panel-title" id="tl-servers">Themes of your servers</h2>
+  <% if (!servers.length) { %>
+    <p class="muted small">None of your servers has a theme of its own yet. A server’s themes can be used there right away (rank card and quote card menus); copy one to use it everywhere as your theme.</p>
+  <% } else { %>
+    <p class="muted small">You can use these in their own server already. <b>Copy</b> one to make it yours: it then counts as one of your <%= max %> and stays when the server changes or deletes its own.</p>
+    <% servers.forEach(function (s) { %>
+      <h3 class="tl-server"><%= s.name %></h3>
+      <ul class="tl-list">
+        <% s.themes.forEach(function (t) { %>
+          <li class="tl-item">
+            <span class="tl-sw" aria-hidden="true" style="background: linear-gradient(90deg, <%= t.ramp.map(function (c, i) { return c + ' ' + (i * 20) + '% ' + ((i + 1) * 20) + '%'; }).join(', ') %>)"></span>
+            <span class="tl-main"><b class="tl-name"><%= t.name %></b><span class="small muted"><%= t.web ? 'passes every check' : 'pictures only' %></span></span>
+            <span class="tl-actions"><form method="post" action="/themes/copy"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= t.id %>"><button class="btn btn-small btn-ghost" type="submit"<%- mine.length >= max ? ' disabled title="You have ' + max + ' themes already"' : '' %>>Copy to my themes</button></form></span>
+          </li>
+        <% }) %>
+      </ul>
+    <% }) %>
+  <% } %>
+</section>
+<% } %>
+
+<% if (serverMode) { %>
+  </div>
+</div>
+<% } %>
+<%- include('partials/footer') %>

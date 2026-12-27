@@ -1,0 +1,30 @@
+<%
+  // Button editor with live preview. Params: p (prefix), b (button), title, unclaim (bool), toggle (bool: show an on/off switch)
+  var colors = [['primary', 'Blurple'], ['secondary', 'Grey'], ['success', 'Green'], ['danger', 'Red']];
+%>
+<div class="btn-ed" data-btn-ed>
+  <div class="btn-ed-head">
+    <% if (title) { %><b><%= title %></b><% } %>
+    <% if (toggle) { %>
+      <label class="switch"><input type="hidden" name="<%= p %>[enabled]" value="off"><input type="checkbox" name="<%= p %>[enabled]" value="on" <%= b.enabled ? 'checked' : '' %>><span class="slider"></span></label>
+    <% } %>
+  </div>
+  <div class="btn-ed-grid">
+    <div class="field"><label>Emoji</label><input type="text" name="<%= p %>[emoji]" value="<%= b.emoji %>" maxlength="64" placeholder="🎫" data-prev-emoji class="emoji-input" data-picker="emoji"></div>
+    <div class="field"><label><%= unclaim ? 'Claim label' : 'Label' %></label><input type="text" name="<%= p %>[label]" value="<%= b.label %>" maxlength="80" data-prev-label></div>
+    <% if (unclaim) { %><div class="field"><label>Unclaim label</label><input type="text" name="<%= p %>[unclaimLabel]" value="<%= b.unclaimLabel %>" maxlength="80"></div><% } %>
+    <% if (typeof hold !== 'undefined' && hold) { %><%# The hold button's second state %>
+      <div class="field"><label>Off-hold emoji</label><input type="text" name="<%= p %>[offEmoji]" value="<%= b.offEmoji %>" maxlength="64" class="emoji-input" data-picker="emoji"></div>
+      <div class="field"><label>Off-hold label</label><input type="text" name="<%= p %>[offLabel]" value="<%= b.offLabel %>" maxlength="80"></div>
+    <% } %>
+    <div class="field"><label>Colour</label>
+      <div class="dots">
+        <% colors.forEach(function (c) { %>
+          <label class="dot-pick dot-<%= c[0] %>" title="<%= c[1] %>"><input type="radio" name="<%= p %>[color]" value="<%= c[0] %>" <%= b.color === c[0] ? 'checked' : '' %> data-prev-color><span></span></label>
+        <% }) %>
+      </div>
+    </div>
+  </div>
+  <span class="row-label">Preview</span>
+  <div><span class="dc-btn dc-<%= b.color %>" data-prev><span data-prev-e><%= b.emoji %></span> <span data-prev-l><%= b.label %></span></span></div>
+</div>

@@ -1,0 +1,53 @@
+<%- include('partials/header', { ownSide: true, title: 'Revert a change' }) %>
+<%- include('partials/shell-open') %>
+<%# What a revert would put back, before anything changes. The server works this list out again when the form is sent;
+    nothing on this page is trusted. No change-tracking here: this is a confirm step, not a settings form. %>
+<span hidden data-flash-as-toast></span>
+<p class="crumbs"><a href="/servers/<%= guild.id %>/history"><%- icon('back') %> Change history</a></p>
+<h1 class="page-title">Put <%= plan.length === 1 ? 'this' : 'these' %> back?</h1>
+<p class="muted">The change of <b><%= what.when %></b> by <b><%= what.who %></b> (<%= what.source %>). Nothing changes until you press the button. The revert is saved like any other change, so it shows in the history and can be reverted too.</p>
+
+<% if (error) { %><div class="flash flash-error" role="alert"><%= error %></div><% } %>
+
+<% var ok = plan.filter(function (p) { return p.status === 'ok'; });
+   var changed = plan.filter(function (p) { return p.status === 'changed'; });
+   var isPicked = function (p) { return picked ? picked.has(p.id) : p.status === 'ok' || (p.status === 'changed' && plan.length === 1); }; %>
+<form class="card chg-confirm" method="post" action="/servers/<%= guild.id %>/history/revert" data-no-unsaved>
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <% if (ref.save) { %><input type="hidden" name="save" value="<%= ref.save %>"><% } else { %><input type="hidden" name="entry" value="<%= ref.entry %>"><% } %>
+  <ul class="chg-plan">
+    <% plan.forEach(function (p) { var can = p.status === 'ok' || p.status === 'changed'; %>
+      <li class="chg-plan-row chg-<%= p.status %>">
+        <% if (can && plan.length > 1) { %>
+          <label class="chg-pick"><input type="checkbox" name="pick" value="<%= p.id %>" <%= isPicked(p) ? 'checked' : '' %>> <span><b><%= p.title %></b></span></label>
+        <% } else { %>
+          <% if (can) { %><input type="hidden" name="pick" value="<%= p.id %>"><% } %>
+          <b><%= p.title %></b>
+        <% } %>
+        <% if (can) { %>
+          <p class="chg-say">Put <b><%= p.name %></b> back to <span class="chg-val chg-new"><%= p.to.text %></span>? <span class="muted">It is now <span class="chg-val chg-old"><%= p.now.text %></span>.</span></p>
+          <% if (p.note) { %><p class="muted small"><%= p.note %></p><% } %>
+          <% if (p.to.full || p.now.full) { %>
+            <details class="chg-full"><summary>Show all</summary>
+              <% if (p.to.full) { %><p class="muted small">Will be put back</p><pre class="chg-pre"><%= p.to.full %></pre><% } %>
+              <% if (p.now.full) { %><p class="muted small">Now</p><pre class="chg-pre"><%= p.now.full %></pre><% } %>
+            </details>
+          <% } %>
+          <% if (p.status === 'changed') { %>
+            <p class="notice chg-since"><%- icon('alert') %> This setting was changed again after this entry<% if (p.since) { %> (by <%= p.since.who %>, <%= when(p.since.at) %>)<% } %>. It is not put back unless you <%= plan.length > 1 ? 'tick it and ' : '' %>press <b>Revert anyway</b>: that overwrites the later change.</p>
+          <% } %>
+        <% } else { %>
+          <p class="muted chg-say"><%= p.status === 'same' ? '' : 'Can’t be put back: ' %><%= p.why %></p>
+        <% } %>
+      </li>
+    <% }) %>
+  </ul>
+  <div class="chg-actions">
+    <% if (ok.length) { %><button type="submit" class="btn"><%- icon('back') %> Revert<%= plan.length > 1 ? ' what is ticked' : '' %></button><% } %>
+    <% if (changed.length) { %><button type="submit" name="force" value="1" class="btn <%= ok.length ? 'btn-ghost' : '' %>"><%- icon('alert') %> Revert anyway</button><% } %>
+    <a class="btn btn-ghost" href="/servers/<%= guild.id %>/history">Cancel</a>
+  </div>
+  <% if (!can) { %><p class="muted small">Nothing here can be put back.</p><% } %>
+</form>
+<%- include('partials/shell-close') %>
+<%- include('partials/footer') %>

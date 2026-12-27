@@ -1,0 +1,90 @@
+# Runs the tests on GitHub: the quick set for every change, everything once a week and by hand (Actions → Tests → Run workflow).
+# Needs no secrets: the tests never talk to Discord or to any other outside service.
+name: Tests
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 4 * * 1' # Mondays, 04:23 UTC
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  quick:
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm test
+  full:
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+    runs-on: ubuntu-latest # has Chrome, for the website tests
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test:full
+  # The two ways to install, as the guides say, up to the login: there is no real token here, so the bot has to say that.
+  docker:
+    if: github.event_name != 'pull_request'
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [ubuntu-latest, ubuntu-24.04-arm] # the second is ARM, like a Raspberry Pi
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - run: cp .env.example .env && docker compose up -d --build
+      - name: The bot starts, says what is wrong with the token, and is started again
+        run: |
+          for n in $(seq 30); do docker compose logs | grep -q 'refused the token' && break; sleep 2; done
+          docker compose logs --tail 40
+          docker compose logs | grep -q 'refused the token'
+          test "$(docker inspect -f '{{.RestartCount}}' "$(docker compose ps -aq bot)")" -gt 0
+          sudo test -f data/bot.sqlite
+          test "$(sudo stat -c %u data/bot.sqlite)" = 1000
+          docker image ls
+  debian:
+    if: github.event_name != 'pull_request'
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['debian:12', 'debian:13', 'ubuntu:24.04']
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    timeout-minutes: 20
+    steps:
+      - name: The tools and Node.js 22, with the lines of docs/install-linux.md
+        run: |
+          apt-get update
+          apt-get install -y ca-certificates curl git unzip openssl nano
+          curl -fsSL https://deb.nodesource.com/setup_22.x -o nodesource_setup.sh
+          bash nodesource_setup.sh
+          apt-get install -y nodejs
+          node -v | grep '^v22\.'
+      - uses: actions/checkout@v5
+      - run: npm install --omit=dev
+      - run: cp .env.example .env
+      - name: The bot starts, and says what is wrong with the token
+        run: |
+          timeout 60 npm start > start.log 2>&1 || true
+          cat start.log
+          grep -q 'refused the token' start.log

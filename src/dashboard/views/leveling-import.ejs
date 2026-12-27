@@ -1,0 +1,196 @@
+<%- include('partials/header', { ownSide: true, title: 'Import levels · ' + guild.name }) %>
+<%# Leveling → Import levels. Step 1 a form, the read of an announcement channel in the background, step 2 the preview
+    (nothing saved), step 3 Apply, the result. Plain forms: works without scripts; with scripts the progress line follows by
+    itself (app.js data-poll). A CSV (an uploaded file or pasted text) next to the paste box; the form is multipart
+    (dashboard/multipart.js reads it, no scripts needed). %>
+<div class="layout">
+  <%- include('partials/sidebar', { current: 'leveling' }) %>
+  <div class="page-main">
+<p class="crumbs"><a href="/servers/<%= guild.id %>/m/leveling"><%- icon('back') %> Leveling</a></p>
+<h1 class="page-title">Import levels from another bot</h1>
+<p class="muted">Bring members’ levels over from Arcane, MEE6 or another level bot so nobody starts at zero. You see everything first; nothing changes until you press Apply.</p>
+
+<details class="card li-limits">
+  <summary><b>What this can and can’t do</b></summary>
+  <ul class="muted small">
+    <li>Only the members shown on Arcane’s board (<%= limits.rows %> per board) get their exact level from it. Paste a second part as a second import: it keeps the higher level, so that is safe.</li>
+    <li>A CSV (from MEE6 tools, another bot or a spreadsheet) counts like the board: up to <%= num(limits.csvRows) %> rows and <%= limits.csvMb %> MB. A row with a member’s ID matches that member exactly; a row with a name matches it like the board does.</li>
+    <li>Others get their level from the level-up announcements if the bot finds them there, else (on servers of more than <%= limits.above %> members) the level of their highest Leveling reward role, which is a floor and often lower than their real level.</li>
+    <li>Only the level is set. XP inside the level starts at zero. Nobody goes down: a member who already has a higher level here keeps it.</li>
+    <li>Members who left, or whose name changed since the board or the announcement, are skipped. Arcane’s other data (streaks, cards, XP) is not imported.</li>
+    <li>Announcements: only messages still in the channel count (a purged channel loses older ones); the highest level seen is taken (a later reset on the old bot would not show); at most <%= num(limits.cap) %> messages are read, newest first.</li>
+    <li>Level reward roles are given as usual. No level coins are paid, now or later, for the imported levels. One entry goes in the <a href="/servers/<%= guild.id %>/history">Change history</a>.</li>
+    <li>The bot never visits Arcane’s site: you copy what you can see there yourself.</li>
+  </ul>
+</details>
+
+<% if (job && !job.finished) { %>
+  <section class="card li-progress" aria-labelledby="li-run">
+    <h2 class="panel-title" id="li-run"><%= job.kind === 'read' ? 'Reading the announcements…' : 'Importing…' %></h2>
+    <p role="status" aria-live="polite" data-poll="/servers/<%= guild.id %>/leveling-import/status"><span data-poll-text><%= job.kind === 'read' ? 'Read ' + num(job.read) + ' messages so far; ' + (job.found || 0) + ' people found.' : 'Saved ' + job.done + ' of ' + job.total + ' members.' %></span></p>
+    <p class="muted small"><%= job.kind === 'read' ? 'About a minute per 10,000 messages. You can leave this page; come back to see the preview.' : 'Level reward roles are given one member at a time.' %></p>
+    <div class="chg-actions">
+      <a class="btn btn-ghost" href="/servers/<%= guild.id %>/leveling-import">Check again</a>
+      <% if (job.kind === 'read') { %>
+        <form method="post" action="/servers/<%= guild.id %>/leveling-import/stop" data-no-unsaved><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-ghost" type="submit">Stop reading (use what was read)</button></form>
+      <% } %>
+    </div>
+  </section>
+<% } else if (draft && draft.applied && job && job.kind === 'apply') { var out = job.result || {}; %>
+  <section class="card" aria-labelledby="li-done">
+    <h2 class="panel-title" id="li-done">Done</h2>
+    <% if (job.error) { %><div class="flash flash-error" role="alert">The import stopped: <%= job.error %></div><% } %>
+    <p role="status"><b><%= out.raised || 0 %></b> member<%= out.raised === 1 ? '' : 's' %> raised<%= out.kept ? '; ' + out.kept + ' already had that level or higher' : '' %>. Level reward roles were given; no coins were paid.</p>
+    <div class="chg-actions">
+      <a class="btn" href="/servers/<%= guild.id %>/m/leveling">Back to Leveling</a>
+      <form method="post" action="/servers/<%= guild.id %>/leveling-import/reset" data-no-unsaved><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-ghost" type="submit">Import more</button></form>
+    </div>
+  </section>
+<% } else { %>
+  <form class="card" method="post" action="/servers/<%= guild.id %>/leveling-import/preview" enctype="multipart/form-data" aria-labelledby="li-step1" data-no-unsaved>
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <h2 class="panel-title" id="li-step1">1. What to import</h2>
+    <div class="field field-wide">
+      <label for="li-board">Arcane’s leaderboard, copied and pasted</label>
+      <textarea id="li-board" name="board" rows="8" maxlength="<%= limits.kb * 1024 %>" aria-describedby="li-board-help" spellcheck="false"></textarea>
+      <p class="muted small" id="li-board-help">Open your server’s board on Arcane’s site (for example arcane.bot/lb/yourserver), scroll to the bottom so every row has loaded, select the whole table, copy it and paste it here. A copy from a phone works too. At most <%= limits.rows %> rows and <%= limits.kb %> KB at a time.</p>
+    </div>
+    <fieldset class="li-csv">
+      <legend>A CSV file (MEE6 and other bots, optional)</legend>
+      <p class="muted small" id="li-csv-help">A file with one member per row: their ID or username, and their level. The columns are found by their names (<code>id</code>, <code>user id</code>, <code>username</code>, <code>name</code>, <code>level</code>, <code>lvl</code>); without a header row the bot takes the long number as the ID, the word as the name and the next whole number as the level. Commas, semicolons or tabs. XP and other columns are ignored. At most <%= num(limits.csvRows) %> rows and <%= limits.csvMb %> MB.</p>
+      <div class="fields">
+        <div class="field">
+          <label for="li-csv-file">Upload the file</label>
+          <input id="li-csv-file" type="file" name="csv_file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain" aria-describedby="li-csv-help">
+        </div>
+        <div class="field field-wide">
+          <label for="li-csv">or paste the CSV text</label>
+          <textarea id="li-csv" name="csv" rows="5" aria-describedby="li-csv-help" spellcheck="false" placeholder="id,username,level&#10;123456789012345678,ana,12"></textarea>
+        </div>
+      </div>
+    </fieldset>
+    <fieldset class="li-ann">
+      <legend>Level-up announcements (optional)</legend>
+      <p class="muted small">The channel where the old bot posted “@name has reached level 66. GG!”. The bot reads its history and keeps the highest level per member. It needs View Channel and Read Message History there.</p>
+      <div class="fields">
+        <div class="field">
+          <label for="li-channel">Channel</label>
+          <select id="li-channel" name="channel" data-plain>
+            <option value="">No announcements</option>
+            <% channels.forEach(function (c) { %><option value="<%= c.id %>" <%= draft && draft.channelId === c.id ? 'selected' : '' %>>#<%= c.name %><%= c.problem ? ' (the bot can’t read it)' : '' %></option><% }) %>
+          </select>
+        </div>
+        <div class="field">
+          <label for="li-author-pick">Posted by</label>
+          <select id="li-author-pick" name="author_pick" data-plain>
+            <option value="">Any bot (or type a name below)</option>
+            <% bots.forEach(function (b) { %><option value="<%= b.id %>" <%= draft && draft.author === b.id ? 'selected' : '' %>><%= b.name %></option><% }) %>
+          </select>
+          <label for="li-author" class="muted small">or its name or ID</label>
+          <input id="li-author" type="text" name="author" maxlength="40" value="<%= draft && !/^\d+$/.test(draft.author || '') ? draft.author : '' %>" placeholder="Clanker" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="li-preset">The message looks like</label>
+          <select id="li-preset" name="preset" data-plain>
+            <% presets.forEach(function (p) { %><option value="<%= p.key %>" <%= draft && draft.presetKey === p.key ? 'selected' : '' %>><%= p.label %>: <%= p.pattern %></option><% }) %>
+            <option value="own" <%= draft && draft.presetKey === 'own' ? 'selected' : '' %>>My own wording (type it below)</option>
+          </select>
+        </div>
+        <div class="field field-wide">
+          <label for="li-pattern">Own wording (empty = the one picked above)</label>
+          <input id="li-pattern" type="text" name="pattern" maxlength="200" value="<%= draft && draft.presetKey === 'own' ? draft.pattern : '' %>" placeholder="{member} has reached level {level}. GG!" aria-describedby="li-pattern-help" autocomplete="off">
+          <p class="muted small" id="li-pattern-help">Write <code>{member}</code> where the name or mention is and <code>{level}</code> where the number is. Bold and other marks are ignored. Servers often change their level-up text: copy one of your own messages and put the two words in.</p>
+        </div>
+      </div>
+    </fieldset>
+    <div class="chg-actions"><button type="submit" class="btn"><%- icon('search') %> Show what would change</button></div>
+    <p class="muted small">Nothing is saved yet. The pasted text is kept for an hour, only for this preview.</p>
+  </form>
+
+  <% if (plan) { var c = plan.counts; var ann = draft.ann; %>
+    <section class="card li-preview" id="preview" aria-labelledby="li-prev">
+      <h2 class="panel-title" id="li-prev">2. What would change</h2>
+      <% var csvInfo = draft.csvInfo; %>
+      <p role="status"><b><%= c.raise %></b> member<%= c.raise === 1 ? '' : 's' %> would be raised: <%= c.board.raise %> from the board<%= csvInfo ? ', ' + c.csv.raise + ' from the CSV' : '' %><%= ann ? ', ' + c.ann.raise + ' from the announcements' : '' %><%= plan.offered ? ', ' + c.roles.raise + ' from the role check' : '' %>. <%= c.board.keep + c.csv.keep + c.ann.keep %> already have that level or higher and keep it. Nothing has changed yet.</p>
+      <% (draft.problems || []).concat(plan.notes).forEach(function (n) { %><p class="muted small"><%= n %></p><% }) %>
+
+      <h3>From the board <span class="badge"><%= plan.board.length %> rows</span></h3>
+      <% if (!plan.board.length) { %><p class="muted small">No board was pasted.</p><% } else { %>
+      <div class="table-wrap"><table class="table table-stack li-table">
+        <thead><tr><th scope="col">Rank</th><th scope="col">Name on the board</th><th scope="col">Member here</th><th scope="col">Level now</th><th scope="col">Level on Arcane</th><th scope="col">Result</th></tr></thead>
+        <tbody><% plan.board.forEach(function (r) { %>
+          <tr><td data-label="Rank"><%= r.rank %></td><td data-label="Name on the board">@<%= r.shown || r.name %></td>
+            <td data-label="Member here"><%= r.member ? (r.member.displayName || r.member.user.username) : '—' %><%= r.by === 'display name' ? ' (by display name)' : '' %></td>
+            <td data-label="Level now"><%= r.member ? r.now : '—' %></td><td data-label="Level on Arcane"><%= r.level %></td>
+            <td data-label="Result"><%- include('partials/li-result', { r: r }) %></td></tr>
+        <% }) %></tbody>
+      </table></div><% } %>
+
+      <% if (csvInfo) { %>
+        <h3>From the CSV <span class="badge"><%= num(plan.csv.length) %> rows</span></h3>
+        <p class="muted small"><%= csvInfo.file ? 'The file ' + csvInfo.file : 'The pasted CSV' %>: <%= num(csvInfo.rows) %> rows read, <%= csvInfo.header ? 'columns found by their names' : 'no header row, so the columns were guessed' %>, separated by <%= csvInfo.sep === 'tab' ? 'tabs' : csvInfo.sep === ';' ? 'semicolons' : 'commas' %>. <%= c.csv.raise %> raised, <%= c.csv.keep %> keep their level, <%= c.csv.skipped %> skipped.<%= plan.csv.length > limits.shown ? ' The table shows the first ' + limits.shown + ' rows; the counts and Apply take all of them.' : '' %></p>
+        <% (csvInfo.problems || []).forEach(function (n) { %><p class="muted small"><%= n %></p><% }) %>
+        <div class="table-wrap"><table class="table table-stack li-table">
+          <thead><tr><th scope="col">Row</th><th scope="col">In the CSV</th><th scope="col">Member here</th><th scope="col">Level now</th><th scope="col">Level in the CSV</th><th scope="col">Result</th></tr></thead>
+          <tbody><% plan.csv.slice(0, limits.shown).forEach(function (r) { %>
+            <tr><td data-label="Row"><%= r.rank %></td><td data-label="In the CSV"><%= r.id && r.name ? r.shown + ' (' + r.id + ')' : r.shown %></td>
+              <td data-label="Member here"><%= r.member ? (r.member.displayName || r.member.user.username) : '—' %><%= r.by === 'display name' ? ' (by display name)' : r.by === 'ID' ? ' (by ID)' : '' %></td>
+              <td data-label="Level now"><%= r.member ? r.now : '—' %></td><td data-label="Level in the CSV"><%= r.level %></td>
+              <td data-label="Result"><%- include('partials/li-result', { r: r }) %></td></tr>
+          <% }) %></tbody>
+        </table></div>
+      <% } %>
+
+      <% if (ann) { %>
+        <h3>From the announcements <span class="badge"><%= plan.ann.length %> people</span></h3>
+        <% if (ann.error) { %><div class="flash flash-error" role="alert"><%- ann.error.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/<#(\d+)>/g, function (m, id) { var ch = channels.find(function (x) { return x.id === id; }); return '#' + (ch ? ch.name.replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }) : id); }) %></div>
+        <% } else { %>
+          <p class="muted small">Read <%= num(ann.read) %> messages<%= ann.capHit ? ' (the most it reads: older messages were not read)' : '' %><%= ann.stopped ? ' (stopped by you)' : '' %>; <%= num(ann.fromAuthor) %> were from that bot and <%= num(ann.lines) %> level-ups matched the wording (<%= ann.shapes.mention %> with a real mention, <%= ann.shapes.plain %> with a plain name). Members on the board keep the board’s level.</p>
+          <% if (ann.misses.length) { %><details class="muted small"><summary>Messages from that bot that did not match the wording (<%= ann.misses.length %> shown)</summary><ul><% ann.misses.forEach(function (m) { %><li><code><%= m %></code></li><% }) %></ul><p>If these are level-ups, change the wording above and preview again.</p></details><% } %>
+          <% if (plan.ann.length) { %>
+          <div class="table-wrap"><table class="table table-stack li-table">
+            <thead><tr><th scope="col">Found as</th><th scope="col">Member here</th><th scope="col">Level now</th><th scope="col">Level from announcements</th><th scope="col">Result</th></tr></thead>
+            <tbody><% plan.ann.forEach(function (r) { %>
+              <tr><td data-label="Found as"><%= r.id ? 'a mention' : '@' + r.name %></td><td data-label="Member here"><%= r.member ? (r.member.displayName || r.member.user.username) : '—' %></td>
+                <td data-label="Level now"><%= r.member ? r.now : '—' %></td><td data-label="Level from announcements"><%= r.level %></td>
+                <td data-label="Result"><%- include('partials/li-result', { r: r }) %></td></tr>
+            <% }) %></tbody>
+          </table></div><% } %>
+        <% } %>
+      <% } %>
+
+      <% if (plan.offered) { %>
+        <h3>Role check <span class="badge"><%= plan.roles.length %> raised</span></h3>
+        <p class="muted small">This server has more than <%= limits.above %> members, so members on neither list start at the level of their highest Leveling reward role (only roles in your <a href="/servers/<%= guild.id %>/m/leveling?tab=<%= encodeURIComponent('Level-ups & rewards') %>#set-roleRewards">level rewards</a> count). Only members it raises are listed.<%= c.unseen ? ' ' + c.unseen + ' members could not be checked: the bot could not load them.' : '' %></p>
+        <% if (plan.roles.length) { %>
+        <div class="table-wrap"><table class="table table-stack li-table">
+          <thead><tr><th scope="col">Member</th><th scope="col">Reward role</th><th scope="col">Level from the role</th><th scope="col">Level now</th><th scope="col">Result</th></tr></thead>
+          <tbody><% plan.roles.forEach(function (r) { var role = roles.find(function (x) { return x.id === r.roleId; }); %>
+            <tr><td data-label="Member"><%= r.member.displayName || r.member.user.username %></td><td data-label="Reward role">@<%= role ? role.name : r.roleId %></td>
+              <td data-label="Level from the role"><%= r.level %></td><td data-label="Level now"><%= r.now %></td><td data-label="Result"><%- include('partials/li-result', { r: r }) %></td></tr>
+          <% }) %></tbody>
+        </table></div><% } %>
+      <% } %>
+
+      <% if (ann || plan.offered) { %>
+        <form method="post" action="/servers/<%= guild.id %>/leveling-import/sources" class="li-switches" data-no-unsaved aria-label="Sources">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <% if (ann) { %><label><input type="checkbox" name="use_ann" <%= draft.useAnn !== false ? 'checked' : '' %>> Use the announcements</label><% } %>
+          <% if (plan.offered) { %><label><input type="checkbox" name="use_roles" <%= draft.useRoles !== false ? 'checked' : '' %>> Use the role check</label><% } %>
+          <button class="btn btn-ghost" type="submit">Update the preview</button>
+        </form>
+      <% } %>
+
+      <% if (c.raise) { %>
+        <form method="post" action="/servers/<%= guild.id %>/leveling-import/apply" class="chg-actions" data-no-unsaved>
+          <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="expected" value="<%= c.raise %>">
+          <button type="submit" class="btn" data-confirm="Raise the level of <%= c.raise %> member<%= c.raise === 1 ? '' : 's' %> (board <%= c.board.raise %><%= csvInfo ? ', CSV ' + c.csv.raise : '' %><%= ann ? ', announcements ' + c.ann.raise : '' %><%= plan.offered ? ', role check ' + c.roles.raise : '' %>)? Nobody goes down."><%- icon('check') %> 3. Apply: raise <%= c.raise %> member<%= c.raise === 1 ? '' : 's' %></button>
+          <span class="muted small">Board <%= c.board.raise %><%= csvInfo ? ' · CSV ' + c.csv.raise : '' %><%= ann ? ' · announcements ' + c.ann.raise : '' %><%= plan.offered ? ' · role check ' + c.roles.raise : '' %></span>
+        </form>
+      <% } else { %><p class="muted">Nobody would be raised.</p><% } %>
+      <form method="post" action="/servers/<%= guild.id %>/leveling-import/reset" data-no-unsaved><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-ghost" type="submit">Start over</button></form>
+    </section>
+  <% } %>
+<% } %>
+<%- include('partials/shell-close') %>
+<%- include('partials/footer') %>

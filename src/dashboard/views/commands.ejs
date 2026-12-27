@@ -1,0 +1,187 @@
+<%- include('partials/header', { ownSide: true, title: 'Commands' }) %>
+<%- include('partials/shell-open') %>
+<h1 class="page-title">Commands</h1>
+<p class="muted">Click <b>Edit</b> on a command to switch it off, give it a cooldown, choose who may use it and where, or change what the bot says.
+People with <b>Manage Server</b> always pass the role, channel and cooldown rules, so you can’t lock yourself out.</p>
+
+<% if (!enabled) { %>
+  <div class="notice">Role and channel rules are switched off, so they are ignored for now. On/off, cooldowns and messages still work.
+    <a href="/servers/<%= guild.id %>#permissions">Switch rules on</a></div>
+<% } %>
+
+<% if (general) { %>
+  <form class="card" method="post" action="/servers/<%= guild.id %>/commands/save" id="editor">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input type="hidden" name="command" value="__general">
+    <div class="card-head">
+      <div><h2><%- icon('sliders') %> General messages</h2><p class="muted">What the bot says when a command can’t be used. Leave a box empty to use the normal text.</p></div>
+      <a class="btn btn-ghost" href="/servers/<%= guild.id %>/commands"><%- icon('x') %> Close</a>
+    </div>
+    <div class="fields">
+      <% generalMessages.forEach(function (m) { %>
+        <div class="field field-wide"><label><%= m.label %></label>
+          <textarea name="msg:<%= m.id %>" rows="2" placeholder="<%= m.default %>"><%= (cmd.messages || {})[m.id] || '' %></textarea>
+          <% if (m.vars.length) { %><p class="help">Placeholders: <% m.vars.forEach(function (v) { %><code>{<%= v %>}</code> <% }) %></p><% } %>
+        </div>
+      <% }) %>
+    </div>
+    <div class="card-foot"><button class="btn" type="submit">Save</button></div>
+  </form>
+<% } %>
+
+<% if (selected) {
+     var r = rule;
+     var isOff = (cmd.disabled || []).indexOf(selected.name) !== -1;
+     var isPriv = (cmd.private || []).indexOf(selected.name) !== -1;
+     var cd = (cmd.cooldowns || {})[selected.name] || 0; %>
+  <form class="card" method="post" action="/servers/<%= guild.id %>/commands/save" id="editor">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input type="hidden" name="command" value="<%= selected.name %>">
+    <div class="card-head">
+      <div>
+        <h2><%= selected.isContext ? selected.name : '/' + selected.name %></h2>
+        <p class="muted meta-row"><span><%= selected.description %></span><span>Module: <%= selected.moduleLabel %></span>
+          <% if (!moduleOn(selected.module)) { %><b>Module is off</b><% } %></p>
+      </div>
+      <a class="btn btn-ghost" href="/servers/<%= guild.id %>/commands"><%- icon('x') %> Close</a>
+    </div>
+
+    <h3 class="section-title">Basics</h3>
+    <div class="fields">
+      <div class="field field-boolean"><label class="check"><input type="checkbox" name="on" <%= isOff ? "" : "checked" %>> Command is on</label></div>
+      <div class="field field-boolean"><label class="check"><input type="checkbox" name="private" <%= isPriv ? "checked" : "" %>> Only the user sees the reply</label></div>
+      <div class="field"><label>Cooldown per member (seconds, 0 = none)</label><input type="number" name="cooldown" min="0" max="86400" value="<%= cd %>"></div>
+    </div>
+
+    <h3 class="section-title">Who may use it, and where</h3>
+    <%# These rules are the Command permissions column of the access grid %>
+    <% var rm = typeof rulesMay !== 'undefined' ? rulesMay : 'edit'; %>
+    <% if (rm === 'none') { %>
+      <p class="help" data-rules-none>You don’t have access to the role and channel rules (Command permissions), so they are not shown here. Saving leaves them as they are.</p>
+    <% } else { %>
+    <% if (rm === 'view') { %><p class="help" data-rules-view>You can look at these rules but not change them. Saving leaves them as they are.</p><% } %>
+    <fieldset class="view-only-set" <%= rm === 'view' ? 'disabled' : '' %>>
+    <div class="preset-row">
+      <span class="muted small">Quick fill:</span>
+      <button type="button" class="btn btn-small btn-ghost" data-preset="everyone">Everyone</button>
+      <button type="button" class="btn btn-small btn-ghost" data-preset="staff">Staff only</button>
+      <button type="button" class="btn btn-small btn-ghost" data-preset="mods">Mods only</button>
+      <select class="copy-from">
+        <option value="">Copy rules from…</option>
+        <% commands.forEach(function (c) { if (c.name !== selected.name && rules[c.name]) { %><option value="<%= c.name %>">/<%= c.name %></option><% } }) %>
+      </select>
+    </div>
+    <p class="help">“Staff only” and “Mods only” use the roles set under <a href="/servers/<%= guild.id %>#commands">Bot → Commands</a>. Nothing is saved until you press Save.</p>
+    <div class="fields">
+      <div class="field field-roles"><label><%- icon('check') %> Only these roles may use it <span class="muted">(nothing ticked = everyone)</span></label>
+        <%- include('partials/picker', { name: 'allow', items: roles, selected: r.allow, kind: 'roles' }) %></div>
+      <div class="field field-roles"><label><%- icon('ban') %> These roles may never use it</label>
+        <%- include('partials/picker', { name: 'deny', items: roles, selected: r.deny, kind: 'roles' }) %></div>
+      <div class="field field-channels"><label><%- icon('pin') %> Only in these channels <span class="muted">(nothing ticked = everywhere)</span></label>
+        <%- include('partials/picker', { name: 'channels', items: channels, selected: r.channels, kind: 'channels' }) %></div>
+    </div>
+    </fieldset>
+    <% } %>
+
+    <% if (selected.messages.length) { %>
+      <h3 class="section-title">What the bot says</h3>
+      <p class="help">Leave a box empty to use the normal text (shown in grey).</p>
+      <div class="fields">
+        <% selected.messages.forEach(function (m) { %>
+          <div class="field field-wide"><label><%= m.label %></label>
+            <textarea name="msg:<%= m.id %>" rows="2" placeholder="<%= m.default %>"><%= (cmd.messages || {})[m.id] || '' %></textarea>
+            <% if (m.vars.length) { %><p class="help">Placeholders: <% m.vars.forEach(function (v) { %><code>{<%= v %>}</code> <% }) %></p><% } %>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+
+    <div class="card-foot">
+      <button class="btn btn-ghost" type="submit" name="reset" value="1" data-confirm="Put this command back to normal? This removes its rules, cooldown and custom messages.">Reset to normal</button>
+      <button class="btn" type="submit">Save</button>
+    </div>
+  </form>
+<% } %>
+
+<%
+  var modsSeen = {}, modList = [];
+  commands.forEach(function (c) { if (!modsSeen[c.module]) { modsSeen[c.module] = 1; modList.push({ key: c.module, label: c.moduleLabel }); } });
+  modList.sort(function (a, b) { return a.label.localeCompare(b.label); });
+%>
+<div class="card">
+  <div class="list-tools">
+    <label class="search-box"><%- icon('search') %><input type="search" name="q" placeholder="Find a command…" data-lf="cmds" data-key="search" aria-label="Find a command"<%= selected || general ? '' : ' data-focus-big' %>></label>
+    <select name="module" data-lf="cmds" data-key="module" data-plain aria-label="Module"><option value="">All modules</option><% modList.forEach(function (m) { %><option value="<%= m.key %>"><%= m.label %></option><% }) %></select>
+    <div class="seg" role="radiogroup" aria-label="Show">
+      <% [['', 'All'], ['on', 'On'], ['off', 'Off'], ['custom', 'Changed']].forEach(function (o, n) { %>
+        <label><input type="radio" name="show" value="<%= o[0] %>" data-lf="cmds" data-key="state" <%= n === 0 ? 'checked' : '' %>><span><%= o[1] %></span></label>
+      <% }) %>
+    </div>
+    <select name="sort" data-lf="cmds" data-key="sort" data-plain aria-label="Sort"><option value="">Sort: module</option><option value="name">Sort: A–Z</option><option value="-name">Sort: Z–A</option></select>
+    <a class="btn btn-small btn-ghost" href="?command=__general#editor"><%- icon('sliders') %> General messages</a>
+  </div>
+  <div class="list-meta"><span class="muted small"><span data-lf-count="cmds"></span> commands</span><button type="button" class="link-btn small" data-lf-clear="cmds" hidden>Clear filters</button></div>
+  <table class="table cmd-table">
+    <thead><tr><th class="col-check"><label class="tick-hit"><input type="checkbox" data-bulk-all="cmds" aria-label="Select all shown commands"></label></th><th>Command</th><th>Module</th><th>Settings</th><th></th></tr></thead>
+    <tbody data-list="cmds">
+      <% commands.forEach(function (c) {
+           var rr = rules[c.name];
+           var isOff = (cmd.disabled || []).indexOf(c.name) !== -1;
+           var parts = [];
+           if (isOff) parts.push(['off', 'Off']);
+           if ((cmd.cooldowns || {})[c.name]) parts.push(['', 'Cooldown ' + cmd.cooldowns[c.name] + 's']);
+           if ((cmd.private || []).indexOf(c.name) !== -1) parts.push(['', 'Private reply']);
+           if (rr && rr.allow && rr.allow.length) parts.push(['', rr.allow.length + ' role' + (rr.allow.length === 1 ? '' : 's')]);
+           if (rr && rr.deny && rr.deny.length) parts.push(['', rr.deny.length + ' blocked']);
+           if (rr && rr.channels && rr.channels.length) parts.push(['', rr.channels.length + ' channel' + (rr.channels.length === 1 ? '' : 's')]);
+           var custom = c.messages.filter(function (m) { return (cmd.messages || {})[m.id]; }).length;
+           if (custom) parts.push(['', custom + ' custom text' + (custom === 1 ? '' : 's')]);
+           var live = moduleOn(c.module) && !isOff;
+           var state = [live ? 'on' : 'off'];
+           if (parts.length) state.push('custom'); %>
+        <tr data-item data-module="<%= c.module %>" data-state="<%= state.join(' ') %>" data-sort-name="<%= c.name %>"
+            data-search="<%= (c.name + ' ' + c.description + ' ' + c.moduleLabel + ' ' + c.subs.map(function (x) { return x.name; }).join(' ')).toLowerCase() %>"
+            class="<%= selected && selected.name === c.name ? 'selected' : '' %> <%= live ? '' : 'off' %>">
+          <td class="col-check"><label class="tick-hit"><input type="checkbox" data-bulk="cmds" value="<%= c.name %>" aria-label="Select <%= c.name %>"></label></td>
+          <td><b><%= c.isContext ? c.name : '/' + c.name %></b><br><span class="muted small"><%= c.description %></span>
+            <% if (c.subs.length) { %><br><span class="muted small"><%= c.subs.map(function (s) { return s.name.split(' ').slice(1).join(' '); }).join(' · ') %></span><% } %></td>
+          <td class="small"><%= c.moduleLabel %><% if (!moduleOn(c.module)) { %> <span class="pill">module off</span><% } %></td>
+          <td class="small"><span class="tag-row"><% if (!parts.length) { %><span class="muted">—</span><% } %><% parts.forEach(function (p) { %><span class="pill <%= p[0] === 'off' ? 'pill-closed' : '' %>"><%= p[1] %></span><% }) %><%- c.needsPermission ? '<span title="Discord also asks for a permission">' + icon('key') + '</span>' : '' %><%- c.messages.length ? '<span title="You can change what the bot says">' + icon('pencil') + '</span>' : '' %></span></td>
+          <td><a class="btn btn-small btn-ghost" href="?command=<%= encodeURIComponent(c.name) %>#editor">Edit</a></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+  <%- include('partials/empty', { id: 'cmds', ic: 'search', title: 'No commands match', text: 'Try another word or clear the filters.', clear: 'cmds' }) %>
+  <p class="muted small"><%- icon('key') %> = Discord also asks for a permission (e.g. Ban Members) for this command. <%- icon('pencil') %> = you can change what the bot says.
+    Switched-off commands still show up in Discord’s list; the bot answers that they are off.</p>
+</div>
+<%- include('partials/bulkbar', { id: 'cmds', name: 'names', actions: [
+  { url: '/servers/' + guild.id + '/commands/bulk', label: 'Switch on', icon: 'check', field: 'action', value: 'on', ghost: true },
+  { url: '/servers/' + guild.id + '/commands/bulk', label: 'Switch off', icon: 'ban', field: 'action', value: 'off', confirm: 'Switch off {n} commands?' }
+] }) %>
+
+<script nonce="<%= typeof nonce !== 'undefined' ? nonce : '' %>">
+  var RULES = <%- allRulesJson.replace(/</g, '\\u003c') %>;
+  var PRESETS = <%- presetsJson.replace(/</g, '\\u003c') %>;
+  function setBoxes(name, ids) {
+    document.querySelectorAll('#editor input[name="' + name + '"]').forEach(function (box) { box.checked = ids.indexOf(box.value) !== -1; });
+  }
+  document.querySelectorAll('[data-preset]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var p = btn.getAttribute('data-preset');
+      if (p !== 'everyone' && !(PRESETS[p] || []).length) { alert('First pick these roles under Bot → Commands on the server page.'); return; }
+      setBoxes('allow', p === 'everyone' ? [] : PRESETS[p]);
+      if (p === 'everyone') { setBoxes('deny', []); setBoxes('channels', []); }
+    });
+  });
+  var copy = document.querySelector('.copy-from');
+  if (copy) copy.addEventListener('change', function () {
+    var r = RULES[copy.value];
+    if (!r) return;
+    setBoxes('allow', r.allow); setBoxes('deny', r.deny); setBoxes('channels', r.channels);
+    copy.value = '';
+  });
+</script>
+<%- include('partials/shell-close') %>
+<%- include('partials/footer') %>

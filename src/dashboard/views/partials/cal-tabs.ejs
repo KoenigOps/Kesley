@@ -1,0 +1,8 @@
+<%# The tab pills of the calendar pages: Month | List | My events (members). active: 'month' | 'list' | 'me'. base:
+    /calendar/<server id>; q: the month and zone to keep (as "month=2026-12&tz=…"). %>
+<% var on = function (k) { return active === k; }; var qs = typeof q !== 'undefined' && q ? q : ''; %>
+<nav class="tabs" aria-label="Calendar">
+  <a class="tab <%= on('month') ? 'active' : '' %>" href="<%= base %>?<%= qs %>"<%- on('month') ? ' aria-current="page"' : '' %>>Month</a>
+  <a class="tab <%= on('list') ? 'active' : '' %>" href="<%= base %>?view=list<%= qs ? '&' + qs : '' %>"<%- on('list') ? ' aria-current="page"' : '' %>>List</a>
+  <% if (typeof showMe === 'undefined' || showMe) { %><a class="tab <%= on('me') ? 'active' : '' %>" href="<%= base %>/me"<%- on('me') ? ' aria-current="page"' : '' %>>My events</a><% } %>
+</nav>

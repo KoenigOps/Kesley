@@ -1,0 +1,20 @@
+<%- include('partials/header', { ownSide: true, title: 'Moderation log · ' + guild.name }) %>
+<%- include('partials/guild-top', { crumb: true }) %>
+<div class="layout">
+  <%- include('partials/sidebar', { current: 'moderation' }) %>
+  <div class="module-page">
+    <div class="module-head">
+      <h1 class="page-title">Moderation log</h1>
+      <a class="btn btn-ghost btn-small" href="/servers/<%= guild.id %>/m/moderation"><%- icon('gear') %> Moderation settings</a>
+    </div>
+    <p class="muted module-desc">Every case the bot made in this server (bans, kicks, timeouts, mutes, warnings, what Auto Moderation, the autoban and the honeypot did) and the staff notes. Sort, filter, save a filter you use often, and export what you see.</p>
+    <% if (!moduleOn) { %><div class="notice">The Moderation module is switched off, so no new cases are made. The log of what happened before stays here.</div><% } %>
+    <% if (typeof memberStats !== 'undefined' && memberStats) { %><%- include('partials/member-stats', { ms: memberStats }) %><% } %>
+    <section class="panel">
+      <h3 class="panel-title">Moderation log</h3>
+      <%- include('partials/list', { list: list }) %>
+      <p class="help">Removing a warning or a note, or changing a case’s reason, is done in Discord: <code>/warnings remove</code>, <code>/note remove</code> and <code>/case reason</code>.</p>
+    </section>
+  </div>
+</div>
+<%- include('partials/footer') %>

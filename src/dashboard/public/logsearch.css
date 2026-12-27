@@ -1,0 +1,17 @@
+/* "Complete logs": website Log Search page styles */
+.ls-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; align-items: end; margin-bottom: 16px; }
+.ls-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ls-field label { font-size: 0.85rem; font-weight: 600; }
+.ls-field input, .ls-field select { width: 100%; min-height: 44px; box-sizing: border-box; }
+.ls-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; grid-column: 1 / -1; }
+.ls-actions .btn { min-height: 44px; }
+.ls-list { display: flex; flex-direction: column; gap: 10px; }
+.ls-item { padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); overflow-wrap: anywhere; }
+.ls-top { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: space-between; margin-bottom: 6px; font-size: 0.85rem; }
+.ls-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ls-head { font-weight: 600; margin: 0 0 4px; overflow-wrap: anywhere; }
+.ls-body { margin: 4px 0 6px; white-space: pre-wrap; font-size: 0.9rem; color: var(--muted); overflow-wrap: anywhere; }
+.ls-foot { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; font-size: 0.82rem; color: var(--muted); }
+.ls-pager { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-top: 16px; }
+.ls-pager .btn { min-height: 44px; }
+.ls-foot a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; }

@@ -1,0 +1,22 @@
+<%# "Setting: now → new" rows for the Copy settings preview and Reset to recommended. include('partials/change-list', {
+    list: [{ title, cur, to, note, big }] }) — every text is printed escaped %>
+<ul class="chg-rows chg-preview">
+  <% list.forEach(function (c) { %>
+    <li class="chg-row">
+      <div class="chg-what">
+        <span class="chg-name"><%= c.title %></span><span aria-hidden="true">:</span>
+        <span class="sr-only">from</span> <span class="chg-val chg-old"><%= c.cur.text %></span>
+        <span class="chg-arrow" aria-hidden="true">→</span><span class="sr-only">to</span>
+        <span class="chg-val chg-new"><%= c.to.text %></span>
+        <% if (c.note) { %><span class="muted small chg-how">(<%= c.note %>)</span><% } %>
+      </div>
+      <% if (c.big) { %><p class="notice chg-big"><%- icon('alert') %> The value this server has now is larger than 16 KB, so the Change history can’t put it back afterwards. <a href="/servers/<%= guildId %>/backup/export">Download all settings</a> first if you may want it back.</p><% } %>
+      <% if (c.cur.full || c.to.full) { %>
+        <details class="chg-full"><summary>Show all</summary>
+          <% if (c.cur.full) { %><p class="muted small">Now</p><pre class="chg-pre"><%= c.cur.full %></pre><% } %>
+          <% if (c.to.full) { %><p class="muted small">After</p><pre class="chg-pre"><%= c.to.full %></pre><% } %>
+        </details>
+      <% } %>
+    </li>
+  <% }) %>
+</ul>

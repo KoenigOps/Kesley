@@ -1,0 +1,126 @@
+{
+  "id": "loose_tiles",
+  "name": "The Hall of Loose Tiles",
+  "kind": "trap",
+  "picture": "corridor-trap",
+  "slot": "room",
+  "depth": [
+    2,
+    9
+  ],
+  "weight": 3,
+  "text": "The floor is a chessboard of stone tiles. Some sit a finger lower than the rest, and far below something drips.",
+  "choices": [
+    {
+      "id": "study",
+      "type": "search",
+      "label": "Study the pattern",
+      "emoji": "🔍",
+      "roll": {
+        "skill": "investigation",
+        "dc": 12
+      },
+      "success": {
+        "text": "Every third tile is safe. You cross as if you owned the place."
+      },
+      "partial": {
+        "text": "You work out most of it. The last tile works out you.",
+        "hit": "light"
+      },
+      "failure": {
+        "text": "A tile drops. You catch the edge and haul yourself out, bruised.",
+        "hit": "medium"
+      }
+    },
+    {
+      "id": "leap",
+      "type": "force",
+      "label": "Leap across",
+      "emoji": "🏃",
+      "roll": {
+        "skill": "athletics",
+        "dc": 12
+      },
+      "success": {
+        "text": "Three long jumps and you are over."
+      },
+      "partial": {
+        "text": "Two long jumps and one short one.",
+        "hit": "light"
+      },
+      "failure": {
+        "text": "You land on exactly the wrong tile.",
+        "hit": "medium"
+      }
+    },
+    {
+      "id": "test",
+      "type": "skill",
+      "label": "Test every tile",
+      "emoji": "🦶",
+      "roll": {
+        "skill": "perception",
+        "dc": 11
+      },
+      "success": {
+        "text": "Slow work, but it pays: under a cracked tile somebody stashed their savings.",
+        "loot": "small"
+      },
+      "partial": {
+        "text": "Slow work, and safe."
+      },
+      "failure": {
+        "text": "The tile you trusted most lets you down.",
+        "hit": "medium"
+      }
+    },
+    {
+      "id": "dance",
+      "type": "skill",
+      "label": "Dance across in step",
+      "emoji": "💃",
+      "only": [
+        "bard"
+      ],
+      "roll": {
+        "skill": "performance",
+        "dc": 10
+      },
+      "success": {
+        "text": "One-two-three, one-two-three. The tiles that tip are the ones off the beat, and you are never off the beat. A loose one hides a purse.",
+        "loot": "small"
+      },
+      "partial": {
+        "text": "A stumble in the last bar, but you finish the dance on the far side."
+      },
+      "failure": {
+        "text": "It was a waltz. You danced a jig.",
+        "hit": "light"
+      }
+    },
+    {
+      "id": "pebble",
+      "type": "skill",
+      "label": "Float a pebble ahead",
+      "emoji": "✨",
+      "only": [
+        "wizard"
+      ],
+      "roll": {
+        "skill": "arcana",
+        "dc": 10
+      },
+      "success": {
+        "text": "The pebble taps every tile in turn and you chalk the ones that tip. Under the last false tile is somebody’s emergency fund.",
+        "loot": "small"
+      },
+      "partial": {
+        "text": "The pebble finds most of them. Your shin finds one more, gently."
+      },
+      "failure": {
+        "text": "The pebble sets off a tile you were standing next to.",
+        "hit": "light"
+      }
+    }
+  ]
+}

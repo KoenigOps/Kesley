@@ -1,0 +1,45 @@
+<%- include('partials/header', { ownSide: true, title: 'Privacy requests' }) %>
+<%- include('partials/shell-open') %>
+<%# /privacy delete with ticket data: staff confirm or deny (with a reason the member is shown); nobody answering for 30
+    days carries it out. Answered requests stay until Manage Server deletes them. %>
+<p class="crumbs"><a href="/servers/<%= guild.id %>/tickets"><%- icon('back') %> Ticket Management</a></p>
+<h1 class="page-title">Privacy requests</h1>
+<p class="muted small">When a member uses <code>/privacy delete</code> and has ticket data here, everything else is deleted at once and their tickets wait for you. <b>Confirm</b> deletes their kept files and replaces their name with “A former member” in the transcripts (staff replies stay); their open tickets are closed first. <b>Deny</b> needs a reason, which they are shown. The member’s legal right to have their data erased can limit what you may deny: you decide and give a reason, and the server owner knows the server’s obligations.</p>
+<p class="muted small"><%= place ? 'New requests are also posted in #' + place + '.' : 'No channel is set for requests (Tickets → Kept files and privacy requests) and there is no log channel: new requests only show here and in Needs attention.' %></p>
+<% if (!rows.length) { %>
+  <div class="card"><p class="muted">No privacy requests.</p></div>
+<% } else { %>
+  <ul class="preq-list">
+    <% rows.forEach(function (r) { %>
+      <li class="card preq-row" id="req-<%= r.id %>">
+        <div class="row-between"><b><%= r.user_name ? '@' + r.user_name : 'A former member' %> <span class="muted small"><%= r.user_id %></span></b>
+          <span class="pill <%= r.state === 'waiting' ? 'pill-warn' : r.state === 'denied' ? 'pill-closed' : 'pill-on' %>"><%= r.stateText %></span></div>
+        <p class="small">Asked <time data-ts="<%= r.created_at %>"><%= new Date(r.created_at).toUTCString() %></time><% if (r.state === 'waiting') { %> · carried out by itself <time data-ts="<%= r.due_at %>"><%= new Date(r.due_at).toUTCString() %></time> if nobody answers<% } else { %> · answered <time data-ts="<%= r.answered_at %>"><%= new Date(r.answered_at).toUTCString() %></time><%= r.answered_name ? ' by @' + r.answered_name : '' %><% } %></p>
+        <% if (r.ticketLabels.length) { %><p class="small">Tickets they opened: <%= r.ticketLabels.join(', ') %></p><% } %>
+        <% if (r.wroteLabels.length) { %><p class="small">Other tickets they wrote in: <%= r.wroteLabels.join(', ') %></p><% } %>
+        <% if (r.files) { %><p class="small">Files they posted: <%= r.files %></p><% } %>
+        <% if (r.reason) { %><p class="small"><b>Reason:</b> <%= r.reason %></p><% } %>
+        <% if (r.state === 'waiting' && mayAnswer) { %>
+          <div class="preq-actions">
+            <form method="post" action="/servers/<%= guild.id %>/privacy-requests/confirm" class="inline-form" data-no-unsaved>
+              <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= r.id %>">
+              <button class="btn btn-small btn-danger-solid" type="submit" data-confirm="Confirm this privacy request? Their open tickets are closed, their kept files deleted and their name replaced in the transcripts. This can’t be undone.">✅ Confirm</button>
+            </form>
+            <form method="post" action="/servers/<%= guild.id %>/privacy-requests/deny" class="preq-deny" data-no-unsaved>
+              <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= r.id %>">
+              <label class="field"><span class="small">Reason for denying (the member is shown it)</span><textarea name="reason" rows="2" minlength="3" maxlength="500" required></textarea></label>
+              <button class="btn btn-small btn-ghost" type="submit">✋ Deny</button>
+            </form>
+          </div>
+        <% } else if (r.state !== 'waiting' && manager) { %>
+          <form method="post" action="/servers/<%= guild.id %>/privacy-requests/delete" class="inline-form" data-no-unsaved>
+            <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= r.id %>">
+            <button class="btn btn-small btn-ghost" type="submit" data-confirm="Delete this answered request from the list?">Delete from the list</button>
+          </form>
+        <% } %>
+      </li>
+    <% }) %>
+  </ul>
+<% } %>
+<%- include('partials/shell-close') %>
+<%- include('partials/footer') %>

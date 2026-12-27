@@ -1,0 +1,89 @@
+{
+  "id": "painted_three",
+  "name": "The Painted Three",
+  "kind": "puzzle",
+  "picture": "puzzle-door",
+  "slot": "room",
+  "depth": [
+    3,
+    9
+  ],
+  "weight": 2,
+  "text": "Three portraits hang over a shut gate: a knight, a cook and a thief, with a lever under each. A plaque between them sets the terms.",
+  "riddles": [
+    {
+      "text": "“The knight’s scroll says: the cook has the key. The cook’s says: I do not have it. The thief’s says: the cook tells the truth. Only one of the three scrolls is true. Pull the lever of the one who has the key.”",
+      "answers": [
+        "The cook",
+        "The knight",
+        "The thief"
+      ],
+      "right": 0
+    },
+    {
+      "text": "“The gate opens for the one who is neither the tallest nor the shortest. The knight is taller than the thief. The cook is shorter than the thief. Pull that one’s lever.”",
+      "answers": [
+        "The thief",
+        "The knight",
+        "The cook"
+      ],
+      "right": 0
+    },
+    {
+      "text": "“Somebody ate the pie. Only the thief tells the truth. The knight says: the cook ate it. The cook says: the knight is right. The thief says: one of those two ate it, and not the one who was accused. Pull the pie-eater’s lever.”",
+      "answers": [
+        "The knight",
+        "The cook",
+        "The thief"
+      ],
+      "right": 0
+    },
+    {
+      "text": "“Together the three of us are eighty years old in paint. The knight was painted twenty years before the thief. The cook is as old as the thief. How old is the cook’s portrait?”",
+      "answers": [
+        "Twenty years",
+        "Thirty years",
+        "Forty years"
+      ],
+      "right": 0
+    }
+  ],
+  "solved": {
+    "text": "The gate rattles up. The portraits look impressed, except the thief, who is doing sums about you.",
+    "loot": "small",
+    "tags": [
+      "door"
+    ]
+  },
+  "wrong": {
+    "text": "Wrong. The portraits pelt you with painted fruit that turns out to be very real, and the gate creaks up out of pity.",
+    "hit": "light",
+    "floor1": true,
+    "tags": [
+      "door"
+    ]
+  },
+  "choices": [
+    {
+      "id": "climb",
+      "type": "skill",
+      "label": "Climb over the gate",
+      "emoji": "🤸",
+      "roll": {
+        "skill": "acrobatics",
+        "dc": 13
+      },
+      "success": {
+        "text": "Over the top. The knight’s portrait disapproves of the whole business."
+      },
+      "partial": {
+        "text": "Over the top, and down the far side faster than planned.",
+        "hit": "light"
+      },
+      "failure": {
+        "text": "The spikes on top are also very real.",
+        "hit": "medium"
+      }
+    }
+  ]
+}

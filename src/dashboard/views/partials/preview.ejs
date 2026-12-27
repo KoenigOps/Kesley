@@ -1,0 +1,18 @@
+<%#
+  A live preview of the message these settings make, drawn in the browser by /static/preview.js with the Discord-style
+  renderer of the Create event preview (/static/dcmock.js). Params: kind (see src/dashboard/previews.js), hint (optional).
+  It shows Discord's own colours, not the site theme. Without scripts it says where to look instead; nothing here is a form
+  field.
+%>
+<% var pvBase = typeof previewBase === 'function' ? previewBase() : {}; %>
+<div class="pv" data-preview="<%= kind %>" data-pv="<%= JSON.stringify(pvBase) %>" data-nodirty>
+  <div class="pv-head">
+    <span class="row-label" id="pv-<%= kind %>-title">Preview</span>
+    <span class="muted small"><%= typeof hint !== 'undefined' && hint ? hint : 'How it will look in Discord. Sample names; nothing is sent.' %></span>
+  </div>
+  <div class="pv-tabs" role="tablist" aria-label="Which message to preview" hidden></div>
+  <div class="ev-mock pv-body" data-pv-body aria-live="polite" aria-labelledby="pv-<%= kind %>-title">
+    <p class="pv-off">The preview is drawn by the page’s script. Without scripts, use the test button (or post it) to see the real message.</p>
+  </div>
+  <ul class="pv-warn" data-pv-warn role="status" aria-live="polite" hidden></ul>
+</div>

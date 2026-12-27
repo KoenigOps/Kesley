@@ -1,0 +1,42 @@
+<%- include('partials/header', { ownSide: true, title: 'Event templates · ' + guild.name }) %>
+<%- include('partials/guild-top', { crumb: true }) %>
+<%# Event templates. A template is an event's whole setup without its start time; a sign-up preset holds only the buttons. ⭐
+    = your favourites, first in your lists (also /event create template:). %>
+<div class="layout">
+  <%- include('partials/sidebar', { current: 'events' }) %>
+  <div class="module-page">
+    <div class="module-head">
+      <h1 class="page-title"><a href="/servers/<%= guild.id %>/m/events" class="crumb-link">Events</a> / Templates</h1>
+      <span class="badge"><%= moduleOn ? 'module is on' : 'module is off' %></span>
+    </div>
+    <p class="muted module-desc"><b>A template is a whole event without its start time</b>: title, description, length, place, channel, the sign-up buttons (with their caps), who can sign up, when sign-ups close, the repeat, the attendee role, the notifications, the discussion thread and a cover. Make an event from it with <code>/event create template:</code> (your options win) or on the Create event page. <b>A sign-up preset holds only the buttons.</b></p>
+    <% if (!moduleOn) { %><div class="notice">The Events module is <b>off</b>. <a href="/servers/<%= guild.id %>/m/events">Switch it on</a> so members can sign up.</div><% } %>
+
+    <%- include('partials/ev-tabs', { active: 'templates', templateCount: list.length }) %>
+
+    <section class="panel">
+      <div class="row-between"><h2 class="panel-title">Templates (<%= list.length %> of <%= max %>)</h2>
+        <a class="btn btn-small" href="/servers/<%= guild.id %>/events/new?saveAs=1#tpl-save">New template</a></div>
+      <p class="muted small">Make one from the Create event form (<b>Save as template</b>) or from an event (Manage events → the event → <b>Save as template</b>). ⭐ marks your own favourites: they come first for you.</p>
+      <% if (!list.length) { %>
+        <%- include('partials/empty', { ic: 'clock', title: 'No templates yet', text: 'Fill in the <a href="/servers/' + guild.id + '/events/new">Create event</a> form and click <b>Save as template</b>, or save one from an event on Manage events.' }) %>
+      <% } else { %>
+      <ul class="tpl-list">
+        <% list.forEach(function (t) { %><li class="tpl-item">
+          <form method="post" action="/servers/<%= guild.id %>/events/templates/fav" class="tpl-star"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= t.id %>">
+            <button class="icon-btn" type="submit" aria-pressed="<%= t.fav ? 'true' : 'false' %>" aria-label="<%= t.fav ? 'Remove ' + t.name + ' from your favourites' : 'Star ' + t.name + ' as a favourite' %>" title="<%= t.fav ? 'Favourite (click to remove)' : 'Star as a favourite' %>"><%= t.fav ? '⭐' : '☆' %></button></form>
+          <div class="tpl-main">
+            <b><%= t.name %></b><span class="muted small"> · “<%= t.data.title || 'no title' %>”<%= t.line ? ' · ' + t.line : '' %><%= t.channelName ? ' · #' + t.channelName : '' %></span>
+          </div>
+          <div class="tp-actions">
+            <a class="btn btn-small" href="/servers/<%= guild.id %>/events/new?template=<%= t.id %>">Use</a>
+            <a class="btn btn-small btn-ghost" href="/servers/<%= guild.id %>/events/new?template=<%= t.id %>&edit=1">Edit</a>
+            <form method="post" action="/servers/<%= guild.id %>/events/templates/delete" data-confirm="Delete the template “<%= t.name %>”? Events made with it stay."><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= t.id %>"><button class="btn btn-small btn-ghost">Delete</button></form>
+          </div>
+        </li><% }) %>
+      </ul>
+      <% } %>
+    </section>
+  </div>
+</div>
+<%- include('partials/footer') %>

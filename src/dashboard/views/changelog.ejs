@@ -1,0 +1,82 @@
+<%- include('partials/header', { side: true, title: 'What’s new' }) %>
+<%#
+  The newest version is open, the older ones are folded closed (native <details>, so it works without scripts). A jump
+  list of every version (a folding list of links, also without scripts) and, with scripts, a search box that shows the
+  versions with a match and opens them, Expand all / Collapse all, and an address like /changelog#1.0.0-26-dec-2026 opens
+  that version (also after the headings got their short names; the new address is
+  /changelog#1.0.0-hello-i-m-kesley-26-dec-2026).
+%>
+<div class="changelog">
+  <p class="crumbs"><a href="<%= user ? "/servers" : "/" %>" data-history-back>← Back</a></p>
+  <div class="prose cl-body cl-head"><%- head %></div>
+  <div class="cl-tools">
+    <input type="search" class="cl-filter" placeholder="Search what’s new…" aria-label="Search what’s new">
+    <span class="cl-fold-btns">
+      <button type="button" class="btn btn-small btn-ghost" data-cl-all="open">Expand all</button>
+      <button type="button" class="btn btn-small btn-ghost" data-cl-all="close">Collapse all</button>
+    </span>
+  </div>
+  <details class="cl-jump">
+    <summary>Jump to a version <span class="muted small">(<%= versions.length %>)</span></summary>
+    <nav class="cl-jump-list" aria-label="Versions">
+      <% versions.forEach(function (v) { %><a class="btn btn-small btn-ghost" href="#<%= v.id %>" data-cl-jump="<%= v.id %>"><%= v.title.split(' · ').slice(0, v.title.split(' · ').length > 2 ? 2 : 1).join(' · ') %></a><% }) %>
+    </nav>
+  </details>
+  <p class="muted small cl-none" hidden>Nothing found. Try another word.</p>
+  <div class="prose cl-body cl-list"><%- html %></div>
+</div>
+<script nonce="<%= typeof nonce !== 'undefined' ? nonce : '' %>">
+  (function () {
+    var list = document.querySelector('.cl-list');
+    if (!list) return;
+    var vers = Array.prototype.slice.call(list.querySelectorAll('.cl-ver'));
+    var box = document.querySelector('.cl-filter');
+    var none = document.querySelector('.cl-none');
+    var jump = document.querySelector('.cl-jump');
+    var texts = vers.map(function (d) { return d.textContent.toLowerCase(); });
+    var openFor = function (id) {
+      // A heading carries its short name now, so an address made before (#1.0.0-26-dec-2026) finds its version by the number
+      var h = id && (document.getElementById(id) || (/^\d+\.\d+\.\d+-/.test(id) ? list.querySelector('h2[id^="' + id.split('-')[0] + '-"]') : null));
+      var d = h && h.closest ? h.closest('.cl-ver') : null;
+      if (!d) return null;
+      d.style.display = '';
+      d.open = true;
+      return d;
+    };
+    var fromHash = function () {
+      var d = openFor(decodeURIComponent(String(location.hash || '').slice(1)));
+      if (d) d.scrollIntoView({ block: 'start' });
+    };
+    fromHash();
+    window.addEventListener('hashchange', fromHash);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-cl-jump]'), function (a) {
+      a.addEventListener('click', function (ev) {
+        var id = a.getAttribute('data-cl-jump');
+        var d = openFor(id);
+        if (!d) return;
+        ev.preventDefault(); // the list closes first, so the version does not move away after the jump
+        if (jump) jump.open = false;
+        try { history.replaceState(null, '', '#' + id); } catch (e) { /* the jump still works */ }
+        d.scrollIntoView({ block: 'start' });
+      });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-cl-all]'), function (b) {
+      b.addEventListener('click', function () {
+        var open = b.getAttribute('data-cl-all') === 'open';
+        vers.forEach(function (d) { if (d.style.display !== 'none') d.open = open; });
+      });
+    });
+    if (box) box.addEventListener('input', function () {
+      var q = box.value.toLowerCase().trim();
+      var found = 0;
+      vers.forEach(function (d, n) {
+        var hit = !q || texts[n].indexOf(q) !== -1;
+        d.style.display = hit ? '' : 'none';
+        if (q) d.open = hit; else d.open = n === 0; // an empty box: back to the newest version open
+        if (hit) found++;
+      });
+      if (none) none.hidden = !q || found > 0;
+    });
+  })();
+</script>
+<%- include('partials/footer') %>

@@ -1,0 +1,29 @@
+<%#
+  The links to the public pages: Home, Commands, Prefix commands, What's new, Status, Privacy, Terms. Shown as the side
+  menu of the public pages and, inside a folding group, in the side menu of a server. The page you are on is marked. `as` =
+  'group' wraps the links in a folding group (the server side menu).
+%>
+<%
+  var smPath = typeof reqPath !== 'undefined' && reqPath ? reqPath : '';
+  var smView = typeof reqView !== 'undefined' ? reqView : '';
+  var smLinks = [
+    { href: '/', icon: 'home', label: 'Home', on: smPath === '/' },
+    { href: '/commands', icon: 'terminal', label: 'Commands', on: smPath === '/commands' && smView !== 'prefix', view: 'slash' },
+    { href: '/commands?view=prefix', icon: 'type', label: 'Prefix commands', on: smPath === '/commands' && smView === 'prefix', view: 'prefix' },
+    { href: '/changelog', icon: 'spark', label: 'What’s new', on: smPath === '/changelog' },
+    { href: '/status', icon: 'activity', label: 'Status', on: smPath === '/status' },
+    { href: '/privacy', icon: 'lock', label: 'Privacy', on: smPath === '/privacy' },
+    { href: '/terms', icon: 'file', label: 'Terms', on: smPath === '/terms' }
+  ];
+  var smGroup = typeof as !== 'undefined' && as === 'group';
+%>
+<% if (smGroup) { %>
+<details class="side-sec side-site" data-key="site"<%- smLinks.some(function (l) { return l.on; }) ? ' open data-current' : '' %>>
+  <summary title="About the bot"><span class="side-gic"><%- icon('home') %></span><span class="side-group">About the bot</span><span class="side-count"><%= smLinks.length %></span><%- icon('chevron', 'side-chev') %></summary>
+<% } else { %>
+<nav class="side-top side-site" aria-label="Pages about the bot">
+<% } %>
+  <% smLinks.forEach(function (l) { %>
+    <a href="<%= l.href %>" class="side-link<%= l.on ? ' current' : '' %>" data-name="<%= l.label.toLowerCase() %>" title="<%= l.label %>"<%- l.view ? ' data-site-view="' + l.view + '"' : '' %><%- l.on ? ' aria-current="page"' : '' %>><%- icon(l.icon) %><span><%= l.label %></span></a>
+  <% }) %>
+<% if (smGroup) { %></details><% } else { %></nav><% } %>

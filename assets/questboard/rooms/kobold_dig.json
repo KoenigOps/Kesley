@@ -1,0 +1,111 @@
+{
+  "id": "kobold_dig",
+  "name": "The Kobold Dig",
+  "kind": "camp",
+  "picture": "goblin-camp",
+  "slot": "room",
+  "depth": [
+    2,
+    7
+  ],
+  "weight": 3,
+  "text": "Pickaxes ring in a side tunnel where kobolds are digging for something, arguing in squeaks. A cart of ore and oddments stands unwatched. Mostly unwatched.",
+  "choices": [
+    {
+      "id": "raid",
+      "type": "sneak",
+      "label": "Raid the cart",
+      "emoji": "🤫",
+      "roll": {
+        "skill": "stealth",
+        "dc": 12
+      },
+      "success": {
+        "text": "You take the pick of the cart and they never look up.",
+        "loot": "medium"
+      },
+      "partial": {
+        "text": "One handful, then a squeak of alarm.",
+        "loot": "small"
+      },
+      "failure": {
+        "text": "A thrown pickaxe handle is still a pickaxe handle.",
+        "hit": "light"
+      }
+    },
+    {
+      "id": "fight",
+      "type": "fight",
+      "label": "Scatter them",
+      "emoji": "⚔️",
+      "roll": {
+        "attack": 12
+      },
+      "success": {
+        "text": "Kobolds do not like fair fights. They leave the cart and take the tunnel.",
+        "loot": "medium",
+        "tags": [
+          "defeat:kobold:3"
+        ]
+      },
+      "partial": {
+        "text": "They go, throwing things as they run.",
+        "loot": "medium",
+        "hit": "light",
+        "tags": [
+          "defeat:kobold:3"
+        ]
+      },
+      "failure": {
+        "text": "Kobolds do not like fair fights, so this is not one.",
+        "hit": "medium"
+      }
+    },
+    {
+      "id": "ask",
+      "type": "talk",
+      "label": "Ask what they dig for",
+      "emoji": "💬",
+      "roll": {
+        "skill": "persuasion",
+        "dc": 11
+      },
+      "success": {
+        "text": "A lost drum, it turns out. You find it under the cart in a moment, and they pay you in ore.",
+        "loot": "medium"
+      },
+      "partial": {
+        "text": "They tell you at length. You leave knowing a great deal about drums."
+      },
+      "failure": {
+        "text": "Trade secrets! They chase you out.",
+        "hit": "light"
+      }
+    },
+    {
+      "id": "worksong",
+      "type": "talk",
+      "label": "Lead their work song",
+      "emoji": "🥁",
+      "only": [
+        "bard"
+      ],
+      "roll": {
+        "skill": "performance",
+        "dc": 10
+      },
+      "success": {
+        "text": "They dig twice as fast to your beat, strike what they were after, and vote you a share of the cart.",
+        "loot": "medium"
+      },
+      "partial": {
+        "text": "They like the tune and tip you from the cart. Kobolds tip small.",
+        "loot": "small"
+      },
+      "failure": {
+        "text": "They prefer their own version, and say so with pebbles.",
+        "hit": "light"
+      }
+    }
+  ]
+}
