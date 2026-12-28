@@ -830,7 +830,8 @@ input[type=text], input[type=number], input[type=search], input[type=url], input
 
 /* multi-select pickers match the inputs */
 .picker { border-radius: var(--radius-sm); background: var(--input); overflow: hidden; }
-.picker-filter { min-height: 44px; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+.picker-filter { border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+input[type].picker-filter { min-height: 44px; } /* stronger than the rule for every text field above */
 .picker-list { padding: 6px; }
 .picker-item { border-radius: 8px; padding: 6px 8px; }
 
