@@ -15,6 +15,7 @@
     { href: '/privacy', icon: 'lock', label: 'Privacy', on: smPath === '/privacy' },
     { href: '/terms', icon: 'file', label: 'Terms', on: smPath === '/terms' }
   ];
+  if (typeof selfHost === 'function' && selfHost()) smLinks.push({ href: '/self-host', icon: 'download', label: 'Host it yourself', on: smPath === '/self-host' });
   var smGroup = typeof as !== 'undefined' && as === 'group';
 %>
 <% if (smGroup) { %>

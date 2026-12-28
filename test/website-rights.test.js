@@ -10,7 +10,7 @@ const { S } = bot;
 
 /** Open to everybody, or to everybody who is logged in. They show nothing of a server that the server didn't make public. */
 const PUBLIC = ['/', '/demo/:name.png', '/quickstart', '/quickstart/members', '/quickstart/admins', '/login', '/callback', '/logout', '/servers', '/giveaway/:id(\\d+)', '/event/:id(\\d+)', '/event/:id(\\d+)/cover', '/calendar/:guildId(\\d+)', '/calendar/:guildId(\\d+)/me',
-  '/feeds/:token([A-Za-z0-9_-]{32}).ics', '/event/:id(\\d+)/fav', '/tf/:file(\\d+)/:exp(\\d+)/:sig', '/me/tickets/:id(\\d+)', '/me/tickets/:id(\\d+)/raw', '/t/:token', '/commands', '/appeal/:guildId', '/verify/:guildId', '/leaderboard/:guildId', '/privacy', '/terms', '/find/site.json', '/changelog',
+  '/feeds/:token([A-Za-z0-9_-]{32}).ics', '/event/:id(\\d+)/fav', '/tf/:file(\\d+)/:exp(\\d+)/:sig', '/me/tickets/:id(\\d+)', '/me/tickets/:id(\\d+)/raw', '/t/:token', '/commands', '/appeal/:guildId', '/verify/:guildId', '/leaderboard/:guildId', '/privacy', '/terms', '/self-host', '/find/site.json', '/changelog',
   '/look/custom/:id.css', '/static/themes.css', '/look', '/themes', '/themes/new', '/themes/preview', '/themes/save', '/themes/copy', '/themes/:id', '/themes/:id/delete', '/themes/:id/use', '/me', '/og/site.png', '/og/:kind/:key.png', '/server/:key', '/status', '/faq/:key'];
 /** Only for the person who runs the bot. */
 const HOST = /^\/(owner|bot-status)(\/|$)/;

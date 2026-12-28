@@ -33,7 +33,7 @@ const TEXT = {
 /** Two link buttons, these words, no emoji. */
 const BUTTONS = [{ label: 'Commands', path: '/commands' }, { label: 'Quick start', path: '/quickstart' }];
 /** The home page and the site's own public pages (their own preview was the generic one). */
-const PAGES = new Set(['/', '/commands', '/quickstart', '/quickstart/members', '/quickstart/admins', '/changelog', '/privacy', '/terms']);
+const PAGES = new Set(['/', '/commands', '/quickstart', '/quickstart/members', '/quickstart/admins', '/changelog', '/privacy', '/terms', '/self-host']);
 /**
  * Discord and the common chat and social apps; no search engines. Matched anywhere in the User-Agent, any case.
  * (iMessage sends "facebookexternalhit … Twitterbot"; Signal sends "WhatsApp".)

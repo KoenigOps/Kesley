@@ -44,6 +44,7 @@ All of them are optional, and most are free. Put the key in `.env` and [restart]
 | `SAPLING_API_KEY` | a second opinion for `/aicheck`, from [Sapling](https://sapling.ai) |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET` | a check against robots on the verification page, from [Cloudflare](https://dash.cloudflare.com) |
 | `CAT_API_KEY`, `NASA_API_KEY` | more cat and space pictures a day. Both work without a key |
+| `SELF_HOST_URL` | a page "Host it yourself" on your website, with links to the guides: the address of the code, like `https://github.com/KoenigOps/kesley`. Empty = no such page |
 | `ERROR_WEBHOOK_URL`, `ALERT_WEBHOOK_URL` | the bot's errors, or its security alerts, also in a Discord channel |
 
 Each of these services sees what the bot sends it. [privacy.md](privacy.md) says what that is.

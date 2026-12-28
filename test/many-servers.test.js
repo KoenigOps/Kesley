@@ -132,3 +132,16 @@ describe('terms and privacy', () => {
   });
   it('no page of a server keeps that button from being private: “approve first” shows none to a visitor', async () => { guard().setMode('approved'); assert.doesNotMatch((await bot.site.visitor().get('/')).html, /oauth2\/authorize|invite-note/); });
 });
+
+describe('the page “Host it yourself”', () => {
+  const set = (v) => { if (v === null) delete process.env.SELF_HOST_URL; else process.env.SELF_HOST_URL = v; };
+  it('isn’t there, and nothing leads to it, until SELF_HOST_URL has an address', async () => {
+    const v = bot.site.visitor();
+    for (const bad of [null, '', 'soon', 'http://example.org/x', 'javascript:alert(1)', 'https://me:secret@example.org/x']) { set(bad); assert.equal((await v.get('/self-host')).status, 404, String(bad)); assert.doesNotMatch((await v.get('/')).html, /self-host/); }
+  });
+  it('then says what somebody needs, with links to guides that exist', async () => {
+    set('https://github.com/KoenigOps/kesley.git/'); const v = bot.site.visitor(); const page = await v.get('/self-host'); assert.equal(page.status, 200); assert.match(page.html, /Host it yourself/); assert.match(page.html, /git clone https:\/\/github\.com\/KoenigOps\/kesley\.git</); assert.match((await v.get('/')).html, /href="\/self-host"/);
+    const guides = [...page.html.matchAll(/href="https:\/\/github\.com\/KoenigOps\/kesley\/blob\/main\/(docs\/[^"#]+)"/g)].map((m) => m[1]); assert.ok(guides.length >= 8, guides.join()); for (const g of guides) assert.ok(require('node:fs').existsSync(require('node:path').join(__dirname, '..', g)), g);
+    set('https://code.example.org/bot'); const other = (await v.get('/self-host')).html; assert.match(other, /href="https:\/\/code\.example\.org\/bot"/); assert.doesNotMatch(other, /blob\/main|git clone|GitHub/); set(null);
+  });
+});

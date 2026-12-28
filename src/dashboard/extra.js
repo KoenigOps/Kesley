@@ -635,6 +635,13 @@ module.exports = function registerExtra(app, ctx) {
     // Questboard is a module every server can switch on, so its paragraph always shows
     res.render('privacy', { contact: process.env.CONTACT || null, days: require('../serverdata').days(), backupDays: require('../backup').keepCount(), fixers: require('../linkfix').ownerRows().filter((x) => x.on).map((x) => x.host), fixerSites: require('../linkfix').siteNames() }); // fixers
   });
+  // only there when SELF_HOST_URL is filled in (src/selfhost.js)
+  app.get('/self-host', (req, res, next) => {
+    const H = require('../selfhost');
+    const url = H.url();
+    if (!url) return next();
+    return res.render('self-host', { url, github: new URL(url).hostname === 'github.com', guide: (f) => H.guide(f, url), clone: H.clone(url), botName: require('../identity').name(client) });
+  });
   app.get('/terms', (req, res) => res.render('terms', { contact: process.env.CONTACT || null, botName: require('../identity').name(client), days: require('../serverdata').days() }));
 
   return { commandList };

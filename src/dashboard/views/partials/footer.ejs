@@ -3,7 +3,7 @@
 </div>
 <% } %>
 </main>
-<footer class="footer meta-row"><a href="/changelog" title="What’s new">Version <%= typeof botVersion !== 'undefined' ? botVersion : '?' %></a><% if (typeof access !== 'undefined' && access) { %><span>Changes apply right away</span><% } %><a href="/status">Status</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></footer>
+<footer class="footer meta-row"><a href="/changelog" title="What’s new">Version <%= typeof botVersion !== 'undefined' ? botVersion : '?' %></a><% if (typeof access !== 'undefined' && access) { %><span>Changes apply right away</span><% } %><a href="/status">Status</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><% if (typeof selfHost === 'function' && selfHost()) { %><a href="/self-host">Host it yourself</a><% } %></footer>
 <%# The channel, role and emoji pickers, on a server's own pages only (before app.js, which leaves their lists alone) %>
 <% if (typeof previewUsed === 'function' && previewUsed()) { var pvv = typeof botVersion !== 'undefined' && botVersion ? '?v=' + encodeURIComponent(botVersion) : ''; %><script nonce="<%= typeof nonce !== 'undefined' ? nonce : '' %>" src="/static/dcmock.js<%= pvv %>"></script><script nonce="<%= typeof nonce !== 'undefined' ? nonce : '' %>" src="/static/preview.js<%= pvv %>" defer></script><% } %>
 <%# Not on a view-only page: its fields are switched off, so there is nothing to pick %>

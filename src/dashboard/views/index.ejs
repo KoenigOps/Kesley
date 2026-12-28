@@ -88,7 +88,7 @@
     <% faq.forEach(function (q) { %>
       <details class="faq"><summary><%= q[0] %></summary><p><%- q[1] %></p></details>
     <% }) %>
-    <p class="site-sub">More: <a href="/commands">all commands</a>, <a href="/changelog">what's new</a>, <a href="/privacy">privacy</a>, <a href="/terms">terms</a>.</p>
+    <p class="site-sub">More: <a href="/commands">all commands</a>, <a href="/changelog">what's new</a>, <a href="/privacy">privacy</a>, <a href="/terms">terms</a><% if (typeof selfHost === 'function' && selfHost()) { %>, <a href="/self-host">host it yourself</a><% } %>.</p>
   </section>
 </div>
 <%- include('partials/footer') %>
