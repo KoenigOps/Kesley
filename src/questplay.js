@@ -78,7 +78,7 @@ function createModal(cls, keep = {}) {
 async function pickClass(i) {
   const cls = i.values?.[0];
   if (!Object.hasOwn(R.CLASSES, cls)) return i.reply(eph('Pick one of the six classes.', 'warning'));
-  if (!forEyes(i, Q.activeCampaign(i.guildId))) return i.reply(eph(NONE, 'warning'));
+  // nothing is read before the pop-up is there (it can't wait); create() asks whether the campaign is still theirs to see
   return i.showModal(createModal(cls));
 }
 async function announceJoin(i, c, ch, back) {
