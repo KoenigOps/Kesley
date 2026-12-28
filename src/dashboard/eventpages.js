@@ -626,6 +626,7 @@ module.exports = function registerEventPages(app, {
         const id = b.do === 'template-update' && /^\d+$/.test(String(b.templateId || '')) ? Number(b.templateId) : null;
         const before = id ? T.get(g.id, id) : null;
         if (id && !before) throw Object.assign(new Error('That template doesn’t exist any more.'), { expose: true });
+        attRoleFor(req, b.attRole, before?.data?.attRole);
         const saved = T.save(g.id, { id, name: b.templateName || before?.name, data: web().templateFromForm(g, b), by: req.session.user.id });
         const t = T.get(g.id, saved);
         history.record(g.id, req.session.user, 'Events', [`${before ? 'Changed' : 'Made'} the event template “${t.name}”${T.summary(t) ? `: ${T.summary(t)}` : ''}`]);

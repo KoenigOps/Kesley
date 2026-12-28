@@ -1430,7 +1430,11 @@ async function templateCreate(i, tpl, { tz, own, startsAt }) {
   const role = i.options.getRole?.('role');
   if (role) b.role = role.id === i.guildId ? '' : role.id;
   const att = i.options.getRole?.('attendee_role');
-  if (att) b.attRole = att.id;
+  if (att) { // the same check as without a template: only a role this member may hand out
+    const bad = ER.roleProblem(i.guild, i.guild.roles?.cache?.get?.(att.id) || att, i.member);
+    if (bad) return i.reply(priv(`❌ ${bad}`));
+    b.attRole = att.id;
+  }
   put('attRoleAt', str('attendee_role_at'));
   // the channel: the template's (when the bot can post there), else the Events channel, else here
   const tplCh = i.guild.channels.cache.get(String(b.channel || ''));

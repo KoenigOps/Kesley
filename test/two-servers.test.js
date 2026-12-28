@@ -44,6 +44,10 @@ describe('a role with staff rights', () => {
   it('rights that everybody has anyway don’t make one', () => { const U = bot.src('util.js'); const role = (bits, all) => ({ permissions: { has: (p) => (bits & p) === p }, guild: { roles: { everyone: { permissions: { has: (p) => (all & p) === p } } } } }); const ping = 1n << 17n; assert.equal(U.isStaffRole(role(ping, 0n)), true); assert.equal(U.isStaffRole(role(ping, ping)), false); });
   it('not through an event, nor through buttons', async () => {
     bot.settings('events', { managerRole: ROLES.red }); await bot.change('anna', { roles: ['red'] }); const a = await bot.command('anna', 'event create', { title: 'Mine', when: 'tomorrow 20:00', attendee_role: ROLES.mods }, { anyway: true }); assert.match(a.text, /staff permissions/); assert.equal(has('anna', ROLES.mods), false);
+    // the same role through a template: when it is saved on the website, and when the command adds the role to one
+    const v = await helper({ mg_events: 'edit' }); const T = bot.src('eventtemplates.js'); const form = { do: 'template', templateName: 'Sneaky', title: 'Mine', startsAt: '', channel: bot.ch('general'), attRole: ROLES.mods }; await v.post(`/servers/${S}/events/new`, form); assert.equal(T.find(S, 'Sneaky'), null);
+    await v.post(`/servers/${S}/events/new`, { ...form, templateName: 'Plain', attRole: '' }); assert.ok(T.find(S, 'Plain'), 'a template without one is saved');
+    const t = await bot.command('anna', 'event create', { template: 'Plain', when: 'tomorrow 20:00', attendee_role: ROLES.mods }, { anyway: true }); assert.match(t.text, /staff permissions/); await back(); await bot.change('anna', { roles: ['red'] });
     const b = await bot.command('anna', 'buttonroles', { title: 'Pick', role1: ROLES.mods }, { anyway: true }); assert.match(b.text, /staff permissions/); await bot.change('anna', { roles: ['member'] }); bot.settings('events', { managerRole: null });
   });
 });
