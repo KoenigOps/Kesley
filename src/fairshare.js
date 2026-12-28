@@ -26,11 +26,12 @@ const several = () => (client?.guilds?.cache?.size || 0) > 1;
 const OUTSIDE = { short: { n: 300, ms: 10 * 60e3 }, long: { n: 2000, ms: 24 * 3600e3 } };
 const asked = perServer(new Map()); // server → { short: { at, n }, long: { at, n } }
 function askOutside(id, at = Date.now()) {
-  if (!id || !several()) return null;
+  const profiles = require('./profileapp').isPlace(id); // everybody who uses the bot from their profile, together
+  if (!id || (!several() && !profiles)) return null;
   const mine = asked.get(String(id)) || {};
   for (const [k, { n, ms }] of Object.entries(OUTSIDE)) {
     if (!mine[k] || at - mine[k].at >= ms) mine[k] = { at, n: 0 };
-    if (mine[k].n >= n) return `⏳ This server has asked the outside services very often. It can go on <t:${Math.ceil((mine[k].at + ms) / 1000)}:R>.`;
+    if (mine[k].n >= n) return `⏳ ${profiles ? 'People have' : 'This server has'} asked the outside services very often. It can go on <t:${Math.ceil((mine[k].at + ms) / 1000)}:R>.`;
   }
   for (const k of Object.keys(OUTSIDE)) mine[k].n += 1;
   asked.set(String(id), mine);

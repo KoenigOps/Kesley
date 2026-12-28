@@ -180,6 +180,7 @@ function switchesView(client, note = '') {
       `**Maintenance**: ${s.maintenance.on ? 'on' : 'off'}${s.maintenance.message ? `\n-# “${clip(s.maintenance.message, 120)}”` : ''}`,
       `**Commands switched off everywhere**: ${s.disabledCommands.length ? clip(s.disabledCommands.map((c) => `/${c}`).join(' '), 400) : 'none'}`,
       `**Protect the bot owner**: ${s.protectBotOwner ? 'on' : 'off'}\n-# When on, nobody else can use uwulock, fake ban, joke names, pranks or perks on you, in any server. Off by default.`,
+      `**Commands on your profile**: ${s.profileCommands ? 'on' : 'off'}\n-# When on, everybody can add ${require('./profileapp').names().length} picture and fun commands to their own Discord account and use them without the bot in the server. Off by default.`,
     ].join('\n')),
     'sep',
     nav('switches'),
@@ -191,6 +192,7 @@ function switchesView(client, note = '') {
     actions(
       button('o:cmdsoff:0', 'Switch commands off…'),
       button('o:pbo', s.protectBotOwner ? 'Bot owner protection off' : 'Bot owner protection on', s.protectBotOwner ? ButtonStyle.Success : ButtonStyle.Secondary),
+      button('o:prof', s.profileCommands ? 'Profile commands off' : 'Profile commands on', s.profileCommands ? ButtonStyle.Success : ButtonStyle.Secondary),
     ),
   ], { note });
 }
@@ -397,6 +399,11 @@ async function handle(i, args) {
       const on = guard.setProtectBotOwner(!guard.settings().protectBotOwner);
       guard.log(on ? 'bot owner protection on' : 'bot owner protection off', null, '(via Discord)');
       return done(switchesView(client, on ? 'You are protected now: nobody else can use uwulock, fake ban, joke names, pranks or perks on you.' : 'Bot owner protection is off: moderators and perks can target you like any member.'));
+    }
+    case 'prof': { // commands on people's own profile (src/profileapp.js)
+      const on = guard.setProfileCommands(!guard.settings().profileCommands);
+      guard.log(on ? 'commands on profiles on' : 'commands on profiles off', null, '(via Discord)');
+      return done(switchesView(client, (await require('./profileapp').tell(client, on))[1]));
     }
     case 'cmdsoff': return done(cmdsOffView(client, Number(a) || 0));
     case 'cmdsel': {

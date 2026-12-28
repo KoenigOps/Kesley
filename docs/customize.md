@@ -22,6 +22,17 @@ Every server chooses for itself. On the website: **Manage** at the server, then 
 
 After a change in `.env`, [restart the bot](looking-after-it.md#restarting). The website shows the bot's own picture from Discord. While it has none, you see Kesley's.
 
+### Commands on your profile
+People can add the bot to their own Discord account and use its picture tools and small fun commands everywhere: in servers it isn't in, and in private messages. It keeps nothing of that. This is off until you switch it on:
+
+1. https://discord.com/developers/applications → your application → **Installation** → **Installation Contexts**: tick **User Install** and save.
+2. **Owner panel → Settings → Commands on your profile → Switch on.** The page then shows the address to share, and the home page gets a button. Does it say that Discord refused it? Then step 1 isn't saved.
+3. Try it yourself with that address. Don't you see the commands? Press Ctrl+R in Discord once.
+
+Does Discord say to somebody else that they can't add it? Then switch **Public Bot** on (**Bot**, at the same place). Nobody can add the bot to a server that way as long as **Who can add the bot** says "Only servers I approve": it leaves again at once. (Not tried yet on the real Discord: whether **Public Bot** may stay off.)
+
+Without a [word file](#the-word-file) everything that repeats typed text stays off here too. `DEV_GUILD_ID` must be empty. Which commands they are stands at the top of `src/profileapp.js`.
+
 ### Texts
 Many messages are yours to write: the welcome message, level-ups, tickets, and more. They are on the page of their module, with a line that says which `{placeholders}` you can use, like `{user}`. **Custom Commands** makes whole commands of your own (`!rules`) and automatic answers, without code.
 

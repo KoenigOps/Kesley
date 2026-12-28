@@ -16,6 +16,7 @@ const sharedAutocomplete = require('./autocomplete');
 const confirmButtons = require('./confirm');
 const ack = require('./ack'); // a button answered too late (10062) is expected, not a bot error
 const guard = require('./guard');
+const profileapp = require('./profileapp'); // commands on people's own profile
 const alerts = require('./alerts');
 const merged = require('./merged');
 const { isEnabled, makePrivate, runCommand, friendlyError, moduleOfUse } = require('./commandrun');
@@ -125,6 +126,8 @@ client.on(Events.InteractionCreate, async (interaction) => {
   return fairshare.forServer(interaction.guildId, () => slow.run(() => ack.nameOf(interaction), () => onInteraction(interaction)));
 });
 async function onInteraction(interaction) {
+  // Used from somebody's own profile, not from a server that has the bot: a way of its own (src/profileapp.js)
+  if (profileapp.here(interaction, client)) return profileapp.run(interaction, client);
   if (!interaction.inGuild()) {
     // A few buttons live in DMs (e.g. ticket ratings): customId "module:action:..."
     if (interaction.isButton() || interaction.isModalSubmit()) {
@@ -301,6 +304,24 @@ client.on(Events.GuildRoleUpdate, (before, after) => {
   alerts.alert('adminRole', 'The bot got Administrator', `In **${after.guild.name}** the role **${after.name}** (which the bot has) now has **Administrator**. The bot doesn’t need it; remove it if you can.`, { key: `admin:${after.guild.id}`, every: 24 * 3600e3, level: 'warning' });
 });
 
+/**
+ * Sends the commands to Discord. Also after the owner switched "Commands on your profile" on or off, because the list says of
+ * every command where it may be used (src/profileapp.js mark()). Discord refuses that when the application isn't open for it
+ * ("User Install" in the Developer Portal); then every command goes for servers only, and `noProfile` says so.
+ */
+async function registerCommands(c) {
+  const body = registration.serialize(client.commands.map((e) => e.command.data));
+  const send = (list) => c.application.commands.set(list, config.devGuildId || undefined);
+  if (config.devGuildId) return registration.register(send, body); // a list for one server has no places in it
+  const result = await registration.register(send, profileapp.mark(body));
+  if (!profileapp.on() || (!result.error && !result.left.length)) return result;
+  const second = await registration.register(send, profileapp.mark(body, false));
+  if (second.error || second.left.length > result.left.length) return result;
+  if (second.left.length < result.left.length || result.error) console.error('Discord did not take the commands for people\'s profiles. In the Developer Portal: Installation → Installation Contexts → User Install.');
+  return { ...second, noProfile: true };
+}
+client.registerCommands = () => registerCommands(client);
+
 // ---------- Ready ----------
 client.once(Events.ClientReady, async (c) => {
   console.log(`Logged in as ${c.user.tag} in ${c.guilds.cache.size} server(s) — bot version ${config.version}`);
@@ -321,9 +342,8 @@ client.once(Events.ClientReady, async (c) => {
   // Commands exist in ONE place only (either global, or in the dev server), so they never show twice.
   // The list is checked and logged exactly as Discord receives it. When Discord refuses a command, that one is left out
   // (and named in the log) and the rest is registered.
-  const body = registration.serialize(client.commands.map((e) => e.command.data));
   const where = config.devGuildId ? `commands in dev server ${config.devGuildId}` : 'global commands';
-  const result = await registration.register((list) => c.application.commands.set(list, config.devGuildId || undefined), body);
+  const result = await registerCommands(c);
   for (const l of result.left) console.error(`Command left out: ${l.name}: ${l.reason}`);
   if (result.error) {
     const err = result.error;

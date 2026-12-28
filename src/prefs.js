@@ -115,6 +115,8 @@ function isStaff(member) {
  * switched "Are you sure?" questions off).
  */
 async function checkOthers(i, key, others, { label = KEYS[key].label.toLowerCase() } = {}) {
+  // Used from a profile: people say in a server whether they take part, so outside one nobody has said yes
+  if (require('./profileapp').isPlace(i.guildId)) return { ok: false, message: `That only works in a server that has the bot: there everybody chooses with \`/preferences\` whether they take part in ${label}.` };
   if (!isIn(i.guildId, i.user.id, key)) {
     return { ok: false, message: `You opted out of ${label}, so you can’t use them on others either. Use \`/preferences\` to opt in.` };
   }

@@ -131,6 +131,8 @@ function createApp(client, opts = {}) {
   app.set('views', path.join(__dirname, 'views'));
   // <%- icon('ticket') %> draws a line icon from the sprite in partials/header.ejs
   app.locals.themeList = require('../themes').pickerList(); // the theme picker in the options panel
+  app.locals.profileLink = () => require('../profileapp').link(); // "Add to your profile", while the owner has it on
+  app.locals.profileNames = () => require('../profileapp').names();
   app.locals.selfHost = () => Boolean(require('../selfhost').url()); // is there a page "Host it yourself"?
   app.locals.fmt = require('../fmt'); // kept number formatters for the views (fmt.num)
   app.locals.icon = (name, extra) => `<svg class="ic${extra ? ' ' + extra : ''}" aria-hidden="true"><use href="#i-${String(name).replace(/[^a-z0-9-]/g, '')}"/></svg>`;

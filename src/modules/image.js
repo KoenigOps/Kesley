@@ -595,11 +595,11 @@ const sub = {
       const mineCustom = CT.choicesFor(i.user.id, i.guildId);
       const all = [...themes.THEMES, ...mineCustom.own, ...mineCustom.server];
       const found = typed ? all.find((t) => t.slug === typed.toLowerCase() || t.name.toLowerCase() === typed.toLowerCase()) : null;
-      if (typed && !found) return i.reply(eph(`“${typed.slice(0, 40)}” isn’t a theme. Start typing and pick one from the list, or make your own: ${MAKE_HINT}.`, 'warning'));
+      if (typed && !found) return i.reply(eph(`“${typed.slice(0, 40)}” isn’t a theme. Start typing and pick one from the list${require('../profileapp').isPlace(i.guildId) ? '' : `, or make your own: ${MAKE_HINT}`}.`, 'warning'));
       theme = found ? found.slug : require('../siteprefs').cardTheme(i.user.id) || themes.DEFAULT;
     }
     // The theme picker of /image filter gets a hint line to the theme maker (an option can't hold a button)
-    return run(i, { ...pic, name: `${pic.name}_${name}${theme ? `_${theme}` : ''}`, note: name === 'gradmap' ? [pic.note, `-# Make your own theme for the gradient map: ${MAKE_HINT}.`].filter(Boolean).join('\n') : pic.note, work: (img, job) => T.filter(img, name, { strength, now: Date.now(), timeZone, theme, animate: askedFormat(i) === 'gif' }, job) });
+    return run(i, { ...pic, name: `${pic.name}_${name}${theme ? `_${theme}` : ''}`, note: name === 'gradmap' && !require('../profileapp').isPlace(i.guildId) ? [pic.note, `-# Make your own theme for the gradient map: ${MAKE_HINT}.`].filter(Boolean).join('\n') : pic.note, work: (img, job) => T.filter(img, name, { strength, now: Date.now(), timeZone, theme, animate: askedFormat(i) === 'gif' }, job) });
   },
   async distort(i) {
     const pic = pictureOf(i); if (pic.error) return i.reply(eph(pic.error, 'warning'));

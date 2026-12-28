@@ -12,6 +12,7 @@
  *  - Switched-off commands: off in every server.
  *  - Blocked users: can't use commands, buttons or the website.
  *  - Command rate limit: one person can't flood the bot with commands.
+ *  - Commands on your profile (src/profileapp.js): on or off. Off by default.
  *  - Bot owner protection: when on, Troll & locks can't target OWNER_ID in any server. Off by default.
  *
  * Without OWNER_ID in .env nobody could approve servers, so the approve list is not enforced then.
@@ -76,6 +77,8 @@ const readSettings = () => ({
   disabledCommands: json('owner.disabledCommands', []).filter((c) => /^[\w-]{1,32}$/.test(c)),
   // Off unless the bot owner switched it on in the owner panel
   protectBotOwner: getState('owner.protectBotOwner') === '1',
+  // Commands on people's own profile (src/profileapp.js): off unless the bot owner switched them on
+  profileCommands: getState('owner.profileCommands') === '1',
 });
 const settings = () => {
   if (!kept) kept = readSettings();
@@ -93,6 +96,11 @@ function setMaintenance(on, message) {
 /** Only the owner panel (website and /owner) calls this, and both check OWNER_ID first. */
 function setProtectBotOwner(on) {
   setState('owner.protectBotOwner', on ? '1' : '0');
+  return Boolean(on);
+}
+/** The commands have to be sent to Discord again after this (client.registerCommands). */
+function setProfileCommands(on) {
+  setState('owner.profileCommands', on ? '1' : '0');
   return Boolean(on);
 }
 function setDisabledCommands(names, known) {
@@ -219,10 +227,11 @@ function stopped(interaction, ruleName) {
   if (isBlockedUser(userId)) return { text: 'You can’t use this bot.', type: 'error' };
   const s = settings();
   if (s.maintenance.on) return { text: `🛠️ The bot is in maintenance right now.${s.maintenance.message ? ` ${s.maintenance.message}` : ' Please try again later.'}`, type: 'warning' };
-  if (interaction.guildId && require('./serverdata').busy(interaction.guildId)) return { text: '🧹 Everything I kept of this server is being deleted right now. Try again in a minute.', type: 'warning' };
-  const row = interaction.guildId ? getServer(interaction.guildId) : null;
+  const server = require('./profileapp').isPlace(interaction.guildId) ? null : interaction.guildId; // used from a profile: no server
+  if (server && require('./serverdata').busy(interaction.guildId)) return { text: '🧹 Everything I kept of this server is being deleted right now. Try again in a minute.', type: 'warning' };
+  const row = server ? getServer(server) : null;
   if (row?.paused) return { text: `⏸️ The bot is paused in this server.${row.pause_reason ? ` ${row.pause_reason}` : ''}`, type: 'warning' };
-  if (interaction.guildId && !allowedIn(interaction.guildId)) return { text: 'This bot isn’t available in this server.', type: 'error' };
+  if (server && !allowedIn(server)) return { text: 'This bot isn’t available in this server.', type: 'error' };
   // ruleName = the old command name for a merged sub-command, so a switch-off keeps working
   for (const name of [interaction.commandName, ruleName]) {
     if (name && s.disabledCommands.includes(name)) return { text: `/${name} is switched off by the bot owner for now.`, type: 'warning' };
@@ -250,7 +259,7 @@ function check(interaction, ruleName) {
 }
 
 module.exports = {
-  ownerId, isOwner, settings, enforcing, setMode, setMaintenance, setDisabledCommands, setProtectBotOwner,
+  ownerId, isOwner, settings, enforcing, setMode, setMaintenance, setDisabledCommands, setProtectBotOwner, setProfileCommands,
   getServer, listServers, upsertServer, setStatus, setPaused, isPaused, allowedIn, syncServers,
   isBlockedUser, listBlockedUsers, blockUser, unblockUser, log, recentLog, check, stopped, tooFast, _hits: hits, _warned: warned,
   _forget: () => { kept = null; }, // tests that write a switch around setState()

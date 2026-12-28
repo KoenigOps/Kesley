@@ -91,8 +91,13 @@ const perServerNow = new Map(); // server → its jobs, the running one too
 let waiting = 0; // jobs in all, the running one too
 let working = false;
 const BUSY = 'I’m busy making other pictures. Try again in a few seconds.';
-/** Is there no room for one more? Every server has its own places, so a busy server leaves room for the others. */
-const isFull = () => waiting > LIMITS.maxAll || (perServerNow.get(serverNow()) || 0) > LIMITS.maxWaiting;
+/**
+ * Is there no room for one more? Every server has its own places, so a busy server leaves room for the others. People who use
+ * the bot from their profile (src/profileapp.js) have one picture at a time each, and half of the places together.
+ */
+const onProfiles = () => [...perServerNow].reduce((n, [k, jobs]) => n + (String(k).startsWith('profile:') ? jobs : 0), 0);
+const profileFull = () => String(serverNow()).startsWith('profile:') && (perServerNow.has(serverNow()) || onProfiles() >= LIMITS.maxAll / 2);
+const isFull = () => waiting > LIMITS.maxAll || profileFull() || (perServerNow.get(serverNow()) || 0) > LIMITS.maxWaiting;
 /**
  * Runs fn(job) when it's this job's turn. job.check() throws when the time is up and lets the bot breathe.
  * Every picture job of the whole bot goes through here, one at a time (stills too): pictures cost memory. A job that finds

@@ -460,6 +460,8 @@ module.exports = {
         const bad = badText(i, o1, o2);
         if (bad) return i.reply(bad);
         const q = o1 ? [o1, o2] : wyrQuestion(i.guildId);
+        // From a profile there is no vote: the bot can't come back to a message in a server it isn't in
+        if (require('../profileapp').isPlace(i.guildId)) return i.reply({ embeds: [embed(COLORS.primary).setTitle('Would you rather…').setDescription(`🅰️ **${q[0]}**\n\nor\n\n🅱️ **${q[1]}**`)] });
         const minutes = Math.max(1, Math.min(1440, Number(settingsOf(i.guildId).wyrMinutes) || 60));
         const poll = { message_id: '', a: q[0], b: q[1], ends_at: Date.now() + minutes * 60e3, closed: 0 };
         await i.reply({ ...wyrView(poll), allowedMentions: { parse: [] } });

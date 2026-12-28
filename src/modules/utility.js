@@ -655,7 +655,7 @@ module.exports = {
       sameAs: 'avatar',
       async execute(i) {
         const user = i.targetUser;
-        const member = i.targetMember?.id ? i.targetMember : await i.guild.members.fetch(user.id).catch(() => null);
+        const member = i.targetMember?.id ? i.targetMember : await i.guild?.members.fetch(user.id).catch(() => null); // no server when used from a profile
         return i.reply(avatarView(user, member, 'user', i.user.id));
       },
     },

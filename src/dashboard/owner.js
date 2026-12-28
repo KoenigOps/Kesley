@@ -140,6 +140,7 @@ module.exports = function registerOwner(app, { client, requireAuth, checkCsrf, i
       translation: tab === 'settings' ? require('../apibudget').ownerSummary(client) : { backend: null, topServers: [] },
       wordFile: require('../slurs').status(),
       wordParts: require('../slurs').parts(),
+      profileApp: { link: require('../profileapp').link(), commands: require('../profileapp').names() },
       linkSites: tab === 'settings' ? require('../linkfix').ownerRows() : [],
     });
   });
@@ -156,6 +157,15 @@ module.exports = function registerOwner(app, { client, requireAuth, checkCsrf, i
       flash(req, 'success', 'The link fixer’s sites are saved. They count from the next link.');
     }
     back(res, 'settings', '#link-fixer');
+  });
+
+  // ---------- commands on people's own profile (src/profileapp.js) ----------
+  app.post('/owner/profile-commands', requireAuth, ownerOnly, checkCsrf, async (req, res) => {
+    const on = guard.setProfileCommands(req.body.on === 'on');
+    guard.log(on ? 'commands on profiles on' : 'commands on profiles off', null, '');
+    const [type, text] = await require('../profileapp').tell(client, on);
+    flash(req, type, text);
+    back(res, 'settings', '#profile-commands');
   });
 
   // ---------- who may add the bot ----------

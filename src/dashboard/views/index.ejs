@@ -9,6 +9,7 @@
       <div class="site-actions">
         <a class="btn btn-lg" href="<%= user ? '/servers' : '/login' %>"><%= user ? 'Open my servers' : 'Log in with Discord' %></a>
         <% if (inviteUrl) { %><a class="btn btn-lg btn-ghost" href="<%= inviteUrl %>">Add to a server</a><% } %>
+        <% if (profileLink()) { %><a class="btn btn-lg btn-ghost" href="<%= profileLink() %>">Add to your profile</a><% } %>
         <a class="btn btn-lg btn-ghost" href="/commands">All commands</a>
       </div>
       <% if (inviteUrl) { %><%- include('partials/invite-note') %><% } %>
@@ -26,6 +27,13 @@
     </figure>
     </div>
   </section>
+
+  <% if (profileLink()) { %>
+  <section class="site-features" id="profile">
+    <h2>Also without a server</h2>
+    <p class="site-sub">Add <%= name %> to your own Discord account, and its picture tools and small fun commands go wherever you go: every server, and your private messages. <b><%= profileNames().join(', ') %></b>. Nobody has to invite the bot, and it keeps nothing about you for them. In a server that switched off apps from outside, only you see the answers.</p>
+  </section>
+  <% } %>
 
   <%- include('partials/explainer') %>
 

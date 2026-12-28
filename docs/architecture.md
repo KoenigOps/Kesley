@@ -74,6 +74,7 @@ The program is one, the servers are many. These files see to it that they don't 
 |---|---|
 | `src/guard.js` | who may use the bot: servers that wait, are paused or blocked, people who are blocked |
 | `src/fairly.js` | work that comes back goes round the servers, each in a lane of its own |
+| `src/profileapp.js` | commands used from somebody's own profile, where the bot isn't in the server: a way of their own, before `guard.js` |
 | `src/fairshare.js` | shares of what all servers use: outside services, making pictures, copying files |
 | `src/apibudget.js` | the shares of the translation allowance |
 | `src/serverdata.js`, `src/servermem.js` | everything of one server, deleted: in the database and in memory |

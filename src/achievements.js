@@ -60,7 +60,7 @@ function finders(guildId) {
 
 /** Saves the unlock and pays. Returns the info, or null when it was already found / switched off / the module is off. */
 function record(guildId, userId, key) {
-  if (!LIST[key] || !on(guildId) || !userId) return null;
+  if (!LIST[key] || require('./profileapp').isPlace(guildId) || !on(guildId) || !userId) return null;
   const a = info(guildId, key);
   if (a.off || !groupOn(guildId, key)) return null;
   const res = db.prepare('INSERT OR IGNORE INTO achievements (guild_id, user_id, key, unlocked_at) VALUES (?, ?, ?, ?)').run(guildId, userId, key, Date.now());

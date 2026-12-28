@@ -316,6 +316,17 @@ html[data-a11y-size] .own-row .tp-actions { grid-column: 1 / -1; justify-content
       <% } %>
     </section>
 
+    <section class="panel" id="profile-commands">
+      <h2 class="panel-title">Commands on your profile</h2>
+      <p class="muted small">People add the bot to their own Discord account and use a few commands everywhere, also in servers the bot isn’t in and in private messages: <%= profileApp.commands.join(', ') %>. The bot keeps nothing of it. In the Developer Portal your application needs <b>Installation → Installation Contexts → User Install</b>.</p>
+      <% if (profileApp.link) { %><p class="small">The address to share: <a href="<%= profileApp.link %>" style="overflow-wrap:anywhere"><%= profileApp.link %></a></p><% } %>
+      <form method="post" action="/owner/profile-commands">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <input type="hidden" name="on" value="<%= s.profileCommands ? 'off' : 'on' %>">
+        <button class="btn<%= s.profileCommands ? ' btn-ghost' : '' %>" type="submit"><%= s.profileCommands ? 'Switch off' : 'Switch on' %></button>
+      </form>
+    </section>
+
     <form class="panel" method="post" action="/owner/link-fixer" id="link-fixer">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
       <h2 class="panel-title">Link fixer</h2>

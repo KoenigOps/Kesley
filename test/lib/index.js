@@ -116,6 +116,8 @@ class Answer {
 }
 
 // ------------------------------------------------------------------------------------------------------- the bot
+/** Where bot.profile = 'server' | 'dm' does things: the bot isn't there. */
+const ELSEWHERE = { server: '700000000000007777', channel: '700000000000007778' };
 class Bot {
   constructor(options) {
     this.options = options; this.clock = clock; this.chance = chance; this.outside = outside; this.discord = discord;
@@ -293,11 +295,19 @@ async settle(ms = 20) {
   // ---- commands, buttons, menus, pop-ups
   _send(who, kind, type, data, { channel = 'general', message = null } = {}) {
     const userId = this.id(who); const c = discord.state.channels.get(message ? message.channel_id : this.ch(channel)); const id = discord.newId(); const inServer = Boolean(c.guild_id); const m = inServer ? this.server.members.get(userId) : null;
-    if (inServer) assert.ok(m, `${who} is not in the server`);
+    if (inServer && !this.profile) assert.ok(m, `${who} is not in the server`);
     if (!this.flood) { this.src('guard.js')._hits.clear(); this.src('guard.js')._warned.clear?.(); } // a test is faster than the flood limit lets a member be; bot.flood = true keeps the limit
     const i = { id, token: `t${id}`, kind, userId, channelId: c.id, message, answered: false, thinking: false, hidden: false, original: null, followUps: [], shown: [], deleted: [], modal: null, choices: null };
     discord.state.interactions.set(i.token, i);
     const g = this.server;
+    if (this.profile) { // used from somebody's own profile: in a server the bot isn't in ('server') or in their private messages ('dm')
+      const away = this.profile === 'server'; const at = { id: ELSEWHERE.channel, type: away ? 0 : 1, name: 'elsewhere' }; const me = discord.copy(discord.state.users.get(userId));
+      if (data.guild_id) delete data.guild_id;
+      discord.packet('INTERACTION_CREATE', { id, application_id: discord.BOT, token: i.token, version: 1, type, data, channel_id: at.id, channel: at, locale: 'en-US', entitlements: [], authorizing_integration_owners: { 1: userId }, context: away ? 0 : 2, attachment_size_limit: 10485760, app_permissions: '0',
+        ...(away ? { guild_id: ELSEWHERE.server, guild: { id: ELSEWHERE.server, locale: 'en-US', features: [] }, guild_locale: 'en-US', member: { user: me, roles: [], joined_at: new Date().toISOString(), deaf: false, mute: false, flags: 0, permissions: '8' } } : { user: me }),
+        ...(message ? { message: { ...discord.copy(discord.clean(message)), channel_id: at.id, flags: message.flags } } : {}) });
+      return i;
+    }
     discord.packet('INTERACTION_CREATE', { id, application_id: discord.BOT, token: i.token, version: 1, type, data, channel_id: c.id, channel: discord.copy(discord.isThread(c) ? { ...c, members: undefined } : c), locale: 'en-US', entitlements: [], authorizing_integration_owners: { 0: inServer ? g.id : userId }, context: inServer ? 0 : 1, attachment_size_limit: 10485760,
       ...(inServer ? { guild_id: g.id, guild: { id: g.id, locale: 'en-US', features: [] }, guild_locale: 'en-US', app_permissions: String(discord.rightsOf(g, discord.BOT, c)), member: { ...discord.rawMember(g, m), permissions: String(discord.rightsOf(g, userId, c)) } } : { user: discord.copy(discord.state.users.get(userId)), app_permissions: '0' }),
       ...(message ? { message: { ...discord.copy(discord.clean(message)), flags: message.flags } } : {}) });
@@ -443,4 +453,4 @@ function useCode(pick = () => ({}), { words = ['zebra', '=okapi'], env = {} } = 
 /** Tests that take long: only in the full run (npm run test:full), or by name (npm run test:one). */
 const slow = process.env.TEST_FULL ? {} : { skip: 'only in the full run (npm run test:full)' };
 
-module.exports = { useBot, useCode, describe, it, before, after, beforeEach, assert, slow, wait, textOf, partsOf, PEOPLE, CHANNELS, ROLES, S, SRC, ROOT, P, clock, chance, outside, discord };
+module.exports = { ELSEWHERE, useBot, useCode, describe, it, before, after, beforeEach, assert, slow, wait, textOf, partsOf, PEOPLE, CHANNELS, ROLES, S, SRC, ROOT, P, clock, chance, outside, discord };
