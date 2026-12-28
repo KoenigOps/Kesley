@@ -13,7 +13,7 @@ const { cleanAccess, can, MAX_RULES } = require('./access');
 const http = require('../httpevents');
 const tp = require('../ticketpanels');
 const history = require('./history');
-const { reportError } = require('../errors');
+const { reportError, said } = require('../errors');
 const { getForms, questionLabel } = require('../forms');
 const themes = require('../themes');
 
@@ -113,7 +113,7 @@ module.exports = function registerServerSettings(app, {
         flash(req, status >= 200 && status < 300 ? 'success' : 'error', `Saved. Test event sent: your address answered with status ${status}.`);
       } catch (err) {
         if (!err.expose) reportError('http events › test', err, g);
-        flash(req, 'error', `Saved, but the test failed: ${err.message}`);
+        flash(req, 'error', `Saved, but the test failed: ${said(err)}`);
       }
     } else flash(req, 'success', on(b.enabled) && url ? 'HTTP events saved and switched on.' : 'HTTP events saved.');
     back(req, res, 'http');
@@ -143,14 +143,14 @@ module.exports = function registerServerSettings(app, {
         }
       }
       await g.members.editMe(edit).catch((err) => {
-        throw expose(err.code === 50013 ? 'The bot needs the Change Nickname permission.' : String(err.message || err).slice(0, 200));
+        throw expose(err.code === 50013 ? 'The bot needs the Change Nickname permission.' : said(err).slice(0, 200));
       });
       saveSystem(g, { personalizer: { nick, bio } });
       history.record(g.id, req.session.user, 'Bot personalizer', [`Name “${nick || 'default'}”${edit.avatar !== undefined ? ', avatar changed' : ''}${edit.banner !== undefined ? ', banner changed' : ''}`]);
       flash(req, 'success', 'Saved. Discord may take a minute to show the new look everywhere.');
     } catch (err) {
       if (!err.expose) reportError('personalizer', err, g);
-      flash(req, 'error', `That didn’t work: ${err.message}`);
+      flash(req, 'error', `That didn’t work: ${said(err)}`);
     }
     back(req, res, 'personalizer');
   });
@@ -250,7 +250,7 @@ module.exports = function registerServerSettings(app, {
       history.record(g.id, req.session.user, 'Giveaways', [`${name === 'end' ? 'Ended' : 'Rerolled'} “${row.prize}” on the website`]);
     } catch (err) {
       if (!err.expose) reportError(`giveaways › ${name} (website)`, err, g);
-      flash(req, 'error', `That didn’t work: ${err.message}`);
+      flash(req, 'error', `That didn’t work: ${said(err)}`);
     }
     res.redirect(`/servers/${g.id}/giveaways`);
   });

@@ -143,7 +143,7 @@
 
       <% if (ann) { %>
         <h3>From the announcements <span class="badge"><%= plan.ann.length %> people</span></h3>
-        <% if (ann.error) { %><div class="flash flash-error" role="alert"><%- ann.error.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/<#(\d+)>/g, function (m, id) { var ch = channels.find(function (x) { return x.id === id; }); return '#' + (ch ? ch.name.replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }) : id); }) %></div>
+        <% if (ann.error) { %><div class="flash flash-error" role="alert"><%- ann.error.replace(/[&"']|<(?!#\d+>)/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/<#(\d+)>/g, function (m, id) { var ch = channels.find(function (x) { return x.id === id; }); return '#' + (ch ? ch.name.replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }) : id); }) %></div>
         <% } else { %>
           <p class="muted small">Read <%= num(ann.read) %> messages<%= ann.capHit ? ' (the most it reads: older messages were not read)' : '' %><%= ann.stopped ? ' (stopped by you)' : '' %>; <%= num(ann.fromAuthor) %> were from that bot and <%= num(ann.lines) %> level-ups matched the wording (<%= ann.shapes.mention %> with a real mention, <%= ann.shapes.plain %> with a plain name). Members on the board keep the board’s level.</p>
           <% if (ann.misses.length) { %><details class="muted small"><summary>Messages from that bot that did not match the wording (<%= ann.misses.length %> shown)</summary><ul><% ann.misses.forEach(function (m) { %><li><code><%= m %></code></li><% }) %></ul><p>If these are level-ups, change the wording above and preview again.</p></details><% } %>

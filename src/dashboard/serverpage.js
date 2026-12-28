@@ -35,7 +35,7 @@ function cleanInvite(raw) {
 }
 /** Plain text of at most DESC_MAX characters (line breaks kept as spaces; control characters out). */
 function cleanDescription(raw) {
-  const t = String(raw ?? '').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').replace(/\s*\n\s*/g, ' ').replace(/[ \t]+/g, ' ').trim();
+  const t = String(raw ?? '').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim();
   const chars = [...t];
   return chars.length > DESC_MAX ? chars.slice(0, DESC_MAX).join('').trim() : t;
 }

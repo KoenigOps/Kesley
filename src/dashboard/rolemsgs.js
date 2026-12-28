@@ -2,7 +2,7 @@
 const { getSettings, setModuleSettings } = require('../db');
 const rr = require('../reactionroles');
 const history = require('./history');
-const { reportError } = require('../errors');
+const { reportError, said } = require('../errors');
 const { zonedToUtc, partsIn } = require('../timeparse');
 
 module.exports = function registerRoleMessages(app, {
@@ -69,7 +69,7 @@ module.exports = function registerRoleMessages(app, {
         note = ' and posted in Discord';
       } catch (err) {
         if (!err.expose) reportError('reaction roles › post', err, g);
-        flash(req, 'error', `Saved, but not posted: ${err.message}`);
+        flash(req, 'error', `Saved, but not posted: ${said(err)}`);
       }
     }
     const next = old ? messages.map((x) => (x.id === m.id ? m : x)) : [...messages, m].slice(0, 25);

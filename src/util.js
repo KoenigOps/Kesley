@@ -25,7 +25,7 @@ const DURATION_UNITS = {
  * A bare number has no unit, so it is not accepted ("10" could be seconds, minutes or days).
  */
 function parseDuration(input) {
-  const s = String(input ?? '').trim().toLowerCase().replace(/,/g, '.');
+  const s = String(input ?? '').slice(0, 300).trim().toLowerCase().replace(/,/g, '.'); // cut: thousands of digits in a row would take minutes to read
   if (!s) return null;
   const re = /(\d+(?:\.\d+)?)\s*([a-z]+)\s*(?:and\s*)?/g;
   let total = 0;

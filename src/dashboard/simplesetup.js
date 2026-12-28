@@ -12,7 +12,7 @@
  */
 const { MODULES, GROUPS, settingsToBody } = require('../schema');
 const { getSettings } = require('../db');
-const { reportError } = require('../errors');
+const { reportError, said } = require('../errors');
 const simple = require('../simplesetup');
 
 const { can } = require('./access');
@@ -84,7 +84,7 @@ module.exports = function registerSimpleSetup(app, { client, requireAuth, gate, 
       made = await simple.createChannels(g, name, sent.creates, sent.category, by);
     } catch (err) {
       if (!err.code && !err.status) reportError(`simple setup › ${name} › create channel`, err, g);
-      return show(req, res, name, { sent, status: 400, errors: [{ key: '', text: `The bot couldn’t make the new channel: ${String(err.message || err).slice(0, 160)}. Nothing was changed.` }] });
+      return show(req, res, name, { sent, status: 400, errors: [{ key: '', text: `The bot couldn’t make the new channel: ${String(said(err)).slice(0, 160)}. Nothing was changed.` }] });
     }
     // checked again after the channels were made: a second click or another admin may have been quicker
     if (getSettings(g.id)[name]?.enabled) {

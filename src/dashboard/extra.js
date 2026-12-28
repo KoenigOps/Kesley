@@ -407,6 +407,11 @@ module.exports = function registerExtra(app, ctx) {
       const { access, ...rest } = data.settings.system; // eslint-disable-line no-unused-vars
       data.settings = { ...data.settings, system: rest };
     }
+    // The address the events go to often holds a key, and these files are passed on: it stays here
+    if (data.settings.system) {
+      const { httpUrl, httpEnabled, ...rest } = data.settings.system; // eslint-disable-line no-unused-vars
+      data.settings = { ...data.settings, system: rest };
+    }
     // A server's own trivia questions are rows of a table, not settings: the file carries the approved ones beside the
     // settings (the questions only: never who suggested one), and an import adds them
     const rows = require('../listedit').tableExport(g.id);
@@ -564,6 +569,7 @@ module.exports = function registerExtra(app, ctx) {
     const list = (attempts.get(uid) || []).filter((t) => now - t < 10 * 60e3);
     list.push(now);
     attempts.set(uid, list);
+    if (attempts.size > 1000) for (const [k, l] of attempts) if (now - l.at(-1) > 10 * 60e3) attempts.delete(k);
     if (list.length > 6) return res.render('verify', { ...view, result: { ok: false, message: 'Too many tries. Wait 10 minutes and try again.' } });
 
     if (turnstile()) {
@@ -574,7 +580,7 @@ module.exports = function registerExtra(app, ctx) {
       if (!check.success) return res.render('verify', { ...view, result: { ok: false, message: 'The captcha check failed. Please try again.' } });
     }
     const mod = client.modules?.get('verify');
-    const result = mod ? await mod.verifyMember(guild, uid, 'website').catch((err) => ({ ok: false, message: err.message })) : { ok: false, message: 'Verification is not available.' };
+    const result = mod ? await mod.verifyMember(guild, uid, 'website').catch((err) => { require('../errors').reportError('verify › website', err, guild); return { ok: false, message: `That didn’t work: ${require('../errors').said(err)}` }; }) : { ok: false, message: 'Verification is not available.' };
     res.render('verify', { ...view, done: result.ok, result });
   });
 

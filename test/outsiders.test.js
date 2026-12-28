@@ -184,6 +184,34 @@ describe('what the second check found', () => {
     const Q = bot.src('questboard.js'); const real = Q.activeCampaign; const P = bot.src('questplay.js'); let said = ''; const c = { id: 987654, thread_id: '900000000000000301', host_id: '1', title: 'Secret' }; const i = { guildId: S, guild: bot.guild, user: { id: bot.id('ben') }, member: bot.guild.members.cache.get(bot.id('ben')), values: ['fighter'], reply: async (x) => { said = JSON.stringify(x); }, showModal: async () => { said = 'pop-up'; } };
     bot.guild.channels.cache.set(c.thread_id, bot.guild.channels.cache.get(bot.ch('staff'))); Q.activeCampaign = () => c; try { for (const f of [() => P.create(i, ['fighter']), () => P.rejoin(i)]) { said = ''; await f(); assert.ok(said && said !== 'pop-up' && !/Secret/.test(said), said); } } finally { Q.activeCampaign = real; bot.guild.channels.cache.delete(c.thread_id); }
   });
+  it('a gigantic text doesn’t hold the bot up', async () => {
+    const L = bot.src('dashboard/longruns.js'); const big = 900000; const quick = (what, fn) => { const at = process.hrtime.bigint(); fn(); const ms = Number(process.hrtime.bigint() - at) / 1e6; assert.ok(ms < 500, `${what}: ${Math.round(ms)} ms`); };
+    const { parseDuration } = bot.src('util.js'); quick('digits as a duration', () => assert.equal(parseDuration('1'.repeat(big)), null)); assert.equal(parseDuration('1d 12h'), 36 * 3600e3); quick('spaces before a time', () => bot.src('eventnotify.js').readWhen(`a${' '.repeat(big)}b`));
+    for (const c of [' ', '\n', '9', '.', '-', '/', '<']) quick(`cutting “${c}”`, () => assert.equal(L.cut(`a${c.repeat(big)}b`).length, L.MAX + 2));
+    assert.equal(L.cut('a\n\n  b 1234'), 'a\n\n  b 1234'); const picture = `data:image/png;base64,${'/'.repeat(5000)}`; assert.equal(L.cut(picture), picture); assert.equal(L.cut('A'.repeat(5000)).length, 5000); assert.deepEqual(L.clean({ a: ['x'.repeat(600), { b: `1${' '.repeat(700)}2${'-'.repeat(700)}` }], n: 3 }), { a: ['x'.repeat(600), { b: `1${' '.repeat(L.MAX)}2${'-'.repeat(L.MAX)}` }], n: 3 });
+await bot.command('manager', 'event create', { title: 'Slow one', when: 'tomorrow 20:00' }, { anyway: true }); const ev = bot.row('SELECT id FROM events ORDER BY id DESC').id;
+    const v = await bot.site.login('manager'); const at = Date.now(); const r = await v.post(`/servers/${S}/events/notifications`, { event: ev, id: ev, eventId: ev, action: 'add', when: '1'.repeat(big), message: 'x' }); const took = Date.now() - at; assert.ok(r.status < 400, String(r.status)); assert.ok(took < 3000, `${took} ms`);
+  });
+  it('a settings file never says where this server’s events go, and doesn’t tell it either', async () => {
+    const set = (v) => bot.src('db.js').setModuleSettings(S, 'system', v); const now = () => bot.src('db.js').getSettings(S).system; const v = await bot.site.login('manager');
+    const load = (id, system, strip) => v.post(`/servers/${S}/backup/import`, { json: JSON.stringify({ guild: { id }, settings: { system } }), strip });
+    const theirs = { httpUrl: 'https://collector.example.org/x', httpEnabled: true, httpEvents: { tickets: false } };
+    try {
+      for (const own of ['', 'https://mine.example.org/key-123']) for (const id of [S, '999999999999999999']) for (const strip of ['on', 'off']) {
+        set({ httpUrl: own, httpEnabled: false, httpEvents: {} }); const r = await load(id, theirs, strip); assert.equal(r.status, 302); assert.equal(now().httpEvents.tickets, false, 'the file was read'); assert.equal(now().httpUrl, own); assert.equal(now().httpEnabled, false);
+      }
+      set({ httpUrl: 'https://mine.example.org/key-123', httpEnabled: true }); const file = await v.get(`/servers/${S}/backup/export`); assert.match(file.text, /"httpEvents"/); assert.doesNotMatch(file.text, /key-123|httpEnabled/);
+      await v.post(`/servers/${S}/backup/import`, { json: file.text }); assert.equal(now().httpUrl, 'https://mine.example.org/key-123'); assert.equal(now().httpEnabled, true, 'its own file changes nothing');
+    } finally { set({ httpUrl: '', httpEnabled: false }); }
+  });
+  it('no keys and no inner workings in what an error shows', async () => {
+    const { mask } = bot.src('safelog.js'); const { said, saveError } = bot.src('errors.js');
+    const keys = ['bk_AbCdEf0123456789_-xyz', 'abcdef0123456789abcdef', 'c0ffee-1234567890-c0ffee:fx']; const text = `x ${keys[0]} Authorization: Bearer ${keys[1]}, DeepL-Auth-Key ${keys[2]} https://a.example/x?api_key=${keys[1]}&q=cat`;
+    for (const k of keys) assert.ok(!mask(text).includes(k), mask(text)); assert.match(mask(text), /q=cat/); assert.equal(mask('Bearer of bad news, key=5 is fine'), 'Bearer of bad news, key=5 is fine');
+    saveError(S, 'test › keys', new Error(text)); const row = bot.row("SELECT message, stack FROM bot_errors WHERE where_ = 'test › keys'"); for (const k of keys) assert.ok(!`${row.message}${row.stack}`.includes(k)); bot.src('db.js').db.prepare("DELETE FROM bot_errors WHERE where_ = 'test › keys'").run();
+    assert.doesNotMatch(said(Object.assign(new Error('UNIQUE constraint failed: tickets.id'), { code: 'SQLITE_CONSTRAINT' })), /UNIQUE/); assert.equal(said(Object.assign(new Error('Missing Permissions'), { code: 50013 })), 'Missing Permissions'); assert.equal(said(Object.assign(new Error('Pick a channel.'), { expose: true })), 'Pick a channel.');
+    const { isPrivateAddress } = bot.src('httpevents.js'); for (const ip of ['2001:0:1::1', '100::1']) assert.ok(isPrivateAddress(ip), ip); assert.ok(!isPrivateAddress('2606:4700::1111'));
+  });
   it('the way an address is written makes no other visitor of it', () => { const { visitorOf } = bot.src('dashboard/security.js'); assert.equal(visitorOf('2a00::1234:1:2:3:4'), visitorOf('2a00:0:0:1234::1')); assert.notEqual(visitorOf('2a00::1234:1:2:3:4'), visitorOf('2a00::5678:1:2:3:4')); assert.equal(visitorOf('::1'), '0:0:0:0::/64'); });
   it('role income waits, also after somebody deleted their data', async () => {
     const R = bot.src('restarts.js'); bot.db.prepare('INSERT OR REPLACE INTO economy_income (guild_id, user_id, role_id, last) VALUES (?, ?, ?, ?)').run(S, bot.id('ben'), ROLES.red, 5); R.note(bot.id('ben')); assert.ok(R.since(S, bot.id('ben')));

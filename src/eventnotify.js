@@ -39,7 +39,7 @@ const fail = (text) => ({ error: text });
  * "30m after" / "+30m" (after the start). Returns minutes relative to the start (negative = before) or { error }.
  */
 function readWhen(text) {
-  const t = String(text ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const t = String(text ?? '').slice(0, 300).trim().toLowerCase().replace(/\s+/g, ' ');
   if (!t) return fail('Say when it goes out: like 1d, 2h or 15m (before the start), “at start”, or “30m after”.');
   if (/^(at( the)? start|start|0|now|when it starts)$/.test(t)) return 0;
   let after = false;

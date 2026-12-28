@@ -8,7 +8,7 @@
 const { db, getSettings, setModuleSettings } = require('../db');
 const card = require('../rankcard');
 const history = require('./history');
-const { reportError } = require('../errors');
+const { reportError, said } = require('../errors');
 
 const ID = /^\d{17,20}$/;
 const arr = (v) => (Array.isArray(v) ? v : v === undefined || v === '' ? [] : [v]);
@@ -159,7 +159,7 @@ module.exports = function registerEngagement(app, {
       return res.redirect(`/servers/${g.id}/giveaways`);
     } catch (err) {
       if (!err.expose) reportError('giveaways › create (website)', err, g);
-      flash(req, 'error', `Not made: ${err.message}`);
+      flash(req, 'error', `Not made: ${said(err)}`);
       return res.redirect(`/servers/${g.id}/giveaways?new=1`);
     }
   });

@@ -3,7 +3,8 @@
  * to, which can hold a webhook's key: both are more than a log needs, and people paste their log somewhere to ask for help.
  * console.error() and console.warn() print an error as: where it happened, its number and state, and the address without keys.
  */
-const KEYS = [[/(webhooks\/\d+\/)[\w-]+/g, '$1…'], [/(interactions\/\d+\/)[^/\s"']+/g, '$1…'], [/\b[MNO][\w-]{22,28}\.[\w-]{5,8}\.[\w-]{25,}/g, '…']];
+const KEYS = [[/(webhooks\/\d+\/)[\w-]+/g, '$1…'], [/(interactions\/\d+\/)[^/\s"']+/g, '$1…'], [/\b[MNO][\w-]{22,28}\.[\w-]{5,8}\.[\w-]{25,}/g, '…'],
+  [/\bbk_[\w-]{8,}/g, 'bk_…'], [/\b(Bearer|DeepL-Auth-Key)(\s+)[\w.:~+/=-]{16,}/g, '$1$2…'], [/([?&](?:api_?key|auth_?key|key|token|secret|access_token)=)[^&\s"'#]+/gi, '$1…']];
 const mask = (text) => KEYS.reduce((t, [re, to]) => t.replace(re, to), String(text));
 
 function describe(err, depth = 0) {

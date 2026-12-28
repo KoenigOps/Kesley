@@ -181,7 +181,7 @@ module.exports = function registerThemeBuilder(app, { client, requireAuth, gate,
       const p = previewOf(t);
       res.setHeader('Cache-Control', 'no-store');
       return app.render('partials/theme-report', { ...res.locals, p, base: baseUrl(req) }, (err, html) => {
-        if (err) throw err;
+        if (err) { reportError('themes › preview (website)', err, req.guild || null); return res.headersSent ? undefined : res.status(500).json({ error: 'The preview couldn’t be made.' }); }
         res.json({ ...p, reportHtml: html, nameProblem: def.name ? CT.nameProblem(def.name.trim(), req.guild?.id || null) : null });
       });
     } catch (err) {

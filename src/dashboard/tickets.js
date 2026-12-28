@@ -13,7 +13,7 @@ const { ticketAnalytics, simpleDaily } = require('../ticketstats');
 const charts = require('./charts');
 const history = require('./history');
 const { canSeePanel, can, homeFor } = require('./access');
-const { reportError } = require('../errors');
+const { reportError, said } = require('../errors');
 const lists = require('../lists'); // saved filters, relative dates, CSV
 const L = require('./lists'); // the list piece
 
@@ -199,7 +199,7 @@ module.exports = function registerTickets(app, {
         flash(req, 'success', `Saved and posted in #${msg.channel.name}.${getSettings(g.id).tickets.enabled ? '' : ' Remember to switch the Tickets module on.'}`);
       } catch (err) {
         if (!err.expose) reportError('tickets › send panel', err, g);
-        flash(req, 'error', `Saved, but not posted: ${err.message}`);
+        flash(req, 'error', `Saved, but not posted: ${said(err)}`);
       }
     } else {
       flash(req, 'success', `“${p.name}” saved. Posted panel messages are being updated.`);
@@ -634,7 +634,7 @@ module.exports = function registerTickets(app, {
       flash(req, 'success', text);
     } catch (err) {
       if (!err.expose) reportError('tickets › close from website', err, g);
-      flash(req, 'error', `That didn’t work: ${err.message}`);
+      flash(req, 'error', `That didn’t work: ${said(err)}`);
     }
     res.redirect(`/servers/${g.id}/tickets${req.body.back ? `?${String(req.body.back).replace(/^\?/, '')}` : ''}`);
   });
@@ -651,7 +651,7 @@ module.exports = function registerTickets(app, {
       flash(req, 'success', text);
     } catch (err) {
       if (!err.expose) reportError(`tickets › ${name} from website`, err, g);
-      flash(req, 'error', `That didn’t work: ${err.message}`);
+      flash(req, 'error', `That didn’t work: ${said(err)}`);
     }
     return res.redirect(back);
   });
@@ -702,7 +702,7 @@ module.exports = function registerTickets(app, {
       }
     } catch (err) {
       reportError('tickets › related from website', err, g);
-      flash(req, 'error', `That didn’t work: ${err.message}`);
+      flash(req, 'error', `That didn’t work: ${said(err)}`);
     }
     return res.redirect(back);
   });
@@ -770,15 +770,9 @@ module.exports = function registerTickets(app, {
   app.get('/servers/:guildId/tickets/:id(\\d+)/raw', requireAuth, gateArea('mg_tickets'), (req, res) => {
     const t = transcriptFor(req);
     if (!t) return res.status(404).send('Not found');
-    // Framed by this website's own transcript page (X-Frame-Options DENY and frame-ancestors 'none' of every other page
-    // blocked the frame until now); kept files come from this website's /tf/ addresses
-    res.setHeader('Content-Security-Policy', `${require('./transcripts').SANDBOX}; frame-ancestors 'self'`);
-    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    if (req.query.download) res.setHeader('Content-Disposition', `attachment; filename="transcript-${String(t.channel || 'ticket').replace(/[^\w-]+/g, '_')}.html"`);
-    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
-    // A transcript kept as messages is made into its page now (files with fresh links); an old one as it was
-    res.type('html').send(t.format === 'v2' ? require('../transcriptstore').pageOf(t, { label: tp.labelFor(t, tp.digitsOf(getSettings(req.guild.id).tickets || {})), absolute: Boolean(req.query.download) }) : zlib.gunzipSync(t.html));
+    // Framed by this website's own transcript page. A transcript kept as messages is made into its page now (files with fresh
+    // links); an old one as it was
+    require('./transcripts').sendRaw(res, t.format === 'v2' ? require('../transcriptstore').pageOf(t, { label: tp.labelFor(t, tp.digitsOf(getSettings(req.guild.id).tickets || {})), absolute: Boolean(req.query.download) }) : zlib.gunzipSync(t.html), { download: req.query.download ? t.channel || 'ticket' : null });
   });
 
   // ================= Analytics =================

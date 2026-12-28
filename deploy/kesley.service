@@ -16,6 +16,8 @@ Restart=always
 RestartSec=20
 # The bot stops at once on SIGTERM (timers stopped, database closed); 15 s is plenty.
 TimeoutStopSec=15
+# Nothing the bot starts can ever get more rights than the bot has.
+NoNewPrivileges=true
 Environment=NODE_ENV=production
 # Fewer memory pools in the C library, and big pieces of memory (a decoded picture) go straight back to the system.
 Environment=MALLOC_ARENA_MAX=2

@@ -25,9 +25,12 @@ db.exec(`CREATE TABLE IF NOT EXISTS event_imports (
   at               INTEGER NOT NULL
 )`);
 
-const SIGNUP = /\n*\s*Sign up: \S*\s*$/;
 /** The description without the bot's "Sign up: <link>" line. */
-const plainDesc = (d) => String(d || '').replace(SIGNUP, '').trim();
+const plainDesc = (d) => {
+  const t = String(d || '').trim();
+  const at = t.lastIndexOf('Sign up: ');
+  return at >= 0 && !/\s/.test(t.slice(at + 9)) ? t.slice(0, at).trim() : t;
+};
 const ms = (d) => (d ? new Date(d).getTime() : null);
 const placeOf = (se) => (se.channelId ? `<#${se.channelId}>` : (se.entityMetadata?.location || null));
 /** The fingerprint of a Discord event's state (what the bot compares). */

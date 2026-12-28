@@ -91,7 +91,7 @@ function sendJson(req, res, key, build) {
   let a = key ? answers.get(key) : null;
   if (!a || now - a.at > ANSWER_MS) {
     const body = JSON.stringify(build());
-    a = { gz: zlib.gzipSync(body, { level: 6 }), etag: `W/"${crypto.createHash('sha1').update(body).digest('base64url').slice(0, 27)}"`, at: now, bytes: body.length };
+    a = { gz: zlib.gzipSync(body, { level: 6 }), etag: `W/"${crypto.createHash('sha256').update(body).digest('base64url').slice(0, 27)}"`, at: now, bytes: body.length };
     if (key) {
       answers.delete(key); answers.set(key, a);
       while (answers.size > ANSWER_MAX) answers.delete(answers.keys().next().value);

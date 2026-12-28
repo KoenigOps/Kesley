@@ -88,7 +88,7 @@ someword
 ## 5. Start it
 Follow **step 5** in the guide of your machine. When it works, the log shows lines like these:
 ```
-Logged in as Kesley#1234 in 0 server(s) — bot version 1.0.1
+Logged in as Kesley#1234 in 0 server(s) — bot version 1.0.3
 Registered 77 global commands (server-only copies removed)
 Word file: 120 words the bot never repeats.
 Dashboard running at http://localhost:3000 (listening on 127.0.0.1:3000)

@@ -17,7 +17,7 @@
 const { db, getSettings } = require('../db');
 const history = require('./history');
 const audience = require('../audience');
-const { reportError } = require('../errors');
+const { reportError, said } = require('../errors');
 const { isValidTimezone, partsIn } = require('../timeparse');
 
 module.exports = function registerEventExtras(app, {
@@ -137,7 +137,7 @@ module.exports = function registerEventExtras(app, {
       }
     } catch (err) {
       if (!err.expose) reportError('events › my events (website)', err, g);
-      flash(req, 'error', `That didn’t work: ${err.message}`);
+      flash(req, 'error', `That didn’t work: ${said(err)}`);
     }
     res.redirect(meUrl(g));
   });

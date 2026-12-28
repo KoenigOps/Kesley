@@ -585,7 +585,7 @@ function keepDamagedSettings(guildId, text, err) {
     db.prepare(`INSERT INTO settings_backup (guild_id, saved_at, data) SELECT ?, ?, ?
       WHERE NOT EXISTS (SELECT 1 FROM settings_backup WHERE guild_id = ? AND data = ?)`).run(guildId, Date.now(), String(text), guildId, String(text));
   } catch (e) { console.error('Could not keep a copy of the damaged settings:', e); }
-  console.error(`Settings of server ${guildId} can't be read, using the defaults (a copy of the damaged text is kept in settings_backup):`, err);
+  console.error('%s', `Settings of server ${guildId} can't be read, using the defaults (a copy of the damaged text is kept in settings_backup):`, err);
   try { require('./errors').saveError(guildId, 'settings › damaged text', err); } catch { /* the log must never stop the bot */ }
 }
 

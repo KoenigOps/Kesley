@@ -15,7 +15,7 @@
 const { db, getSettings } = require('../db');
 const audience = require('../audience');
 const history = require('./history');
-const { reportError } = require('../errors');
+const { reportError, said } = require('../errors');
 const { partsIn, zonedToUtc, formatIn, isValidTimezone } = require('../timeparse');
 
 const DAY = 86400e3;
@@ -227,7 +227,7 @@ module.exports = function registerEventPages(app, {
       flash(req, 'success', `Time Finder #${f.id} cancelled. Its post says so${f.poll_message_id ? ', and its poll ended without an event' : ''}.`);
     } catch (err) {
       if (!err.expose) reportError('events › time finder cancel (website)', err, g);
-      flash(req, 'error', `That didn’t work: ${err.message}`);
+      flash(req, 'error', `That didn’t work: ${said(err)}`);
     }
     res.redirect(`/servers/${g.id}/events#finders`);
   });
@@ -249,7 +249,7 @@ module.exports = function registerEventPages(app, {
       if (text) flash(req, 'success', text);
     } catch (err) {
       if (!err.expose) reportError(`events › ${what} (website)`, err, g);
-      flash(req, 'error', `${what === 'edit' ? 'Not saved' : 'That didn’t work'}: ${err.message}`);
+      flash(req, 'error', `${what === 'edit' ? 'Not saved' : 'That didn’t work'}: ${said(err)}`);
     }
     back(req, res, id);
   });
@@ -482,7 +482,7 @@ module.exports = function registerEventPages(app, {
       require('../db').setModuleSettings(g.id, 'events', { notifyDefaults: r.list.map(N.toDefault) });
     } catch (err) {
       if (!err.expose) reportError('events › default notifications (website)', err, g);
-      flash(req, 'error', `Not saved: ${err.message}`);
+      flash(req, 'error', `Not saved: ${said(err)}`);
       return res.redirect(`/servers/${g.id}/events/notifications`);
     }
     history.record(g.id, req.session.user, 'Events', [`Default notifications for new events: ${r.list.length ? r.list.map((n) => N.whenText(n.offset_min)).join(', ') : 'none'}`]);
@@ -635,7 +635,7 @@ module.exports = function registerEventPages(app, {
       } catch (err) {
         if (!err.expose) reportError('events › template (website)', err, g);
         req.session.evDraft = { guild: g.id, fields };
-        flash(req, 'error', `Template not saved: ${err.message}`);
+        flash(req, 'error', `Template not saved: ${said(err)}`);
         return res.redirect(`/servers/${g.id}/events/new?preview=1#tpl-save`);
       }
     }
@@ -702,7 +702,7 @@ module.exports = function registerEventPages(app, {
       flash(req, 'success', `Preset “${p.name}” saved. New events use it with /event create preset:${b.isDefault === 'on' ? ' (and without one: it is the default)' : ''}; events made before keep their buttons.`);
     } catch (err) {
       if (!err.expose) reportError('events › preset (website)', err, g);
-      flash(req, 'error', `Not saved: ${err.message}`);
+      flash(req, 'error', `Not saved: ${said(err)}`);
       const typed = [];
       for (let n = 0; n < O.MAX_OPTIONS; n++) if (String(b[`label${n}`] || b[`emoji${n}`] || '').trim()) typed.push({ emoji: String(b[`emoji${n}`] || '').slice(0, 40), label: String(b[`label${n}`] || '').slice(0, 40), max: String(b[`max${n}`] || '').slice(0, 4), role: String(b[`role${n}`] || '').slice(0, 20), attending: String(b[`attending${n}`] || 'yes') });
       req.session.presetDraft = { guild: g.id, id: id || null, preset: { name: String(b.name || '').slice(0, 60), options: typed, multi: b.multi === 'on' ? 1 : 0, attRole: String(b.attRole || '').slice(0, 20) || null, attRoleAt: b.attRoleAt === 'start' ? 'start' : 'signup', keepSignups: b.keepSignups === 'on' ? 1 : 0, thread: b.thread === 'on' ? 1 : b.thread === 'off' ? 0 : null, theme: require('../customthemes').forGuild(String(b.theme || ''), g.id) } };

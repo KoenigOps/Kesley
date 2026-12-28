@@ -44,6 +44,7 @@ function parse(body, boundary) {
   return parts;
 }
 
+const WHOLE_MS = 120e3;
 /** The middleware. files: the names of the file fields to keep; maxBytes: the most the whole body may be. */
 function multipart({ files = [], maxBytes = 2 * 1024 * 1024 } = {}) {
   return (req, res, next) => {
@@ -56,6 +57,9 @@ function multipart({ files = [], maxBytes = 2 * 1024 * 1024 } = {}) {
     const chunks = [];
     let size = 0;
     let done = false;
+    const late = setTimeout(() => { if (!done) { done = true; chunks.length = 0; req.destroy(); } }, WHOLE_MS); // a sender who dawdles on purpose
+    late.unref();
+    res.once('close', () => clearTimeout(late));
     req.on('data', (c) => {
       if (done) return;
       size += c.length;
@@ -70,6 +74,7 @@ function multipart({ files = [], maxBytes = 2 * 1024 * 1024 } = {}) {
     });
     req.on('error', () => { if (!done) { done = true; next(Object.assign(new Error('upload aborted'), { status: 400, expose: true })); } });
     req.on('end', () => {
+      clearTimeout(late);
       if (done) return;
       done = true;
       const body = {};
@@ -82,7 +87,7 @@ function multipart({ files = [], maxBytes = 2 * 1024 * 1024 } = {}) {
         }
         if (n >= FIELDS) continue;
         n += 1;
-        body[p.name] = p.data.toString('utf8');
+        body[p.name] = require('./longruns').cut(p.data.toString('utf8'));
       }
       req.body = body;
       req.files = got;

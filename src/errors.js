@@ -25,15 +25,16 @@ CREATE TABLE IF NOT EXISTS bot_errors (
 );
 CREATE INDEX IF NOT EXISTS idx_bot_errors_last ON bot_errors (guild_id, last_at);
 `);
+const { mask } = require('./safelog'); // no keys in what is kept, posted or shown
 const KEEP = 500; // newest rows kept in total
 
 /** Strips the bot's folder from stack traces, so the page shows src/… paths only. */
-const tidyStack = (stack) => String(stack || '').split(process.cwd()).join('').slice(0, 4000);
+const tidyStack = (stack) => mask(stack || '').split(process.cwd()).join('').slice(0, 4000);
 
 function saveError(guildId, where, err) {
   try {
     const now = Date.now();
-    const message = String(err?.message || err || 'Unknown error').slice(0, 500);
+    const message = mask(err?.message || err || 'Unknown error').slice(0, 500);
     db.prepare(`INSERT INTO bot_errors (guild_id, where_, message, stack, first_at, last_at) VALUES (?, ?, ?, ?, ?, ?)
       ON CONFLICT (guild_id, where_, message) DO UPDATE SET count = count + 1, last_at = excluded.last_at, stack = excluded.stack`)
       .run(guildId || '', String(where).slice(0, 120), message, tidyStack(err?.stack), now, now);
@@ -93,15 +94,15 @@ function shouldReport(signature) {
  */
 async function reportError(where, err, guild) {
   stats.count += 1;
-  stats.last = { where, message: String(err?.message || err).slice(0, 300), at: Date.now() };
+  stats.last = { where, message: mask(err?.message || err).slice(0, 300), at: Date.now() };
   require('./alerts').noteError(where); // many errors in a short time -> owner alert
-  console.error(`[${where}]${guild ? ` (${guild.name} ${guild.id})` : ''}`, err);
+  console.error('%s', `[${where}]${guild ? ` (${guild.name} ${guild.id})` : ''}`, err);
   saveError(guild?.id, where, err);
 
   // Errors that are about missing permissions are useful for the server; others mostly for the owner.
   const signature = `${guild?.id || '-'}|${where}|${String(err?.message || err).slice(0, 120)}`;
   if (!shouldReport(signature)) return;
-  const message = String(err?.message || err).slice(0, 900);
+  const message = mask(err?.message || err).slice(0, 900);
   const hint = isPermission(message)
     ? '\n\n💡 The bot is missing a permission. Check its role in Server Settings → Roles, and the channel permissions.'
     : '';
@@ -127,12 +128,18 @@ async function reportError(where, err, guild) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         username: 'Bot errors',
-        content: `**${where}**${guild ? ` in ${guild.name} (\`${guild.id}\`)` : ''}\n\`\`\`${String(err?.stack || message).slice(0, 1700)}\`\`\``,
+        content: `**${where}**${guild ? ` in ${guild.name} (\`${guild.id}\`)` : ''}\n\`\`\`${mask(err?.stack || message).slice(0, 1700)}\`\`\``,
         allowed_mentions: { parse: [] },
       }),
     }).catch(() => {});
   }
 }
+
+/**
+ * What a visitor of the website reads about an error: a text made for them, or Discord's own reason ("Missing Permissions").
+ * Anything else (the database, a file, a library) stays in the list of bot errors.
+ */
+const said = (err) => (err?.expose || err?.refused || typeof err?.code === 'number' || /^Discord/.test(err?.name) ? mask(err.message) : 'something went wrong on my side. The error is in the Bot errors list.');
 
 /** Wraps a function so errors are reported instead of thrown. */
 const safe = (where, fn, guildOf = () => null) => async (...args) => {
@@ -145,5 +152,6 @@ const safe = (where, fn, guildOf = () => null) => async (...args) => {
 };
 
 module.exports = {
+  said,
   reportError, safe, stats, listErrors, clearErrors, saveError, saveGrouped,
 };

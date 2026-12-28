@@ -1,5 +1,20 @@
 # What's new
 
+## 1.0.3 · Loose ends · 28 Dec 2026
+
+Another security check found no way in, and some smaller things to close.
+
+- **A settings file never brings a web address along.** Importing somebody's settings file could switch on HTTP events to the address in that file, with your server's key. The address is now only ever typed on the HTTP events page, and a downloaded settings file leaves it out.
+- **No keys in error messages:** what is kept in the bot errors list, posted in an error channel or sent to the owner has its keys taken out, more kinds than before.
+- **Error texts on the website** no longer show what went wrong inside the bot; the reason stands in the bot errors list. What Discord answers is still shown.
+- **The website listens on its own machine only** when `DASHBOARD_HOST` is empty, whatever the address of the website is.
+- **Smaller:** a ticket's transcript is never kept by the browser, an upload that takes longer than two minutes is cut off, and a failed theme preview can't stop the bot.
+
+## 1.0.2 · Never stuck · 28 Dec 2026
+
+- **A gigantic text can't hold the bot up.** Somebody who may change settings on this website could paste a text of thousands of spaces or digits into a server description or a duration, and everything of the bot stood still while it was read. Such runs are cut now, in every form.
+- **Smaller:** the description of a Discord event is read quickly, whatever stands in it; a server with a percent sign in its name can't make an error in the log unreadable.
+
 ## 1.0.1 · Room for four · 28 Dec 2026
 
 - **The home page on a laptop:** with "Add to your profile" switched on, the last button no longer slides under the example beside it.

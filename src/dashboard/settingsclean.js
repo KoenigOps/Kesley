@@ -63,14 +63,17 @@ function cleanIncoming(client, g, name, incoming, { strip = false, current = {},
   }
   if (name === 'system') {
     const { cleanAccess } = require('./access');
-    const { checkUrl, CATEGORIES } = require('../httpevents');
+    const { CATEGORIES } = require('../httpevents');
     const sys = incoming.system;
     // Only when the file holds the access grid (a download by someone who is not one of its editors leaves it out): a
     // file without it keeps this server's own grid
     if (Object.hasOwn(sys, 'access')) values.access = strip ? { enabled: false, rules: [] } : cleanAccess(sys.access);
-    const url = String(sys.httpUrl || '').slice(0, 500);
-    values.httpUrl = url && !checkUrl(url) ? url : '';
-    values.httpEnabled = Boolean(sys.httpEnabled && values.httpUrl);
+    // Where this server's events are sent (with its key) never comes from outside, also not from a file that says it is of
+    // this server: somebody else can have made it. The address stays what it is here, typed on the page itself; on or off is
+    // only taken over beside that same address
+    const own = current?.system || {};
+    values.httpUrl = String(own.httpUrl || '');
+    values.httpEnabled = Boolean(values.httpUrl && (Object.hasOwn(sys, 'httpEnabled') && sys.httpUrl === own.httpUrl ? sys.httpEnabled : own.httpEnabled));
     values.httpEvents = Object.fromEntries(Object.keys(CATEGORIES).map((k) => [k, sys.httpEvents?.[k] !== false]));
     values.personalizer = { nick: String(sys.personalizer?.nick || '').slice(0, 32), bio: String(sys.personalizer?.bio || '').slice(0, 190) };
     // Only a known theme; a custom theme only when it is THIS server's (an export of another server names its own

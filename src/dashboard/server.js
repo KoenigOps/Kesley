@@ -44,7 +44,7 @@ require('../db').onSettingsWrite((guildId, moduleName, before, after, all) => {
 // The Changes history listens to db.afterSettingsWrite() and asks here who is writing
 const changes = require('../changes');
 changes.setWebsiteWriter(() => writer.getStore() || null);
-const { reportError } = require('../errors');
+const { reportError, said } = require('../errors');
 const { getForms, normalizeForm, allQuestions, staffTemplate, blankTemplate } = require('../forms');
 const guard = require('../guard');
 const alerts = require('../alerts');
@@ -208,6 +208,7 @@ function createApp(client, opts = {}) {
   // form may have by default): its own reader, for that address only
   const gridForms = express.urlencoded({ extended: true, limit: '1mb', parameterLimit: 4000, inflate: false });
   app.use((req, res, next) => (/^\/servers\/\d+\/access$/.test(req.path) ? gridForms : /^\/servers\/\d+\/(server-settings\/personalizer|m\/leveling\/action\/cardImage|economy-store\/save|events\/save|events\/new)$/.test(req.path) ? pictureForms : smallForms)(req, res, next)); // events/new (Create event, a cover)
+  app.use(require('./longruns').middleware); // thousands of spaces or digits in a row are cut, before any page reads them
 
   app.use((req, res, next) => {
     // The form token (and with it a session and its cookie) is only made when it is needed: for someone who is logged
@@ -662,7 +663,7 @@ function createApp(client, opts = {}) {
       req.session.flash = { type: 'success', text: text || 'Done.' };
     } catch (err) {
       if (!err.expose) reportError(`${name} › dashboard ${action}`, err, req.guild);
-      req.session.flash = { type: 'error', text: `That didn’t work: ${String(err.message || err).slice(0, 200)}` };
+      req.session.flash = { type: 'error', text: `That didn’t work: ${String(said(err)).slice(0, 200)}` };
     }
     res.redirect(`/servers/${req.guild.id}/m/${name}${req.body._tab ? `?tab=${encodeURIComponent(req.body._tab)}` : ''}`);
   });
@@ -855,7 +856,7 @@ function startDashboard(client) {
   const app = createApp(client);
   // Behind Caddy (https address) the website only listens on this machine, so nobody can skip Caddy.
   // Docker sets DASHBOARD_HOST=0.0.0.0.
-  const host = process.env.DASHBOARD_HOST || (config.dashboard.url.startsWith('https') ? '127.0.0.1' : '0.0.0.0');
+  const host = process.env.DASHBOARD_HOST || '127.0.0.1';
   return app.listen(config.dashboard.port, host, () => console.log(`Dashboard running at ${config.dashboard.url} (listening on ${host}:${config.dashboard.port})`));
 }
 

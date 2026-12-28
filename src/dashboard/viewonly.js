@@ -27,7 +27,7 @@ const NOTE = '<div class="notice view-only-note" role="note" data-view-only-note
   + 'Your access to this part of the dashboard is view-only. An Administrator of this server can give you Edit.</div>';
 
 const attr = (attrs, name) => (new RegExp(`\\b${name}\\s*=\\s*"([^"]*)"`, 'i').exec(attrs) || new RegExp(`\\b${name}\\s*=\\s*'([^']*)'`, 'i').exec(attrs) || [])[1];
-const unescape = (s) => String(s).replace(/&amp;/g, '&').replace(/&#38;/g, '&').replace(/&#x26;/gi, '&');
+const unescape = (s) => String(s).replace(/&(?:amp|#38|#x26);/gi, '&');
 
 /**
  * The page for this member. opts: { guildId, here (the address of the page), mayGet(pathAndQuery), mayPost(path),
