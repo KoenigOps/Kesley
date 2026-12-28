@@ -1,5 +1,9 @@
 # What's new
 
+## 1.0.1 · Room for four · 28 Dec 2026
+
+- **The home page on a laptop:** with "Add to your profile" switched on, the last button no longer slides under the example beside it.
+
 ## 1.0.0 · Hello, I'm Kesley · 26 Dec 2026
 
 - **The first public version.** Moderation, tickets, applications, roles, events, levels, coins, games, picture tools and more, each switched on or off per server on the bot's own website or with `/config` in Discord.
