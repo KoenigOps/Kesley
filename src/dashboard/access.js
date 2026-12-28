@@ -343,7 +343,7 @@ function managerOnlyChange(guild, moduleName, before, after, all) {
   const changed = [...new Set([...staff(before), ...staff(after)])].find((id) => !sameList(places(before, id), places(after, id)));
   if (changed) {
     const name = guild.roles.cache.get(changed)?.name || 'that role';
-    return `Only members with the Manage Server permission can change where the bot hands out “${name}”: that role has staff permissions. Nothing was saved.`;
+    return `Only members with the Manage Server permission can change where the bot hands out “${name}”: that is a staff role. Nothing was saved.`;
   }
   return null;
 }

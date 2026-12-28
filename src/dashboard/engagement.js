@@ -175,15 +175,16 @@ module.exports = function registerEngagement(app, {
     const json = (t, d) => { try { return JSON.parse(t); } catch { return d; } };
     let member = null;
     if (req.session.user) member = await guild.members.fetch(req.session.user.id).catch(() => null);
-    if (!row.hidden && !require('../audience').giveawayOpen(guild, row, member)) {
+    if (!(row.hidden && !member) && !require('../audience').giveawayOpen(guild, row, member)) { // a hidden one: its channel counts too
       if (!req.session.user) return res.redirect(`/login?next=${encodeURIComponent(req.originalUrl)}`);
       return res.status(404).render('error', { message: 'There is no giveaway here for you: it doesn’t exist, or only members who can see its channel in Discord may open it.' });
     }
     if (row.hidden) {
       if (!req.session.user) return res.redirect(`/login?next=${encodeURIComponent(req.originalUrl)}`);
+      if (!member) return res.status(404).render('error', { message: 'There is no giveaway here for you: it doesn’t exist, or only members who can see its channel in Discord may open it.' });
       const allowed = json(row.allowed_roles, []);
-      const blocked = member && json(row.ignored_roles, []).some((r) => member.roles.cache.has(r));
-      if (!member || blocked || (allowed.length && !allowed.some((r) => member.roles.cache.has(r)))) {
+      const blocked = json(row.ignored_roles, []).some((r) => member.roles.cache.has(r));
+      if (blocked || (allowed.length && !allowed.some((r) => member.roles.cache.has(r)))) {
         return res.status(403).render('error', { message: 'This giveaway is only visible to members who may enter it.' });
       }
     }

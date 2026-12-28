@@ -7,7 +7,7 @@
  */
 const { useBot, describe, it, assert, S, ROLES, CHANNELS, textOf } = require('../lib'); const chrome = require('../lib/browser'); const { after } = require('node:test');
 const skip = chrome.path ? false : chrome.why;
-const bot = useBot({ modules: {}, env: { TURNSTILE_SITE_KEY: '', TURNSTILE_SECRET: '' }, after: async (b) => { if (!skip) await furnish(b); } }); let b; const ids = {};
+const bot = useBot({ modules: {}, env: { SELF_HOST_URL: 'https://github.com/KoenigOps/kesley', TURNSTILE_SITE_KEY: '', TURNSTILE_SECRET: '' }, after: async (b) => { if (!skip) await furnish(b); } }); let b; const ids = {};
 /** A server with something in it: long names, a ticket with a transcript, an event, a giveaway, cases, applications, changes. */
 async function furnish(x) {
   const { MODULES } = x.src('schema.js'); for (const m of Object.keys(MODULES)) x.settings(m, { enabled: true }); const LONG = 'A rather long name that goes on and on without an end in sight';

@@ -4,7 +4,8 @@
  *
  *  - memberSees():     this member can see the channel in Discord.
  *  - everybodySees():  the ordinary members can. That is @everyone; in a server where newcomers first have to verify, it is
- *                      the verified role, or a role that at least half of the members have.
+ *                      the verified role (while Verify is on), or a role that at least half of all its members have and that
+ *                      isn't a staff role.
  *  - sameOrFewer():    everybody who can see `to` can see `from` too, so nothing leaks when a message is copied there.
  *  - eventOpen(), giveawayOpen(): may this visitor see its page? member: null for somebody who isn't in the server, or not
  *                      logged in. They only see what the server opened to everybody itself.
@@ -23,16 +24,26 @@ const memberSees = (member, channel) => Boolean(member && channel && sees(channe
 function everybodySees(guild, channel) {
   if (!guild || !channel || privateThread(channel)) return false;
   if (sees(channel, guild.roles.everyone)) return true;
-  const verified = guild.roles.cache.get(getSettings(guild.id).verify?.verifiedRole || '');
+  const verify = getSettings(guild.id).verify;
+  const verified = verify?.enabled && guild.roles.cache.get(verify.verifiedRole || '');
   if (verified && sees(channel, verified)) return true;
-  const people = guild.members.cache.filter((m) => !m.user.bot).size;
+  // of everybody in the server, not of the members the bot happens to know: those are mostly the active ones and the staff
+  const known = guild.members.cache.size;
+  const people = Math.max(guild.memberCount || 0, known) - guild.members.cache.filter((m) => m.user.bot).size;
   if (people < 6) return false; // too few to say what most of them have
-  return guild.roles.cache.some((r) => r.id !== guild.id && !r.managed && sees(channel, r) && r.members.filter((m) => !m.user.bot).size * 2 >= people);
+  const { isStaffRole } = require('./util');
+  return guild.roles.cache.some((r) => r.id !== guild.id && !r.managed && !isStaffRole(r) && sees(channel, r) && r.members.filter((m) => !m.user.bot).size * 2 >= people);
 }
 
 function sameOrFewer(guild, from, to) {
   if (!guild || !from || !to || privateThread(from)) return false;
-  return !guild.roles.cache.some((r) => !r.managed && sees(to, r) && !sees(from, r));
+  if (sees(from, guild.roles.everyone)) return true; // a public channel; one that is closed for the Muted role is still public
+  // Every role, also the one of the boosters; only a bot's own role is nobody's
+  if (guild.roles.cache.some((r) => !r.tags?.botId && sees(to, r) && !sees(from, r))) return false;
+  // And the people who were let in by name. Somebody the bot doesn't know has to be let in by name in `from` too
+  const byName = (channel) => [...(channel.permissionOverwrites?.cache?.values?.() || [])].filter((o) => o.type === 1 && o.allow.has(VIEW)).map((o) => o.id);
+  const alsoThere = new Set(byName(from));
+  return byName(to).every((id) => { const m = guild.members.cache.get(id); return m ? m.user.bot || sees(from, m) : alsoThere.has(id); });
 }
 
 const isManager = (guild, member) => Boolean(member) && (require('./dashboard/access').isEventManager(guild, member) || member.permissions?.has?.(PermissionFlagsBits.ManageGuild));

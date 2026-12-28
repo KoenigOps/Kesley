@@ -198,13 +198,14 @@ const CACHE_MS = 5 * 60e3;
 /**
  * The ICS text of a feed (kept 5 minutes). guild: the Discord guild (names, places); site: the website's address (links).
  */
-function feedText({ token, guild, userId = null, site = '', now = Date.now() }) {
+function feedText({ token, guild, userId = null, member = null, site = '', now = Date.now() }) {
   const hit = cache.get(token);
   if (hit && hit.until > now) return hit.body;
   const host = (String(site).replace(/^https?:\/\//, '').replace(/[/:].*$/, '') || 'discord-bot.local');
-  // the server's feed goes to whoever has its address: no events of a channel that not everybody can see
+  // the server's feed goes to whoever has its address: no events of a channel that not everybody can see. A member's own:
+  // no events of a channel they can't see any more
   const audience = require('./audience');
-  const items = feedEntries({ guildId: guild.id, userId, now }).filter((e) => userId || audience.everybodySees(guild, audience.channelOf(guild, e.channelId))).map((e) => ({
+  const items = feedEntries({ guildId: guild.id, userId, now }).filter((e) => (userId ? audience.eventOpen(guild, e, member) && member : audience.everybodySees(guild, audience.channelOf(guild, e.channelId)))).map((e) => ({
     uid: uidOf(e, host), start: e.start, end: e.end, title: `${e.status === 'cancelled' ? 'Cancelled: ' : ''}${e.title}`,
     description: [e.description, site ? `${site}/event/${e.id}` : null, e.planned ? 'A planned repeat: the post goes up when the one before it ends.' : null].filter(Boolean).join('\n\n'),
     url: site ? `${site}/event/${e.id}` : null, location: placeFor(guild, e.location), status: e.status,

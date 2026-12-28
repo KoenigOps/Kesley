@@ -960,6 +960,17 @@ function manageMenu(ev, note = null) {
 }
 const backRow = (ev) => new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId(`events:mact:${ev.id}:back`).setLabel('Back').setStyle(ButtonStyle.Secondary));
 /** The member's rights, checked again on every button of the menu. Returns the event, or null after answering. */
+/**
+ * A host who isn't an event manager: a notification only goes where they can write themselves (channelId, empty = the
+ * event's own channel), and only pings a role they could mention there. Returns the sentence that says why not, or null.
+ */
+function hostProblem(i, ev, channelId, role) {
+  if (canManage(i.member, getSettings(i.guildId).events)) return null;
+  const may = i.guild.channels.cache.get(channelId || ev.channel_id)?.permissionsFor(i.member);
+  if (channelId && !may?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages])) return 'You can’t write in that channel yourself, so I won’t post there for you. Leave the channel out, or ask an event manager.';
+  if (role && !role.mentionable && !may?.has(PermissionFlagsBits.MentionEveryone)) return `You can’t mention ${role} there yourself. Ask an event manager.`;
+  return null;
+}
 async function managed(i, id) {
   const ev = getEvent(Number(id));
   if (!ev || ev.guild_id !== i.guildId) { await i.reply(priv('This event is no longer here.')); return null; }
@@ -1159,13 +1170,8 @@ async function notifyCommand(i) {
     pingRole: role?.id || '', pingAttRole: Boolean(i.options.getBoolean?.('attendee_role')),
   }, { ev, notes });
   if (r.error) return i.reply(priv(`❌ ${r.error}`));
-  // A host who isn't an event manager: only where they can write themselves, and only a role they could mention there
-  if (!canManage(i.member, getSettings(i.guildId).events)) {
-    const to = i.guild.channels.cache.get(r.n.channel_id || ev.channel_id);
-    const may = to?.permissionsFor(i.member);
-    if (!may?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages]) && r.n.channel_id) return i.reply(priv('❌ You can’t write in that channel yourself, so I won’t post there for you. Leave `channel` out, or ask an event manager.'));
-    if (role && !role.mentionable && !may?.has(PermissionFlagsBits.MentionEveryone)) return i.reply(priv(`❌ You can’t mention ${role} there yourself. Ask an event manager.`));
-  }
+  const why = hostProblem(i, ev, r.n.channel_id, role);
+  if (why) return i.reply(priv(`❌ ${why}`));
   if (r.n.ping_att_role && !ev.att_role) notes.push('This event has no attendee role yet, so “attendee role” pings nobody until it gets one (website: Manage events).');
   let id;
   try { id = N.add(ev.id, r.n, { startsAt: ev.starts_at }); } catch (err) { if (!err.expose) throw err; return i.reply(priv(`❌ ${err.message}`)); }
@@ -1982,6 +1988,8 @@ module.exports = {
         const cant = postProblem(i.guild, i.guild.channels.cache.get(chId), { embeds: false });
         if (cant) return i.update(notifyEdit(ev, n, i.guild, `❌ ${cant}`));
       }
+      const why = hostProblem(i, ev, chId, i.guild.roles.cache.get(n.ping_role || ''));
+      if (why) return i.update(notifyEdit(ev, n, i.guild, `❌ ${why}`));
       N.set(ev.id, n.id, { channel_id: chId });
       return i.update(notifyEdit(ev, N.getOne(ev.id, nid), i.guild, chId ? `✅ It goes to <#${chId}>.` : '✅ It goes to the event’s channel.'));
     },
@@ -1995,6 +2003,8 @@ module.exports = {
       if (roleId === i.guildId) return i.update(notifyEdit(ev, n, i.guild, '❌ Notifications never ping @everyone. Pick another role, or ping the attendees.'));
       const notes = [];
       if (roleId) { const r = N.clean(i.guild, { message: 'x', offset: n.offset_min, pingRole: roleId }, { notes, checkChannel: false }); if (r.error) return i.update(notifyEdit(ev, n, i.guild, `❌ ${r.error}`)); }
+      const why = roleId && hostProblem(i, ev, n.channel_id, i.guild.roles.cache.get(roleId));
+      if (why) return i.update(notifyEdit(ev, n, i.guild, `❌ ${why}`));
       N.set(ev.id, n.id, { ping_role: roleId });
       return i.update(notifyEdit(ev, N.getOne(ev.id, nid), i.guild, [roleId ? `✅ It pings <@&${roleId}> (everyone with that role).` : '✅ No role ping.', ...notes].join('\n')));
     },

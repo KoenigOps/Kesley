@@ -196,8 +196,18 @@ const POWERFUL = [PermissionFlagsBits.Administrator, PermissionFlagsBits.ManageG
 /** What makes a role a staff role: rights over other people or over the server, below the three of a powerful one. */
 const STAFF_RIGHTS = ['KickMembers', 'BanMembers', 'ModerateMembers', 'ManageChannels', 'ManageMessages', 'ManageThreads', 'ManageWebhooks', 'ManageNicknames',
   'ManageGuildExpressions', 'ManageEvents', 'MentionEveryone', 'ViewAuditLog', 'MoveMembers', 'MuteMembers', 'DeafenMembers'].map((p) => PermissionFlagsBits[p]);
-/** Only what @everyone doesn't have in that server anyway: Discord copies those into every new role. */
-const isStaffRole = (role) => isPowerfulRole(role) || Boolean(role?.permissions?.has && STAFF_RIGHTS.some((p) => role.permissions.has(p, false) && !role.guild?.roles?.everyone?.permissions?.has(p, false)));
+/** The roles that mean something to the bot itself in this server: a row in the website's access grid, a moderator, ticket staff… */
+function botStaffRoles(guildId) {
+  const s = getSettings(guildId);
+  const many = (v) => (Array.isArray(v) ? v : []);
+  return new Set([
+    ...many(s.system?.access?.rules).filter((r) => r?.kind !== 'user').map((r) => r?.id),
+    ...many(s.moderation?.modRoles), ...many(s.tickets?.panels).flatMap((p) => many(p?.supportRoles)), ...many(s.applications?.reviewerRoles),
+    ...many(s.commands?.staffRoles), ...many(s.commands?.modRoles), s.events?.managerRole, s.giveaways?.managerRole,
+  ].filter(Boolean).map(String));
+}
+/** Of Discord's rights only what @everyone doesn't have in that server anyway: Discord copies those into every new role. */
+const isStaffRole = (role) => isPowerfulRole(role) || Boolean(role?.guild?.id && botStaffRoles(role.guild.id).has(role.id)) || Boolean(role?.permissions?.has && STAFF_RIGHTS.some((p) => role.permissions.has(p, false) && !role.guild?.roles?.everyone?.permissions?.has(p, false)));
 /**
  * May this member let the bot give this role to people (in an event, a giveaway, a role menu, in bulk)? Manage Server may.
  * Manage Roles (in the whole server) may for roles below their own highest one, as in Discord itself. Everybody else only for
@@ -210,7 +220,7 @@ function handOutProblem(member, role) {
   if (member?.permissions?.has?.(PermissionFlagsBits.ManageRoles)) {
     return role.position < member.roles.highest.position ? null : `You can only hand out roles below your own highest role, and @${role.name} isn’t.`;
   }
-  return isStaffRole(role) ? `Only members with Manage Server, or with Manage Roles and a higher role, can hand out @${role.name}: it has staff permissions.` : null;
+  return isStaffRole(role) ? `Only members with Manage Server, or with Manage Roles and a higher role, can hand out @${role.name}: it is a staff role.` : null;
 }
 const isPowerfulRole = (role) => Boolean(role?.permissions?.has && POWERFUL.some((p) => role.permissions.has(p)));
 const powerfulText = (role) => `**${role.name}** can change the server (Administrator, Manage Server or Manage Roles), so I won’t give it out here. Please tell staff.`;

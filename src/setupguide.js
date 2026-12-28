@@ -94,7 +94,7 @@ function setTick(guildId, key, on) {
  * [{ id, from: ['Welcome & Goodbye (autoroles)', …] }]. Role panels made with /buttonroles in Discord keep their roles
  * in the buttons themselves, so they cannot be listed; sticky roles without a list give back any role.
  */
-function handedOutRoles(settings, { all = false } = {}) { // all = also modules that are off (the website's DA3 check)
+function handedOutRoles(settings, { all = false } = {}) { // all = also modules and parts that are off (the website's DA3 check): a role put in while it is off counts once it is on
   const out = new Map();
   const add = (id, from) => {
     if (!id || !/^\d{17,20}$/.test(String(id))) return;
@@ -106,11 +106,11 @@ function handedOutRoles(settings, { all = false } = {}) { // all = also modules 
   const s = settings;
   if (on('welcome')) for (const r of list(s.welcome.autoRoles)) add(r, `${label('welcome')} (autoroles)`);
   if (on('verify')) { add(s.verify.verifiedRole, `${label('verify')} (verified role)`); add(s.verify.unverifiedRole, `${label('verify')} (role on join)`); }
-  if (on('moderation') && s.moderation.muteMode === 'muted role') add(s.moderation.muteRole, `${label('moderation')} (Muted role)`);
+  if (on('moderation') && (all || s.moderation.muteMode === 'muted role')) add(s.moderation.muteRole, `${label('moderation')} (Muted role)`);
   if (on('leveling')) {
     for (const r of list(s.leveling.roleRewards)) add(r?.roleId, `${label('leveling')} (level reward)`);
     add(s.leveling.firstPlaceRole, `${label('leveling')} (first place role)`);
-    if (s.leveling.streakOn !== false) for (const r of list(s.leveling.streakRoles)) add(r?.role, `${label('leveling')} (streak role)`);
+    if (all || s.leveling.streakOn !== false) for (const r of list(s.leveling.streakRoles)) add(r?.role, `${label('leveling')} (streak role)`);
   }
   if (on('giveaways')) add(s.giveaways.winnerRole, `${label('giveaways')} (winners role)`);
   if (on('events')) add(s.events.attRoleDefault, `${label('events')} (attendee role for new events)`);

@@ -482,8 +482,9 @@ module.exports = {
         const lines = [];
         let total = 0;
         const moved = { cash: 0, bank: 0 }; // bank income is written to the audit as bank, not as cash
+        const before = restarts.since(i.guildId, i.user.id) || 0; // deleted their data a short while ago: the wait goes on
         for (const r of incomes) {
-          const last = db.prepare('SELECT last FROM economy_income WHERE guild_id = ? AND user_id = ? AND role_id = ?').get(i.guildId, i.user.id, r.role)?.last || 0;
+          const last = Math.max(before, db.prepare('SELECT last FROM economy_income WHERE guild_id = ? AND user_id = ? AND role_id = ?').get(i.guildId, i.user.id, r.role)?.last || 0);
           const next = last + (r.hours || 24) * 3600e3;
           if (next > Date.now()) { lines.push(`⏳ <@&${r.role}>: again ${when(next)}`); continue; }
           const got = change(i.guildId, i.user.id, { [r.toBank ? 'bank' : 'cash']: withCoinBoost(i.guildId, i.user.id, r.amount) })[r.toBank ? 'bank' : 'cash'];

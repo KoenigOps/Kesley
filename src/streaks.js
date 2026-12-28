@@ -115,8 +115,8 @@ async function onMessage(message, now = Date.now()) {
     if (Number(r.days) !== done.days) continue;
     const role = message.guild.roles?.cache?.get(r.role);
     if (role && !message.member.roles.cache.has(role.id)) {
-      const { canManageRole } = require('./util');
-      if (canManageRole(message.guild, role)) await message.member.roles.add(role, `Chatting streak: ${done.days} days`).catch(() => {});
+      const { canManageRole, isPowerfulRole } = require('./util');
+      if (canManageRole(message.guild, role) && !isPowerfulRole(role)) await message.member.roles.add(role, `Chatting streak: ${done.days} days`).catch(() => {});
     }
   }
   return { ...done, paid, bonus };

@@ -402,7 +402,7 @@ function register(app, { client }) {
       if (!page) return send(res, await genericPicture(), `"og-site-${config.version}"`);
       const etag = `"og-${fingerprint(kind, page)}"`;
       if (req.headers['if-none-match'] === etag) return res.status(304).end();
-      const out = await pictureOf(kind, key, req.ip || req.socket?.remoteAddress || '');
+      const out = await pictureOf(kind, key, require('./security').visitorOf(req.ip || req.socket?.remoteAddress || ''));
       if (!out) return send(res, await genericPicture(), `"og-site-${config.version}"`);
       return send(res, out.buf, `"og-${out.fp}"`);
     } catch (err) {

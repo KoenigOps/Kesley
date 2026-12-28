@@ -1114,7 +1114,7 @@ module.exports = {
         if (f.mode === 'role') {
           const role = settingsOf(guild.id).muteRole && guild.roles.cache.get(settingsOf(guild.id).muteRole);
           if (role && member.roles.cache.has(role.id)) { cantRenew.delete(`${f.guild_id}:${f.user_id}`); return; }
-          const added = Boolean(role) && canManageRole(guild, role) && await member.roles.add(role, 'Muted until unmuted (put back)').then(() => true, () => false);
+          const added = Boolean(role) && canManageRole(guild, role) && !isPowerfulRole(role) && await member.roles.add(role, 'Muted until unmuted (put back)').then(() => true, () => false);
           if (added) {
             cantRenew.delete(`${f.guild_id}:${f.user_id}`);
             await putBack('Muted role');
@@ -1169,11 +1169,11 @@ module.exports = {
       if (forever?.mode === 'timeout' && member.moderatable) await member.timeout(TIMEOUT_MAX, 'Still muted').catch(() => {});
       // A forever mute given with the Muted role comes back on rejoin, also when the server now mutes with timeouts
       const foreverRole = forever?.mode === 'role' && s.muteRole && member.guild.roles.cache.get(s.muteRole);
-      if (foreverRole && canManageRole(member.guild, foreverRole)) return member.roles.add(foreverRole, 'Still muted').catch(() => {});
+      if (foreverRole && canManageRole(member.guild, foreverRole) && !isPowerfulRole(foreverRole)) return member.roles.add(foreverRole, 'Still muted').catch(() => {});
       if (s.muteMode !== 'muted role' || !s.muteRole) return;
       const active = db.prepare("SELECT 1 FROM mod_cases WHERE guild_id = ? AND user_id = ? AND action = 'mute' AND active = 1").get(member.guild.id, member.id);
       const role = member.guild.roles.cache.get(s.muteRole);
-      if (active && canManageRole(member.guild, role)) await member.roles.add(role, 'Still muted').catch(() => {});
+      if (active && canManageRole(member.guild, role) && !isPowerfulRole(role)) await member.roles.add(role, 'Still muted').catch(() => {});
     },
   },
   dashboard: {

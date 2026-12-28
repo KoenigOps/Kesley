@@ -201,7 +201,7 @@ function createApp(client, opts = {}) {
   // After the limits: somebody who sends too much is stopped before anything is read. Only who is logged in can send pictures
   // Normal forms are small; only the Bot Personalizer sends pictures (avatar + banner); an event's cover too
   const smallForms = express.urlencoded({ extended: true, limit: '1mb', inflate: false });
-  const pictureForms = require('./bigform')(smallForms);
+  const pictureForms = require('./bigform')(smallForms, client);
   // The access grid is one form with a field per cell (40 rows × 49 columns at most, far more than the 1000 fields a
   // form may have by default): its own reader, for that address only
   const gridForms = express.urlencoded({ extended: true, limit: '1mb', parameterLimit: 4000, inflate: false });

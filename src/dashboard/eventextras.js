@@ -93,10 +93,11 @@ module.exports = function registerEventExtras(app, {
     const prefs = P().get(g.id, member.id);
     const O = require('../eventoptions');
     const now = Date.now();
+    const open = (e) => require('../audience').eventOpen(g, e, member); // not one in a channel they can't see any more
     const mine = db.prepare(`SELECT DISTINCT e.* FROM events e JOIN event_rsvps r ON r.event_id = e.id
-      WHERE e.guild_id = ? AND r.user_id = ? AND e.message_id IS NOT NULL AND (e.status = 'open' OR e.starts_at >= ?) ORDER BY e.starts_at LIMIT 50`).all(g.id, member.id, now - 7 * DAY);
+      WHERE e.guild_id = ? AND r.user_id = ? AND e.message_id IS NOT NULL AND (e.status = 'open' OR e.starts_at >= ?) ORDER BY e.starts_at LIMIT 50`).all(g.id, member.id, now - 7 * DAY).filter(open);
     const favIds = P().favIds(g.id, member.id, 'event');
-    const favs = favIds.size ? db.prepare(`SELECT * FROM events WHERE guild_id = ? AND id IN (${[...favIds].map(() => '?').join(',')}) AND message_id IS NOT NULL ORDER BY starts_at LIMIT 50`).all(g.id, ...favIds) : [];
+    const favs = favIds.size ? db.prepare(`SELECT * FROM events WHERE guild_id = ? AND id IN (${[...favIds].map(() => '?').join(',')}) AND message_id IS NOT NULL ORDER BY starts_at LIMIT 50`).all(g.id, ...favIds).filter(open) : [];
     const row = (e) => {
       const opts = O.optionsOf(e);
       const held = O.rowsOf(e.id).filter((r) => r.user_id === member.id).map((r) => {
@@ -147,8 +148,9 @@ module.exports = function registerEventExtras(app, {
     const g = who && client.guilds.cache.get(who.guildId);
     const s = g && getSettings(g.id).events;
     if (!g || !s.enabled || s.feeds === false) return res.status(404).type('text').send('No feed at this address.');
-    if (who.kind === 'member' && !g.members.cache.has(who.userId) && !(await g.members.fetch(who.userId).catch(() => null))) return res.status(404).type('text').send('No feed at this address.');
-    const body = CAL().feedText({ token: req.params.token, guild: g, userId: who.kind === 'member' ? who.userId : null, site: site() });
+    const member = who.kind === 'member' ? await g.members.fetch(who.userId).catch(() => null) : null;
+    if (who.kind === 'member' && !member) return res.status(404).type('text').send('No feed at this address.');
+    const body = CAL().feedText({ token: req.params.token, guild: g, userId: who.kind === 'member' ? who.userId : null, member, site: site() });
     res.setHeader('Cache-Control', 'private, max-age=300');
     res.setHeader('X-Robots-Tag', 'noindex');
     res.type('text/calendar; charset=utf-8').send(body);

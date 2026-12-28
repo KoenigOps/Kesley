@@ -136,7 +136,7 @@ async function sapling(text, { fetchImpl = fetch } = {}) {
   let res;
   try {
     res = await fetchImpl('https://api.sapling.ai/api/v1/aidetect', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body, signal: AbortSignal.timeout(10000),
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body, redirect: 'error', signal: AbortSignal.timeout(10000),
     });
   } catch {
     throw Object.assign(new Error('Sapling didn’t answer in time. Try again in a minute.'), { expose: true });

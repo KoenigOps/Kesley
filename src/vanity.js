@@ -16,6 +16,11 @@ function ownerOf(word) {
   const row = db.prepare('SELECT guild_id FROM short_addresses WHERE word = ?').get(word);
   return row && uses(row.guild_id, word) ? row.guild_id : null;
 }
+/** A server that has the word from before the list was kept, and that nobody visited since. */
+function olderOwner(word, not) {
+  const rows = db.prepare('SELECT guild_id FROM guild_settings WHERE guild_id != ? AND data LIKE ?').pluck().all(String(not), `%"leaderboardVanity":"${word}"%`);
+  return rows.find((g) => uses(g, word)) || null;
+}
 function take(guildId, word) {
   if (word && !ownerOf(word)) db.prepare('INSERT INTO short_addresses (word, guild_id, at) VALUES (?, ?, ?) ON CONFLICT(word) DO UPDATE SET guild_id = excluded.guild_id, at = excluded.at').run(word, guildId, Date.now());
 }
@@ -24,7 +29,7 @@ onSettingsWrite((guildId, moduleName, before, after) => {
   if (moduleName !== 'leveling') return;
   const word = wordOf(after);
   if (!word || word === wordOf(before)) return;
-  const owner = ownerOf(word);
+  const owner = ownerOf(word) || olderOwner(word, guildId);
   if (owner && owner !== String(guildId)) throw Object.assign(new Error(`The short address “${word}” is taken by another server. Pick another word (Leveling → Short address). Nothing was saved.`), { expose: true, refused: true });
 });
 afterSettingsWrite((guildId, moduleName, before, after) => { if (moduleName === 'leveling' && wordOf(after) !== wordOf(before)) take(String(guildId), wordOf(after)); });

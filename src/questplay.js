@@ -78,6 +78,7 @@ function createModal(cls, keep = {}) {
 async function pickClass(i) {
   const cls = i.values?.[0];
   if (!Object.hasOwn(R.CLASSES, cls)) return i.reply(eph('Pick one of the six classes.', 'warning'));
+  if (!forEyes(i, Q.activeCampaign(i.guildId))) return i.reply(eph(NONE, 'warning'));
   return i.showModal(createModal(cls));
 }
 async function announceJoin(i, c, ch, back) {
@@ -91,7 +92,7 @@ async function announceJoin(i, c, ch, back) {
   if (c.round_state === 'open') await P.updateRound(i.client, c);
 }
 async function create(i, [cls]) {
-  const c = Q.activeCampaign(i.guildId);
+  const c = forEyes(i, Q.activeCampaign(i.guildId)); // asked again: the menu may be older than a role they lost
   if (!c) return i.reply(eph(NONE, 'warning'));
   const name = P.cleanName(i.fields.getTextInputValue('name'), Q.LIMITS.name);
   const backstory = String(i.fields.getTextInputValue('backstory') || '').trim();
@@ -109,7 +110,7 @@ async function create(i, [cls]) {
   return announceJoin(i, c, out.character, false);
 }
 async function rejoin(i) {
-  const c = Q.activeCampaign(i.guildId);
+  const c = forEyes(i, Q.activeCampaign(i.guildId));
   const old = c ? Q.characterFor(c.id, i.user.id) : null;
   if (!c || !old || old.state !== 'left') return i.reply(eph('There is no character of yours to come back as. Use `/quest join`.', 'warning'));
   if (Q.characters(c.id).length >= R.MAX_PLAYERS) return i.reply(eph(`**${c.title}** is full (${R.MAX_PLAYERS} players).`, 'warning'));

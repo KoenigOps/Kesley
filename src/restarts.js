@@ -19,7 +19,7 @@ function codeOf(guildId, userId) {
 /** Before the rows of this member go: every server where they had an account. */
 function note(userId, now = Date.now()) {
   const put = db.prepare('INSERT INTO economy_restarts (guild_id, code, at) VALUES (?, ?, ?) ON CONFLICT(guild_id, code) DO UPDATE SET at = excluded.at');
-  for (const g of db.prepare('SELECT guild_id FROM economy WHERE user_id = ?').pluck().all(String(userId))) put.run(g, codeOf(g, userId), now);
+  for (const g of db.prepare('SELECT guild_id FROM economy WHERE user_id = @id UNION SELECT guild_id FROM economy_income WHERE user_id = @id').pluck().all({ id: String(userId) })) put.run(g, codeOf(g, userId), now);
 }
 /** When they last did, or null. */
 const since = (guildId, userId, now = Date.now()) => db.prepare('SELECT at FROM economy_restarts WHERE guild_id = ? AND code = ? AND at > ?').pluck().get(String(guildId), codeOf(guildId, userId), now - KEEP_MS) || null;

@@ -282,7 +282,9 @@ module.exports = {
         }
         const bad = roles.filter((r) => !canManageRole(i.guild, r));
         if (bad.length) return i.reply(eph(`I can’t assign: ${bad.join(', ')}. Move my role above them and give me Manage Roles.`));
-        // Manage Permissions in one channel is the same bit as Manage Roles, and enough for Discord to show this command there
+        // The rights in the whole server: Manage Permissions in one channel is the same bit as Manage Roles, and enough for
+        // Discord to show this command there
+        if (!i.member.permissions.has(PermissionFlagsBits.ManageRoles) && !i.member.permissions.has(PermissionFlagsBits.ManageGuild)) return i.reply(eph('🔒 Only staff with **Manage Roles** can post role buttons.'));
         const why = roles.map((r) => handOutProblem(i.member, i.guild.roles.cache.get(r.id) || r)).find(Boolean);
         if (why) return i.reply({ ...eph(`❌ ${why}`), allowedMentions: { parse: [] } });
 

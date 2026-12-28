@@ -129,7 +129,7 @@ async function translate(text, target, { userId = null, guildId = null } = {}) {
       let res;
       try {
         res = await fetch(`${host}/v2/translate`, {
-          method: 'POST',
+          method: 'POST', redirect: 'error',
           headers: { Authorization: `DeepL-Auth-Key ${apiKey}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({ text: [text], target_lang: deeplTarget }),
           signal: AbortSignal.timeout(budget.FETCH_TIMEOUT_MS),
@@ -160,7 +160,7 @@ async function translate(text, target, { userId = null, guildId = null } = {}) {
       let res;
       try {
         res = await fetch(`${process.env.LIBRETRANSLATE_URL.replace(/\/$/, '')}/translate`, {
-          method: 'POST',
+          method: 'POST', redirect: 'error',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ q: text, source: 'auto', target: target.toLowerCase() === 'nb' ? 'nb' : target.toLowerCase(), format: 'text', api_key: process.env.LIBRETRANSLATE_KEY || undefined }),
           signal: AbortSignal.timeout(budget.FETCH_TIMEOUT_MS),

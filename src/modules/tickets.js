@@ -151,10 +151,10 @@ function isTicketStaff(member, ticket) {
   if (member.permissions?.has(PermissionFlagsBits.ManageChannels)) return true;
   if (isInterview(ticket)) return interviewersOf(ticket).includes(member.id) || reviewerRolesOf(member.guild.id).some((r) => member.roles.cache.has(r));
   // The panel is gone, but the ticket isn't: its text was for that panel's staff, not for those of the first one left. While
-  // it is open, support staff who can see its channel go on with it
+  // its channel is there (open, or closed and kept), support staff who can see it go on with it; a private thread: who is in it
   if (ticket && (ticket.panel_id || ticket.source) && !tp.panelOfTicket(panelsFor(member.guild.id), ticket)) {
-    const channel = !ticket.closed && member.guild.channels.cache.get(ticket.channel_id);
-    if (!channel || !channel.permissionsFor(member)?.has(PermissionFlagsBits.ViewChannel)) return false;
+    const channel = (!ticket.closed || ticket.kept) && member.guild.channels.cache.get(ticket.channel_id);
+    if (!channel || !require('../audience').memberSees(member, channel)) return false;
     return panelsFor(member.guild.id).flatMap((p) => p.supportRoles).some((r) => member.roles.cache.has(r));
   }
   const roles = ticket ? panelForTicket(member.guild.id, ticket).supportRoles : panelsFor(member.guild.id).flatMap((p) => p.supportRoles);
@@ -1938,11 +1938,14 @@ async function stats(i) {
   if (member) {
     // The member's tickets, newest first (also imported ones), and their history
     // With the tickets they have open in Tickety right now (followed, not ours)
-    const theirs = tickety.following(g) ? tickety.openRows(g).filter((r) => r.user_id === member.id).map(tickety.asTicket) : [];
-    const list = [...theirs, ...db.prepare('SELECT * FROM tickets WHERE guild_id = ? AND user_id = ? ORDER BY created_at DESC LIMIT 200').all(g, member.id)].filter((t) => isTicketStaff(i.member, t)).sort((a, b) => b.created_at - a.created_at).slice(0, 10);
+    const theirs = tickety.following(g) ? tickety.openRows(g).filter((r) => r.user_id === member.id).map(tickety.asTicket).filter((t) => isTicketStaff(i.member, t)) : [];
+    // Only the tickets that who asks is staff of, in the numbers and the panel names too
+    const mine = db.prepare('SELECT * FROM tickets WHERE guild_id = ? AND user_id = ? ORDER BY created_at DESC LIMIT 1000').all(g, member.id).filter((t) => isTicketStaff(i.member, t));
+    const list = [...theirs, ...mine].sort((a, b) => b.created_at - a.created_at).slice(0, 10);
+    const ids = JSON.stringify(mine.map((t) => t.channel_id));
     const h = db.prepare(`SELECT COUNT(*) AS total, SUM(closed = 0) AS open, SUM(source = 'tickettool') AS imported, SUM(source = 'tickety') AS tickety, AVG(rating) AS rating, COUNT(rating) AS ratings,
-      AVG(CASE WHEN closed_at IS NOT NULL AND ${OWN} THEN closed_at - created_at END) AS duration FROM tickets WHERE guild_id = ? AND user_id = ?`).get(g, member.id);
-    const panelsUsed = db.prepare('SELECT COALESCE(type, \'General\') AS type, COUNT(*) AS n FROM tickets WHERE guild_id = ? AND user_id = ? GROUP BY type ORDER BY n DESC LIMIT 5').all(g, member.id);
+      AVG(CASE WHEN closed_at IS NOT NULL AND ${OWN} THEN closed_at - created_at END) AS duration FROM tickets WHERE guild_id = ? AND channel_id IN (SELECT value FROM json_each(?))`).get(g, ids);
+    const panelsUsed = db.prepare('SELECT COALESCE(type, \'General\') AS type, COUNT(*) AS n FROM tickets WHERE guild_id = ? AND channel_id IN (SELECT value FROM json_each(?)) GROUP BY type ORDER BY n DESC LIMIT 5').all(g, ids);
     const lines = list.map((t) => {
       const where = !t.closed || t.kept ? ` <#${t.channel_id}>` : '';
       return `\`${labelOf(g, t)}\`${where} · ${String(t.type || 'General').slice(0, 30)} · opened <t:${Math.floor(t.created_at / 1000)}:d> · ${STATUS_OF(t)}${t.closed_at ? ` <t:${Math.floor(t.closed_at / 1000)}:d>` : ''}${t.rating ? ` · ${'⭐'.repeat(t.rating)}` : ''}`;

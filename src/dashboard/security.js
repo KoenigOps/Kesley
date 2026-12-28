@@ -80,7 +80,11 @@ function visitorOf(ip) {
   if (!net.isIPv6(ip)) return ip;
   const [head, tail] = ip.toLowerCase().split('%')[0].split('::');
   const parts = head ? head.split(':') : [];
-  if (tail !== undefined) while (parts.length < 8 - (tail ? tail.split(':').length : 0)) parts.push('0');
+  if (tail !== undefined) {
+    const last = tail ? tail.split(':') : [];
+    while (parts.length < 8 - last.length - (/\./.test(tail) ? 1 : 0)) parts.push('0'); // 1.2.3.4 at the end stands for two
+    parts.push(...last);
+  }
   return `${parts.slice(0, 4).map((p) => p.replace(/^0+(?=.)/, '')).join(':')}::/64`;
 }
 

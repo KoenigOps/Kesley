@@ -144,6 +144,14 @@ async function editAlert(client, req, result) {
 }
 
 // ---------- raising (from /privacy delete) ----------
+/** Off the lists of members that staff added to a ticket (/ticket add). */
+function offAddedLists(guildId, userId) {
+  for (const row of db.prepare('SELECT channel_id, added_members FROM tickets WHERE guild_id = ? AND added_members LIKE ?').all(guildId, `%"${userId}"%`)) {
+    let ids = [];
+    try { ids = JSON.parse(row.added_members || '[]').map(String).filter((id) => id !== userId); } catch { ids = []; }
+    db.prepare('UPDATE tickets SET added_members = ? WHERE channel_id = ?').run(ids.length ? JSON.stringify(ids) : null, row.channel_id);
+  }
+}
 /** A server that removed the bot: its rows wait to be deleted with the rest, but this member doesn't have to. */
 function leftBehind(guildId, user) {
   const id = String(user.id);
@@ -154,7 +162,9 @@ function leftBehind(guildId, user) {
     if (String(row.user_id) === id) store.removeByChannel(guildId, row.channel_id);
     else { const data = store.loadData(row); if (data) { TD.anonymise(data, id, names); store.store(row, data); } else anonymiseOld(row, names, id); }
   }
+  try { require('./tickety').forget({ id: guildId }, id, names.filter(Boolean)); } catch { /* table made later */ } // the ones followed from Tickety, before the rows lose their owner
   db.prepare("UPDATE tickets SET user_id = '0', user_tag = ?, user_avatar = NULL, answers = NULL, topic = NULL, feedback = NULL, closed_by = CASE WHEN closed_by = user_id THEN '0' ELSE closed_by END WHERE guild_id = ? AND user_id = ?").run(FORMER, guildId, id);
+  offAddedLists(guildId, id);
   try { db.prepare('DELETE FROM ticket_files WHERE guild_id = ? AND user_id = ?').run(guildId, id); } catch { /* table made later */ }
 }
 /**
@@ -269,11 +279,7 @@ async function carryOut(client, req, by, now = Date.now()) {
   // 4. their ticket rows: the number and the staff's work stay; who it was and what they wrote in the form go
   const tickets = db.prepare(`UPDATE tickets SET user_id = '0', user_tag = ?, user_avatar = NULL, answers = NULL, topic = NULL, feedback = NULL, closed_by = CASE WHEN closed_by = user_id THEN '0' ELSE closed_by END WHERE guild_id = ? AND user_id = ?`).run(FORMER, guild.id, userId).changes;
   // And their place on the lists of members staff added to a ticket (/ticket add)
-  for (const row of db.prepare('SELECT channel_id, added_members FROM tickets WHERE guild_id = ? AND added_members LIKE ?').all(guild.id, `%"${userId}"%`)) {
-    let ids = [];
-    try { ids = JSON.parse(row.added_members || '[]').map(String).filter((id) => id !== userId); } catch { ids = []; }
-    db.prepare('UPDATE tickets SET added_members = ? WHERE channel_id = ?').run(ids.length ? JSON.stringify(ids) : null, row.channel_id);
-  }
+  offAddedLists(guild.id, userId);
   return { files, transcripts, tickets };
 }
 
