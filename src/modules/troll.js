@@ -845,15 +845,19 @@ const PERKS = {
 /** Perks that repeat typed text: not for sale and not to be used without a word file (src/slurs.js). */
 const TYPED_PERKS = new Set(['lock', 'nick', 'title', 'echo']);
 const perkOfSub = (sub) => Object.keys(PERKS).find((k) => PERKS[k].sub === sub);
-function perkInfo(guildId, key) {
+/** With a member (`userId`) the price is theirs: more for somebody with much more money than most (src/wealthprices.js). */
+function perkInfo(guildId, key, userId = null) {
   const s = settingsOf(guildId);
   const p = PERKS[key];
   const d = require('../schema').MODULES.troll.defaults;
   const num = (k) => (s[k] === undefined || s[k] === null ? d[k] : Number(s[k]));
   let maxMinutes = p.minutes ? Math.max(1, num(p.minutes)) : 0;
   if (p.prank) maxMinutes = Math.min(maxMinutes, Math.max(1, num('prankMaxMinutes'))); // never past the Pranks tab's Longest
+  const wealth = require('../wealthprices');
+  const normal = Math.max(0, num(p.price));
+  const times = userId ? wealth.times(guildId, userId, { perk: true }) : 1;
   return {
-    key, ...p, forSale: s[p.on] !== false && (slurs.ready() || !TYPED_PERKS.has(key)), price: Math.max(0, num(p.price)), usesPer: Math.max(1, num(p.uses)), maxMinutes,
+    key, ...p, forSale: s[p.on] !== false && (slurs.ready() || !TYPED_PERKS.has(key)), price: wealth.priceAt(normal, times), normal, times, usesPer: Math.max(1, num(p.uses)), maxMinutes,
     maxIntensity: key === 'echo' ? Math.min(10, Math.max(1, num('perkEchoMaxIntensity'))) : key === 'lock' ? Math.min(10, Math.max(1, num('perkLockMaxIntensity'))) : 10,
   };
 }
@@ -962,7 +966,7 @@ async function perkGate(i, key, user) {
   const s = settingsOf(i.guildId);
   if (!s.perksOn) throw fail('The perk shop is closed in this server.');
   if (!getSettings(i.guildId).economy?.enabled) throw fail('The perk shop needs the Economy module, and it’s switched off.');
-  const info = perkInfo(i.guildId, key);
+  const info = perkInfo(i.guildId, key, i.user.id);
   if (TYPED_PERKS.has(key) && !slurs.ready()) throw fail(slurs.offText(info.label));
   if (!info.forSale) throw fail(`${info.label} isn’t for sale in this server.`);
   if (!prefs.isIn(i.guildId, i.user.id, 'troll')) throw fail('You opted out of troll commands, so you can’t use perks on others either. Use `/preferences` to opt in.');
@@ -977,14 +981,17 @@ async function perkGate(i, key, user) {
   if (!info.instant && runningPerks(i.guildId, i.user.id) >= max) throw fail(`You already have ${max === 1 ? 'a perk' : `${max} perks`} running. Wait until ${max === 1 ? 'it ends' : 'one ends'}.`);
   return { target, info };
 }
+/** The line that says why a price is higher, on a line of its own ('' for the normal price). n: how many packs. */
+const whyOf = (guildId, info, n = 1) => { const w = require('../wealthprices').why(info.times, eco().money(guildId, info.normal * n)); return w ? `\n${w}` : ''; };
 /** Takes one use; buys one pack first when there's none left. Returns a note about what was paid. */
 function payForPerk(i, info) {
   if (takeUse(i.guildId, i.user.id, info.key)) return '';
   const e = eco();
   const a = e.account(i.guildId, i.user.id);
-  if (a.balance < info.price) throw fail(`You have no ${info.label.toLowerCase()} uses left, and one costs **${e.money(i.guildId, info.price)}** (you have ${e.money(i.guildId, a.balance)} in cash).`);
+  if (a.balance < info.price) throw fail(`You have no ${info.label.toLowerCase()} uses left, and one costs **${e.money(i.guildId, info.price)}** (you have ${e.money(i.guildId, a.balance)} in cash).${whyOf(i.guildId, info)}`);
   if (info.price) {
     e.change(i.guildId, i.user.id, { cash: -info.price });
+    require('../wealthprices').spent(i.guildId, i.user.id, info.price);
     e.audit(i.guild, i.user.id, { cash: -info.price }, `Perk shop: ${info.label}`).catch(() => {});
   }
   addUses(i.guildId, i.user.id, info.key, info.usesPer - 1);
@@ -1149,14 +1156,16 @@ function perkShopParts(ctx) {
   if (!g || !uid) return null;
   const s = settingsOf(g);
   const e = eco();
-  const lines = Object.keys(PERKS).map((k) => perkInfo(g, k)).filter((p) => p.forSale).map((p) => {
+  const lines = Object.keys(PERKS).map((k) => perkInfo(g, k, uid)).filter((p) => p.forSale).map((p) => {
     const have = usesLeft(g, uid, p.key);
     const len = p.maxMinutes ? ` · ${p.key === 'faketimeout' ? 'shows' : 'up to'} ${formatDuration(p.maxMinutes * 60e3)}${p.key === 'faketimeout' ? ' at most' : ''}` : '';
     return `${p.emoji} **${p.label}** (\`/perk ${p.sub}\`): ${e.money(g, p.price)} for ${p.usesPer} use${p.usesPer === 1 ? '' : 's'}${len}${have ? ` · **you have ${have}**` : ''}`;
   });
   const wait = lastPerk(g, uid) + (Number(s.perkCooldownMinutes) || 0) * 60e3;
+  const times = require('../wealthprices').times(g, uid, { perk: true }); // this answer is private, so it shows your own prices
   const notes = [
     `Cash: ${e.money(g, e.account(g, uid).balance)}`,
+    times > 1 ? `Your prices are ${require('../wealthprices').shown(times)} times the normal ones, because you have more money than most members here.` : null,
     wait > Date.now() ? `Your next perk: <t:${Math.floor(wait / 1000)}:R>` : null,
     prefs.isIn(g, uid, 'troll') ? null : '🚫 You opted out of troll commands, so you can’t use perks. `/preferences` to opt in.',
   ].filter(Boolean);
@@ -1483,7 +1492,7 @@ module.exports = {
         .addSubcommand((s) => s.setName('shop').setDescription('Prices, and how many perks you have'))
         .addSubcommand((s) => s.setName('buy').setDescription('Buy a perk')
           .addStringOption((o) => o.setName('perk').setDescription('Which one').setRequired(true).addChoices(...Object.entries(PERKS).map(([k, p]) => ({ name: p.label, value: k }))))
-          .addIntegerOption((o) => o.setName('amount').setDescription('How many (default 1)').setMinValue(1).setMaxValue(10)))
+          .addIntegerOption((o) => o.setName('amount').setDescription('How many (default 1, at most 100)').setMinValue(1).setMaxValue(100))) // 10 before
         .addSubcommand((s) => s.setName('uwulock').setDescription('Lock a member in this channel in a funny voice')
           .addUserOption((o) => o.setName('member').setDescription('Who').setRequired(true))
           .addStringOption(voiceOption)
@@ -1534,18 +1543,19 @@ module.exports = {
           if (!s.perksOn) return i.reply(eph('The perk shop is closed in this server.', 'warning'));
           if (!getSettings(i.guildId).economy?.enabled) return i.reply(eph('The perk shop needs the Economy module, and it’s switched off.', 'warning'));
           if (!prefs.isIn(i.guildId, i.user.id, 'troll')) return i.reply(eph('You opted out of troll commands, so you can’t buy perks. Use `/preferences` to opt in.', 'warning'));
-          const info = perkInfo(i.guildId, i.options.getString('perk', true));
+          const info = perkInfo(i.guildId, i.options.getString('perk', true), i.user.id);
           if (!info.forSale) return i.reply(eph(`${info.label} isn’t for sale in this server.`, 'warning'));
           const n = i.options.getInteger('amount') || 1;
           const cost = info.price * n;
           const a = e.account(i.guildId, i.user.id);
-          if (a.balance < cost) return i.reply(eph(`That costs **${e.money(i.guildId, cost)}**, and you have ${e.money(i.guildId, a.balance)} in cash.`, 'warning'));
+          if (a.balance < cost) return i.reply(eph(`That costs **${e.money(i.guildId, cost)}**, and you have ${e.money(i.guildId, a.balance)} in cash.${whyOf(i.guildId, info, n)}`, 'warning'));
           if (cost) {
             e.change(i.guildId, i.user.id, { cash: -cost });
+            require('../wealthprices').spent(i.guildId, i.user.id, cost);
             e.audit(i.guild, i.user.id, { cash: -cost }, `Perk shop: ${n}× ${info.label}`).catch(() => {});
           }
           addUses(i.guildId, i.user.id, info.key, info.usesPer * n);
-          return i.reply(eph(`You bought ${n}× **${info.label}** for ${e.money(i.guildId, cost)}. You now have ${usesLeft(i.guildId, i.user.id, info.key)} use${usesLeft(i.guildId, i.user.id, info.key) === 1 ? '' : 's'}.`, 'success'));
+          return i.reply(eph(`You bought ${n}× **${info.label}** for ${e.money(i.guildId, cost)}. You now have ${usesLeft(i.guildId, i.user.id, info.key)} use${usesLeft(i.guildId, i.user.id, info.key) === 1 ? '' : 's'}.${whyOf(i.guildId, info, n)}`, 'success'));
         }
 
         const user = i.options.getUser('member', true);

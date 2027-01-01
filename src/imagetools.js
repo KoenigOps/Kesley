@@ -875,13 +875,24 @@ async function uncaption(img, job) {
 }
 
 /** Speed, reverse and boomerang for GIFs. */
-function retime(img, mode, factor = 2) {
+function retime(img, mode, factor = 2, { loops = null, seed = 1 } = {}) {
+  // A set number of times (kept in the GIF itself)
+  if (loops && mode !== 'once') return { ...retime(img, mode, factor, { seed }), loop: Math.max(1, Math.min(100, Math.round(loops))) };
   if (!img.animated) throw fail('That needs a GIF (a moving picture). Use `/image effect` to make a still picture move.');
   let frames = [...img.frames];
   let delays = [...img.delays];
   if (mode === 'once') return { ...img, loop: 1 };
   if (mode === 'keep') return img; // "Same speed": only trim and/or frame rate
   if (mode === 'reverse') { frames.reverse(); delays.reverse(); }
+  if (mode === 'shuffle') {
+    // The frames in a random order. Nothing may flash more than 3 times a second, and frames that are
+    // far apart differ a lot: so each stays 170 ms, and of a long GIF at most 50 frames are used, spread over it.
+    const every = Math.max(1, frames.length / 50); const order = [];
+    for (let k = 0; k < frames.length && order.length < 50; k += every) order.push(Math.floor(k));
+    let a = (Number(seed) >>> 0) || 1; const rnd = () => { a = (Math.imul(a, 1664525) + 1013904223) >>> 0; return a / 4294967296; };
+    for (let k = order.length - 1; k > 0; k--) { const m = Math.floor(rnd() * (k + 1)); [order[k], order[m]] = [order[m], order[k]]; }
+    return { ...img, frames: order.map((k) => frames[k]), delays: order.map((k) => Math.max(170, Math.round(delays[k]))), animated: order.length > 1 };
+  }
   if (mode === 'boomerang') {
     const back = frames.slice(1, -1).reverse();
     const backD = delays.slice(1, -1).reverse();
@@ -977,7 +988,7 @@ async function motion(img, effect, { speed = 2, own = false, animate = false } =
 }
 
 const FILTERS = ['deepfry', 'grayscale', 'sepia', 'invert', 'blur', 'pixelate', 'jpeg', 'hue', 'mirror', 'flip', ...FX_LISTS.FILTERS, 'gradmap'];
-async function filter(img, name, { strength = 5, now, timeZone, theme = null, animate = false } = {}, job) {
+async function filter(img, name, { strength = 5, now, timeZone, theme = null, lut: givenLut = null, animate = false } = {}, job) {
   need();
   if (!FILTERS.includes(name)) throw fail('Unknown filter.');
   if (FX.FILTERS.includes(name)) return FX.filter(img, name, { strength, now, timeZone, animate }, job);
@@ -1011,9 +1022,9 @@ async function filter(img, name, { strength = 5, now, timeZone, theme = null, an
   }
   const { w, h } = img;
   const frames = [];
-  // The gradient map: every pixel's brightness looked up in the theme's ramp (src/themes.js gradientMap(): dark end for
-  // shadows, light end for highlights), one pass per frame; strength = how much of it (10 = all, 5 = three quarters)
-  const lut = name === 'gradmap' ? require('./themes').gradientMap(theme || require('./themes').DEFAULT) : null;
+  // The gradient map: every pixel's brightness looked up in the theme's ramp (src/themes.js gradientMap(): dark
+  // end for shadows, light end for highlights), one pass per frame; strength = how much of it (10 = all, 5 = three quarters)
+  const lut = name === 'gradmap' ? (givenLut || require('./themes').gradientMap(theme || require('./themes').DEFAULT)) : null;
   if (name === 'gradmap' && !lut) throw fail('That theme doesn’t exist.');
   const mapMix = Math.min(1, 0.5 + k * 0.05);
   for (const fr of img.frames) {

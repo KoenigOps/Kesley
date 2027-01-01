@@ -43,7 +43,7 @@
     return fmt(ms, style === 'F' ? { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' } : { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' });
   };
   // the names of this server's roles and channels are already in the page's own lists
-  var names = { role: {}, channel: {} };
+  var names = { role: {}, channel: {}, user: {} }; // user: filled in by autofill.js
   var learnNames = function () {
     Array.prototype.forEach.call(doc.querySelectorAll('option[value], .picker-item input[value]'), function (el) {
       var id = el.value; if (!/^\d{15,25}$/.test(id)) return;
@@ -63,7 +63,7 @@
     var me = '<@' + uidv + '>';
     var h = {
       everyone: true, small: true, ts: tsText, nolinks: true, // the mock is a picture (role="img"): no links inside it
-      user: function (id) { return id === uidv ? base.user || 'you' : id === base.botId ? base.bot || 'the bot' : 'a-member'; },
+      user: function (id) { return id === uidv ? base.user || 'you' : id === base.botId ? base.bot || 'the bot' : names.user[id] || 'a-member'; },
       role: function (id) { return names.role[id] || 'role'; },
       channel: function (id) { return names.channel[id] || 'channel'; },
     };
@@ -520,6 +520,6 @@
   KINDS.sticky.track = tracker('messages');
 
   boxes.forEach(setup);
-  window.__preview = { redraw: function () { boxes.forEach(function (b) { if (b.__pvDraw) b.__pvDraw(); }); }, kinds: Object.keys(KINDS), limits: LIMIT,
+  window.__preview = { names: names, redraw: function () { boxes.forEach(function (b) { if (b.__pvDraw) b.__pvDraw(); }); }, kinds: Object.keys(KINDS), limits: LIMIT,
     last: function (kind) { var b = boxes.filter(function (x) { return x.getAttribute('data-preview') === kind; })[0]; return b && b.__pvLast ? b.__pvLast : null; } };
 })();

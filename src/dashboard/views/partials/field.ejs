@@ -9,8 +9,11 @@
   // same <select>, tick list and text box, posting the same values.
   var givesRole = function (key) { return typeof pickGives === 'function' && typeof moduleName !== 'undefined' && pickGives(moduleName, key) ? ' data-picker-gives' : ''; };
   var emojiPick = function (def) { return def.picker ? ' data-picker="' + def.picker + '"' : ''; };
-  // the "?" help next to the label (src/helptext.js; the module page passes `help`). Without scripts it is a <details> that
-  // opens under the label; app.js turns it into a button with a popover. It adds no form field.
+  // What public/autofill.js opens a list for, where that isn't plain from the box: a title takes no mentions, a one-line
+  // message does, and the appeal page is a website (Discord's codes mean nothing there)
+  var fillOf = function (key) { return /^appeal/.test(key) ? ' data-fill="off"' : /title$/i.test(key) ? ' data-fill="{:"' : f.type === 'text' && /message$/i.test(key) ? ' data-fill="@#{:"' : ''; };
+  // The "?" help next to the label (src/helptext.js; the module page passes `help`). Without scripts it
+  // is a <details> that opens under the label; app.js turns it into a button with a popover. It adds no form field.
   var H = typeof help === 'function' ? help(f.key) : null;
 %>
 <% var qh = function () { if (!H) return ''; var hid = 'qh_' + id; %>
@@ -259,13 +262,13 @@
       <% if (f.min !== undefined) { %>min="<%= f.min %>"<% } %> <% if (f.max !== undefined) { %>max="<%= f.max %>"<% } %> <% if (f.decimals) { %>step="<%= 1 / Math.pow(10, f.decimals) %>"<% } %>>
 
   <% } else if (f.type === 'text') { %>
-    <input id="<%= id %>" type="text" name="<%= f.key %>" value="<%= value %>" maxlength="<%= f.maxLength || 1800 %>"<%- emojiPick(f) %>>
+    <input id="<%= id %>" type="text" name="<%= f.key %>" value="<%= value %>" maxlength="<%= f.maxLength || 1800 %>"<%- emojiPick(f) %><%- fillOf(f.key) %>>
 
   <% } else if (f.type === 'textarea') { %>
-    <textarea id="<%= id %>" name="<%= f.key %>" rows="3" maxlength="1800"><%= value %></textarea>
+    <textarea id="<%= id %>" name="<%= f.key %>" rows="3" maxlength="1800"<%- fillOf(f.key) %>><%= value %></textarea>
 
   <% } else if (f.type === 'list') { %>
-    <textarea id="<%= id %>" name="<%= f.key %>" rows="4" placeholder="One per line"><%= arr.join('\n') %></textarea>
+    <textarea id="<%= id %>" name="<%= f.key %>" rows="4" placeholder="One per line" data-fill="off"><%= arr.join('\n') %></textarea>
     <% if (f.presets) { %>
       <div class="preset-row">
         <% Object.keys(f.presets).forEach(function (name) { %>
@@ -312,13 +315,14 @@
     </div>
 
   <% } else if (f.type === 'rows') { %>
-    <div class="rows">
+    <div class="rows"<%- f.sortable ? ' data-sortable' : '' %>>
       <% var rowList = arr.concat(Array.from({ length: Math.max(0, Math.min(f.extraRows || 1, (f.max || 25) - arr.length)) }, function () { return {}; }));
          rowList.forEach(function (row, n) { var isNew = n >= arr.length; %>
         <div class="row-box <%= isNew ? 'row-new' : '' %>">
           <%
             var c0 = f.columns[0], v0 = row[c0.key], t0 = v0;
             if (c0.type === 'role') { var r0 = roles.find(function (r) { return r.id === v0; }); t0 = r0 ? '@' + r0.name : v0; }
+            else if (c0.type === 'member') t0 = v0 && typeof memberName === 'function' ? '@' + memberName(v0) : v0;
             else if (c0.type === 'channel' || c0.type === 'category' || c0.type === 'forum') { var ch0 = listFor(c0.type).find(function (c) { return c.id === v0; }); t0 = ch0 ? prefixFor(c0.type) + ch0.name : v0; }
           %>
           <div class="row-title"><% if (isNew) { %><%- icon('plus') %> New<% } else { %><%= t0 || 'Item' %><% } %></div>
@@ -345,8 +349,10 @@
                     <option value="">— none —</option>
                     <% listFor(c.type).forEach(function (ch) { %><option value="<%= ch.id %>" <%= ch.id === v ? 'selected' : '' %>><%= prefixFor(c.type) %><%= ch.name %></option><% }) %>
                   </select>
+                <% } else if (c.type === 'member') { %>
+                  <input type="text" name="<%= f.key %>__<%= c.key %>" aria-label="<%= nm %>" value="<%= v ? '<@' + v + '>' : '' %>" maxlength="40" placeholder="Type a name" autocomplete="off" data-fill="@m">
                 <% } else { %>
-                  <input type="text" name="<%= f.key %>__<%= c.key %>" aria-label="<%= nm %>" value="<%= v || '' %>" maxlength="<%= c.maxLength || 200 %>"<%- emojiPick(c) %>>
+                  <input type="text" name="<%= f.key %>__<%= c.key %>" aria-label="<%= nm %>" value="<%= v || '' %>" maxlength="<%= c.maxLength || 200 %>"<%- c.fill ? ' data-fill="' + c.fill + '"' : '' %><%- emojiPick(c) %>>
                 <% } %>
               </div>
             <% }) %>
@@ -361,6 +367,7 @@
       <% }) %>
       <p class="muted small">To remove an item, clear its <b><%= f.columns.find(function (c) { return c.required; }).label %></b> and save. Save to get more empty slots.</p>
     </div>
+    <% if (f.sortable) { %><script nonce="<%= typeof nonce !== 'undefined' ? nonce : '' %>" src="/static/rowsort.js<%= typeof botVersion !== 'undefined' && botVersion ? '?v=' + encodeURIComponent(botVersion) : '' %>" defer></script><% } %>
 
   <% } else if (f.type === 'levelroles') { %>
     <div class="levelroles">

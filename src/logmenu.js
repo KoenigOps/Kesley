@@ -46,7 +46,7 @@ const ACT = {
   ban: { label: 'Ban', perm: PermissionFlagsBits.BanMembers, emoji: '🔨', danger: true, icon: 'ban' },
 };
 /** The Action Log events whose posts get the menu. */
-const MENU_EVENTS = new Set(['messageDelete', 'messageEdit', 'imageDelete', 'invites', 'memberJoin', 'memberLeave', 'memberRoleAdd', 'memberRoleRemove', 'nicknames', 'memberTimeout', 'memberBan', 'memberUnban', 'memberKick', 'automodAction', 'voiceMod', 'memberProfile', 'serverBoost']);
+const MENU_EVENTS = new Set(['messageDelete', 'messageEdit', 'imageDelete', 'invites', 'memberJoin', 'memberLeave', 'memberRoleAdd', 'memberRoleRemove', 'nicknames', 'memberTimeout', 'memberBan', 'memberUnban', 'memberKick', 'automodAction', 'voiceMod', 'memberProfile', 'serverBoost', 'safetySignal']); // safetySignal
 const WORDS = {
   info: 'User info', jump: 'Jump to message', lookup: 'Look up', action: 'Take action',
   ids: 'Copy IDs', stats: 'Member stats', hist: 'Moderation history', site: 'Cases on the website',

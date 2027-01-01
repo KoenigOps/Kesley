@@ -13,13 +13,13 @@
         <input type="url" name="<%= p %>[authorIcon]" value="<%= e.authorIcon %>" placeholder="Author icon (https://…)" class="ee-small" title="Small round picture before the author">
         <input type="text" name="<%= p %>[author]" value="<%= e.author %>" placeholder="Author" maxlength="256">
       </div>
-      <input type="text" class="ee-title" name="<%= p %>[title]" value="<%= e.title %>" placeholder="Title" maxlength="256">
+      <input type="text" class="ee-title" name="<%= p %>[title]" value="<%= e.title %>" placeholder="Title" maxlength="256" data-fill="{:">
       <textarea class="ee-desc" name="<%= p %>[description]" rows="5" maxlength="4000" placeholder="Description (Markdown works: **bold**, *italic*, [links](https://…))"><%= e.description %></textarea>
       <div class="ee-fields" data-repeat="<%= p %>[fields]" data-max="<%= 10 %>">
         <span class="row-label">Fields <span class="rep-count"><%= fields.length %></span>/10</span>
         <% fields.forEach(function (f) { %>
           <div class="rep-item ee-field">
-            <input type="text" data-key="[name]" value="<%= f.name %>" placeholder="Field name" maxlength="256">
+            <input type="text" data-key="[name]" value="<%= f.name %>" placeholder="Field name" maxlength="256" data-fill="{:">
             <textarea data-key="[value]" rows="2" placeholder="Field text" maxlength="1024"><%= f.value %></textarea>
             <label class="check small"><input type="hidden" data-key="[inline]" value="off"><input type="checkbox" data-key="[inline]" value="on" <%= f.inline ? 'checked' : '' %>> Inline</label>
             <button type="button" class="icon-btn rep-remove" title="Remove field"><%- icon('trash') %></button>
@@ -27,7 +27,7 @@
         <% }) %>
         <template>
           <div class="rep-item ee-field">
-            <input type="text" data-key="[name]" placeholder="Field name" maxlength="256">
+            <input type="text" data-key="[name]" placeholder="Field name" maxlength="256" data-fill="{:">
             <textarea data-key="[value]" rows="2" placeholder="Field text" maxlength="1024"></textarea>
             <label class="check small"><input type="hidden" data-key="[inline]" value="off"><input type="checkbox" data-key="[inline]" value="on"> Inline</label>
             <button type="button" class="icon-btn rep-remove" title="Remove field"><%- icon('trash') %></button>

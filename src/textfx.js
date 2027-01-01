@@ -450,7 +450,6 @@ function nerd(t, k, rng) {
 
 // ---------------- more voices ----------------
 /** Puts a word's capital letter back after it was swapped. */
-const keepCase = (w, v) => (w[0] === w[0].toUpperCase() && w[0] !== w[0].toLowerCase() ? v.charAt(0).toUpperCase() + v.slice(1) : v);
 /** Maybe puts a line in front of the message (only on its first piece). */
 const opener = (s, rng, lines, chanceOf = 1) => (ctx.first && s.trim() && chance(rng, chanceOf) ? `${pickR(rng, lines)} ${s.replace(/^\s+/, '')}` : s);
 

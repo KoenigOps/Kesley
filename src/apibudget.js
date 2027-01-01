@@ -263,6 +263,12 @@ function reserve({ userId, guildId, chars }) {
   };
 }
 
+/** Is there anything left of the month and of the whole allowance? (Not about one person or server.) */
+function open() {
+  load(); rollover(now());
+  return !state.exhausted && state.monthUsed < MONTH_LIMIT && !(state.totalLimit != null && state.totalUsed != null && state.totalUsed >= state.totalLimit);
+}
+
 /** The request is over and was counted by DeepL: it is no longer under way. */
 function settle(token) {
   if (!token || token.released) return;
@@ -378,6 +384,7 @@ function ownerSummary(client) {
   const pct = state.totalLimit && state.totalUsed != null ? Math.min(100, Math.round((state.totalUsed / state.totalLimit) * 100)) : null;
   return {
     backend,
+    home: require('./hometranslate').summary(), // LibreTranslate, asked before DeepL
     totalUsed: state.totalUsed,
     totalLimit: state.totalLimit,
     totalPct: pct,
@@ -397,7 +404,7 @@ function ownerSummary(client) {
 module.exports = {
   STATE_KEY, USER_DAY_LIMIT, GUILD_DAY_LIMIT, GUILD_MONTH_LIMIT, MONTH_LIMIT, FETCH_TIMEOUT_MS,
   charCount, deeplHost, utcDay, utcMonth, nextUtcDayUnix, nextUtcMonthUnix,
-  reserve, release, settle, note456, refreshUsage, flush, start, ownerSummary, setGuildMonth, guildMonthLimit, forgetServer,
+  reserve, release, settle, open, note456, refreshUsage, flush, start, ownerSummary, setGuildMonth, guildMonthLimit, forgetServer,
   _internal: {
     getState: () => ({ ...state, guilds: { ...state.guilds }, userDaySize: userDay.size, dirty }),
     setStateForTest: (patch) => { load(); Object.assign(state, patch); dirty = true; },

@@ -44,6 +44,7 @@
         <label class="check"><input type="hidden" name="inventory" value="off"><input type="checkbox" name="inventory" value="on" <%= it.inventory ? 'checked' : '' %>> Keep in the inventory (/item inventory)</label>
         <label class="check"><input type="hidden" name="usable" value="off"><input type="checkbox" name="usable" value="on" <%= it.usable ? 'checked' : '' %>> Usable with /item use (roles are given when used, not when bought)</label>
         <label class="check"><input type="hidden" name="droppable" value="off"><input type="checkbox" name="droppable" value="on" <%= it.droppable ? 'checked' : '' %>> Can drop from spawns (Spawns module; only items kept in the inventory)</label>
+        <label class="check"><input type="hidden" name="fixedPrice" value="off"><input type="checkbox" name="fixedPrice" value="on" <%= it.fixedPrice ? 'checked' : '' %>> Always the normal price (also for rich members, see Economy → Store)</label>
         <div class="field"><label>Reply when bought (optional)</label><textarea name="reply" rows="2" maxlength="500" placeholder="{user} {item} {price} {balance}"><%= it.reply %></textarea></div>
         <div class="field"><label>Reply when used (optional)</label><textarea name="useReply" rows="2" maxlength="500" placeholder="{user} {item}"><%= it.useReply %></textarea></div>
       </section>

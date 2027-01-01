@@ -171,6 +171,7 @@ function planCopy(client, source, target, names) {
         if (lost) notCopied.push({ title: words.titleOf(name, f.key), why: `${lost} ${lost === 1 ? 'event keeps' : 'events keep'} this server’s own channel: the other server’s channel has no match by name here` });
       } else if (f.type === 'rows') {
         const rows = Array.isArray(v) ? v : [];
+        if (f.columns.some((c) => c.type === 'member')) { if (rows.length) skip(f.key, 'it is about members of the other server'); continue; }
         const idCols = f.columns.filter((c) => ID_ONE.includes(c.type));
         if (!idCols.length) continue;
         let dropped = 0;

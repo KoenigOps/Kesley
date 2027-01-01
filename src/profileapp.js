@@ -24,7 +24,7 @@ const isPlace = (guildId) => guildId === PLACE;
 
 /** The names Discord knows them by. An array = the sub-commands that need a server. */
 const COMMANDS = {
-  image: [], random: ['user'], text: [], wyr: [], animal: [],
+  image: [], random: ['user', 'roast', 'compliment'], text: [], wyr: [], animal: [],
   'Use this image': [], 'Pat-pat': [], Avatar: [],
 };
 /** The buttons, menus and pop-ups of those commands: "module:action". */

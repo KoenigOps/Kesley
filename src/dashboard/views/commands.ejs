@@ -42,6 +42,7 @@ People with <b>Manage Server</b> always pass the role, channel and cooldown rule
         <h2><%= selected.isContext ? selected.name : '/' + selected.name %></h2>
         <p class="muted meta-row"><span><%= selected.description %></span><span>Module: <%= selected.moduleLabel %></span>
           <% if (!moduleOn(selected.module)) { %><b>Module is off</b><% } %></p>
+        <% (selected.notes || []).forEach(function (x) { %><p class="help"><%= x %></p><% }) %>
       </div>
       <a class="btn btn-ghost" href="/servers/<%= guild.id %>/commands"><%- icon('x') %> Close</a>
     </div>

@@ -288,12 +288,12 @@ function guildOf(target) {
 }
 
 /** Names for every embed in a message payload (send / reply / edit options). Content is left alone. */
-function payloadWithNames(options, guild, client) {
+function payloadWithNames(options, guild, client, { ids = true } = {}) {
   if (!options || typeof options !== 'object' || !Array.isArray(options.embeds) || !options.embeds.length) return options;
   // After the names are in, all the embeds of one message together may not pass 6000 characters (util.fitEmbeds)
-  // When the IDs make them pass it together, the message goes without IDs before any text is cut
-  let embeds = options.embeds.map((e) => embedWithNames(e, guild, client));
-  if (embedsSize(embeds) > EMBED_TOTAL) embeds = options.embeds.map((e) => embedWithNames(e, guild, client, { ids: false }));
+  // when the IDs make them pass it together, the message goes without IDs before any text is cut
+  let embeds = options.embeds.map((e) => embedWithNames(e, guild, client, { ids }));
+  if (ids && embedsSize(embeds) > EMBED_TOTAL) embeds = options.embeds.map((e) => embedWithNames(e, guild, client, { ids: false }));
   return { ...options, embeds: fitEmbeds(embeds) };
 }
 
@@ -319,6 +319,28 @@ async function warm(guild, client, texts, max = 30) {
   } catch { /* names are a nicety: never block a reply */ }
 }
 
+/**
+ * The ID behind a name is for staff. Members read "@Ana (ana_123)"; the ID stays
+ *   - in log and moderation posts (their colour, util.COLORS.staff) and in every channel a module logs to;
+ *   - in the answers of staff commands (Discord shows them to staff only) and of the moderation module's buttons;
+ *   - everywhere, when the server ticks "Show the ID behind names" (Bot status & privacy, `mentionIds`).
+ * An ID the code itself writes is never touched.
+ */
+const LOG_CHANNELS = { moderation: ['logChannel', 'reportChannel', 'appealsChannel'], automod: ['dramaChannel'], autoban: ['alertChannel'], logging: ['channel', 'channelMessages', 'channelMembers', 'channelServer', 'channelVoice', 'channelModeration'],
+  buttonroles: ['logChannel'], economy: ['auditChannel'], tickets: ['logChannel', 'privacyChannel'], verify: ['logChannel'], honeypot: ['logChannel'], stickyroles: ['logChannel'], invites: ['inviteLogChannel'], system: ['errorChannel'] };
+function wantsIds(options, target, guild) {
+  if (target?._plainIds) return true;
+  const staff = require('./util').COLORS.staff;
+  if ((options.embeds || []).some((e) => (e?.data?.color ?? e?.color) === staff)) return true;
+  if (!guild) return false;
+  const s = require('./db').getSettings(guild.id);
+  if (s.system?.mentionIds) return true;
+  const ch = target?.channelId || target?.channel?.id || target?.id;
+  if (!ch) return false;
+  return Object.entries(LOG_CHANNELS).some(([m, keys]) => keys.some((k) => s[m]?.[k] && String(s[m][k]) === String(ch)))
+    || Object.values(s.logging?.events || {}).includes(String(ch));
+}
+
 let installed = false;
 /** Wraps MessagePayload.resolveBody once, so every embed that leaves the bot gets its names. */
 function install() {
@@ -329,7 +351,10 @@ function install() {
     try {
       if (Array.isArray(this.options?.embeds) && this.options.embeds.length) {
         // A log post's flat layout writes its names itself and keeps the IDs in its last line (`noNames`)
-        if (!this.options.noNames) this.options = payloadWithNames(this.options, guildOf(this.target), this.target?.client);
+        if (!this.options.noNames) {
+          const guild = guildOf(this.target);
+          this.options = payloadWithNames(this.options, guild, this.target?.client, { ids: wantsIds(this.options, this.target, guild) });
+        }
         // The server's theme for the bot's messages (src/embedtheme.js): house-coloured embeds take its colour
         try { this.options = require('./embedtheme').payload(this.options, guildOf(this.target)); } catch { /* the house colour */ }
       }
@@ -342,7 +367,8 @@ function install() {
  * Interaction follow-ups and edits are sent through an interaction webhook, which doesn't know its server.
  * index.js and prefix.js call this for each interaction so the names come from the right server.
  */
-function tagInteraction(interaction) {
+function tagInteraction(interaction, { staff = false } = {}) {
+  if (staff && interaction) { interaction._plainIds = true; if (interaction.webhook) interaction.webhook._plainIds = true; } // the IDs stay in it
   if (interaction?.webhook && interaction.guildId) interaction.webhook._plainGuildId = interaction.guildId;
 }
 
@@ -359,6 +385,6 @@ function attach(client) {
 install();
 
 module.exports = {
-  plainNames, embedWithNames, payloadWithNames, fit, LIMITS, warm, userName, userInfo, roleName, channelName, guildOf, install, attach, tagInteraction, escapeName, escapeUsername, FALLBACK,
+  plainNames, embedWithNames, payloadWithNames, fit, LIMITS, warm, userName, userInfo, roleName, channelName, guildOf, install, attach, tagInteraction, escapeName, escapeUsername, FALLBACK, wantsIds, LOG_CHANNELS,
   _forget: () => known.clear(),
 };

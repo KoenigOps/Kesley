@@ -6,6 +6,13 @@ No GPL or AGPL code is used; projects under those licences gave ideas only, and 
 not under a permissive licence: `libvips`, the picture library inside `sharp`, comes ready-made as `@img/sharp-libvips-*` under the LGPL-3.0-or-later. The
 bot only uses it as the separate library it is. Do you hand out a ready-made Docker image? Then those licences travel with it.
 
+## Libraries for QR codes (from npm, not changed)
+
+- **qrcode-generator** 2.0.4, MIT, Copyright (c) 2009 Kazuhiko Arase: makes the codes of `/image qr` (`src/qr.js`). “QR Code” is a registered trademark of DENSO WAVE INCORPORATED.
+- **jsQR** 1.4.0, Apache License 2.0, Cosmo Wolfe: reads them.
+
+jsQR's licence file is in `node_modules`; qrcode-generator names its licence in its `package.json` and source.
+
 ## Ported code
 
 | What | Our code | Source | Licence |
@@ -28,7 +35,8 @@ Ideas only (no code ported): the Snapchat caption bar and the whisper caption fo
 (https://github.com/jacherr/assyst2, MIT, Copyright (c) 2024 James Croucher) is the bot whose `speechbubble` command uses Flux.
 **Stretch** and **Wide** follow what esmBot's `stretch` and `wide` commands do (a square; a wider
 picture); **Neon** is the same idea as Flux's `neon.rs` (edges with a glow), made in our own way (Sobel edges and a blur).
-Glitch, magnify, shine, pat-pat and the other filters are our own code.
+Glitch, magnify, shine, pat-pat and the other filters are our own code. Bloom, posterize, zoom blur, radial blur, spread and
+ghost trail are effects Flux and esmBot have too; the code is our own.
 
 ### Flux (assyst2's image service)
 

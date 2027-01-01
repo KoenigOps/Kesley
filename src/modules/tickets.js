@@ -943,6 +943,41 @@ function ratingRow(channelId) {
     new ButtonBuilder().setCustomId(`tickets:rate:${channelId}:${n}`).setLabel('⭐'.repeat(n)).setStyle(ButtonStyle.Secondary)));
 }
 
+/**
+ * The staff who wrote in a ticket (from its transcript), the claimer first, then who wrote most; at most five IDs.
+ * Best effort: somebody who left the staff meanwhile is not named, and nothing here may stop a ticket from closing.
+ */
+async function helpersOf(guild, ticket, data) {
+  try {
+    const wrote = new Map();
+    for (const m of data.messages || []) if (!m.s && m.a !== String(ticket.user_id) && !data.users?.[m.a]?.b) wrote.set(m.a, (wrote.get(m.a) || 0) + 1);
+    const ids = [...wrote.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id).slice(0, 10);
+    const out = ticket.claimed_by ? [String(ticket.claimed_by)] : [];
+    for (const id of ids) {
+      if (out.includes(id) || id === guild.client.user?.id) continue;
+      const member = guild.members.cache.get(id) || await Promise.resolve(guild.members.fetch(id)).catch(() => null);
+      if (member && !member.user?.bot && isTicketStaff(member, ticket)) out.push(id);
+    }
+    return out.slice(0, 5);
+  } catch { return ticket.claimed_by ? [String(ticket.claimed_by)] : []; }
+}
+/** The details in the member's DM. Names as text: a mention of somebody the member doesn't share a chat with shows as numbers. */
+function closedFields({ guild, ticket, panel, channel, closedBy, kind, reason, helpers }) {
+  const names = require('../plainnames');
+  const name = (id) => names.plainNames(`<@${id}>`, guild, guild.client, { mentions: false, ids: false });
+  const at = (ms) => `<t:${Math.floor(ms / 1000)}:f>`;
+  const number = labelOf(guild.id, ticket);
+  return [
+    { name: 'Ticket', value: `${number}${channel?.name ? ` · ${names.escapeName(channel.name)}` : ''}`.slice(0, 1024), inline: true },
+    { name: 'Panel', value: names.escapeName(panel.name).slice(0, 1024) || '—', inline: true },
+    { name: 'Opened', value: at(ticket.created_at), inline: true },
+    { name: 'Closed', value: `${at(Date.now())} (open for ${human(Date.now() - ticket.created_at)})`, inline: true },
+    helpers.length ? { name: 'Helped by', value: helpers.map(name).join(', ').slice(0, 1024), inline: true } : null,
+    { name: 'Closed by', value: closedBy ? (closedBy.id === ticket.user_id ? 'You' : name(closedBy.id)) : { left: 'By itself: you left the server', request: 'By itself: the close request wasn’t answered', inactivity: 'By itself: nobody wrote any more', privacy: 'A privacy request' }[kind] || 'By itself', inline: true },
+    { name: 'Reason', value: (reason || 'No reason given').slice(0, 1024) },
+  ].filter(Boolean);
+}
+
 /** When the ticket was closed before a reopen ([[closed, reopened], …]): the member's own transcript leaves that out. */
 function spansOf(ticket) {
   try { const v = JSON.parse(ticket?.closed_spans || '[]'); return Array.isArray(v) ? v.filter((x) => Array.isArray(x) && x.length === 2).slice(-50) : []; } catch { return []; }
@@ -1166,10 +1201,12 @@ async function finishClose(client, ticket, channel, closedBy, reason, kind = 'st
 
   let html = null;
   let savedId = null;
+  let helpers = []; // who helped, for the member's DM
   try {
     const closerText = closedBy ? null : ({ left: 'Member left the server', request: 'Nobody answered the close request', privacy: 'A privacy request' })[kind] || 'Auto-close';
     const made = await makeTranscript(guild, channel, ticket, panel, { closer: closedBy, closerText, reason, closedAt: Date.now() });
     html = made.html;
+    helpers = await helpersOf(guild, ticket, made.data);
     // Files the bot didn't see arrive (it was offline) are copied now, before the channel can go
     try { files.catchUp(guild, ticket, made.data); } catch (err) { console.error('File archive catch-up failed:', err); }
     if (panel.saveTranscripts) {
@@ -1209,12 +1246,12 @@ async function finishClose(client, ticket, channel, closedBy, reason, kind = 'st
   if (owner && (panel.askRating || !panel.privateTranscripts)) {
     await owner.send({
       embeds: [embed(COLORS.primary).setTitle(`Your ticket in ${guild.name} was closed`)
-        .setDescription([tp.fillText(panel.texts.closedDm, vars), reason ? `**Reason:** ${reason}` : null,
-          // The member may read their own transcript on the website (logged in with Discord)
-          savedId && panel.memberTranscripts && config.dashboard.url ? `📄 Read the transcript on the website any time: ${String(config.dashboard.url).replace(/\/$/, '')}/me/tickets/${savedId}` : null,
-          panel.askRating ? '\nHow did we do? Please rate the help you got:' : null]
-          .filter(Boolean).join('\n').slice(0, 4000))],
-      components: panel.askRating ? [ratingRow(ticket.channel_id)] : [],
+        // What the ticket was, who helped, who closed it and why
+        .setDescription([tp.fillText(panel.texts.closedDm, vars), panel.askRating ? 'How did we do? Please rate the help you got:' : null].filter(Boolean).join('\n\n').slice(0, 4000) || null)
+        .addFields(closedFields({ guild, ticket, panel, channel, closedBy, kind, reason, helpers }))],
+      // The member may read their own transcript on the website (logged in with Discord)
+      components: [...(panel.askRating ? [ratingRow(ticket.channel_id)] : []),
+        ...(savedId && panel.memberTranscripts && String(config.dashboard.url || '').startsWith('http') ? [new ActionRowBuilder().addComponents(new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel('Read the transcript').setEmoji('📄').setURL(`${String(config.dashboard.url).replace(/\/$/, '')}/me/tickets/${savedId}`))] : [])],
       files: panel.privateTranscripts ? [] : file(),
     }).catch(() => {});
   }

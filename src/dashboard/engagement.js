@@ -77,6 +77,7 @@ module.exports = function registerEngagement(app, {
       inventory: b.inventory, usable: b.usable, useReply: b.useReply, maxPerUser: b.maxPerUser,
       effect: b.effect, effectPercent: b.effectPercent, effectHours: b.effectHours,
       droppable: b.droppable,
+      fixedPrice: b.fixedPrice,
     }, old || {});
     if (items.some((x) => x.id !== item.id && x.name.toLowerCase() === item.name.toLowerCase())) {
       flash(req, 'error', `There is already an item called “${item.name}”.`);

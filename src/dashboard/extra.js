@@ -207,6 +207,7 @@ module.exports = function registerExtra(app, ctx) {
         isGroup: Boolean(command.group),
         movedSubs: command.movedSubs || null,
         messages: messages.list({ command: name }),
+        notes: require('../commandnotes').notes(name),
       });
     }
     return out.sort((a, b) => Object.keys(GROUPS).indexOf(a.group) - Object.keys(GROUPS).indexOf(b.group)

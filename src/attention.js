@@ -120,8 +120,18 @@ function compute(guild, ctx = {}) {
     }
   }
 
-  // 2b. Channels still locked after a lockdown should have ended (its end time passed, or an end left channels it
-  // couldn't open). Read from the saved lockdown state only.
+  // 2a. the Action Log event "Discord's signals" is on, but Discord doesn't answer the bot (src/signals.js)
+  if (mayMod('logging')) {
+    const why = require('./signals').problem(guild.id);
+    if (why) add({
+      col: 'logging', key: `signals:${why}`, rank: 40, tone: 'problem',
+      text: why === 'right' ? 'Action Log › Discord’s signals: the bot needs the Manage Server permission to see them.' : 'Action Log › Discord’s signals: Discord doesn’t show them to the bot at the moment, so nothing is posted. The bot tries again every hour. If this stays, switch the event off.',
+      button: { label: 'Open the Action Log', href: `${base}/m/logging` },
+    });
+  }
+
+  // 2b. channels still locked after a lockdown should have
+  // ended (its end time passed, or an end left channels it couldn't open). Read from the saved lockdown state only.
   if (mayMod('moderation')) {
     const stuck = require('./lockdown').stuckInfo(guild.id, now);
     if (stuck) {

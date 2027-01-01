@@ -47,6 +47,7 @@ const EVENT_GROUPS = [
       ['memberUnban', 'Member unban'],
       ['automodRule', 'Discord AutoMod rules'],
       ['automodAction', 'Discord AutoMod actions'],
+      ['safetySignal', 'Discord’s signals (unusual account or DM activity, quarantined)'], // src/signals.js, off by default
     ],
   },
   {

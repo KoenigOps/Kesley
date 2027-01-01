@@ -315,6 +315,8 @@ function countPersonal(userId) {
   try { const n = require('../drama').countPersonal(userId); if (n) out.drama_cards = n; } catch { /* no cards */ }
   // Giveaways they entered or won (lists in the giveaway's own row)
   { const n = require('./giveaways').countPersonal(userId); if (n) out.giveaways = n; }
+  // What admins typed about them for a staff list
+  { const n = require('../stafflist').countPersonal(userId); if (n) out.staff_rows = n; }
   // Questions of the day they suggested
   { const n = db.prepare('SELECT COUNT(*) AS n FROM qotd_suggestions WHERE suggested_by = ?').get(userId).n; if (n) out.qotd_suggestions = n; }
   return out;
@@ -348,6 +350,8 @@ function deletePersonal(userId) {
   try { total += require('./giveaways').forget(userId); } catch (err) { require('../errors').reportError('privacy › giveaways', err); }
   // Questions of the day they suggested (an approved one stays without their name)
   try { total += require('../qotd').forget(userId); } catch (err) { require('../errors').reportError('privacy › questions of the day', err); }
+  // What admins typed about them for a staff list
+  try { total += require('../stafflist').forget(userId); } catch (err) { require('../errors').reportError('privacy › staff list', err); }
   if (tableExists('economy')) require('../restarts').note(userId); // no second starting balance
   // Deleted messages that /snipe could still show
   try { total += require('./snipe').forget(userId); } catch (err) { require('../errors').reportError('privacy › snipe', err); }
@@ -398,6 +402,7 @@ const LABELS = {
   log_entries: 'stored Action Log and module log entries naming you (kept for the server’s log search, 30 days by default)', log_msg_cache: 'recent messages kept for up to 24 hours so deleted or edited messages still show their old text after the bot starts again',
   quest_characters: 'Questboard characters (name, class, numbers, backstory)', quest_actions: 'your Questboard action of the open round',
   quest_dive_runs: 'Dungeon Diver dives (the one under way and the last two weeks’ results)', quest_dive_members: 'your Dungeon Diver best dive, hero and tips seen', quest_dive_bounties: 'your Dungeon Diver bounty progress',
+  staff_rows: 'what admins typed about you for a server’s staff list (usernames, a note, a heading)',
   levels: 'XP and levels', economy: 'coin balance', birthdays: 'birthday', afk: 'AFK status', reminders: 'reminders',
   app_sessions: 'unfinished applications', sticky_roles: 'saved roles', invite_joins: 'invite records', event_rsvps: 'event replies',
   event_role_grants: 'attendee roles the bot gave you for events (the roles are taken away)',

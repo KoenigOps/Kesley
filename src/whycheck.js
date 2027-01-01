@@ -163,6 +163,10 @@ const FEATURES = [
     server: ['ManageRoles'], notes: () => ['Whoever uses it needs Manage Roles in the whole server, not only in one channel.', 'The role must be below the bot’s highest role and below their own.',
       'A role with Administrator, Manage Server or Manage Roles can only be changed by an Administrator, and roles of bots not at all.', 'Two colors and role icons need Server Boosts.'] },
 
+  { id: 'stafflist', group: 'roles', module: 'roletools', label: 'The staff list', what: 'the message with who has which staff role',
+    channels: [{ key: 'staffChannel', need: ['EmbedLinks'] }],
+    notes: (s) => [list(s.staffRanks).length || list(s.staffExtras).length ? null : 'No ranks are filled in yet: Role tools → Staff list.', 'Everybody stands under their highest rank; a rank nobody has is left out.'] },
+
   // ---- logs and safety ----
   { id: 'modlog', group: 'safety', module: 'moderation', label: 'Moderation log', what: 'the log of bans, kicks, timeouts and warnings',
     channels: [{ key: 'logChannel', required: true }], server: ['BanMembers', 'KickMembers', 'ModerateMembers'],

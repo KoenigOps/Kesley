@@ -150,7 +150,9 @@ async function onInteraction(interaction) {
   const moduleOf = interaction.isCommand?.() || interaction.isAutocomplete?.()
     ? client.commands.get(interaction.commandName)?.module
     : String(interaction.customId || '').split(':')[0];
-  plainNames.tagInteraction(interaction);
+  // A command only staff see (its default permission), or a button of the moderation module, keeps the IDs behind names
+  const own = client.commands.get(interaction.commandName)?.command?.data;
+  plainNames.tagInteraction(interaction, { staff: Boolean(own?.default_member_permissions) || moduleOf === 'moderation' });
   if (interaction.isRepliable()) reply.install(interaction, { module: client.modules.has(moduleOf) ? moduleOf : null, dashboardUrl: config.dashboard.url });
 
   // Owner controls (src/guard.js): blocked people, maintenance, paused servers, switched-off commands, rate limit

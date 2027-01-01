@@ -235,12 +235,12 @@ const MODULES = {
       { title: 'Emoji', size: 'half', description: 'The bot reacts to every welcome message with this emoji (optional).', fields: ['reactEmoji'] },
       { title: 'Welcome banner', description: 'Show your own picture (or GIF) under the welcome message.', columns: 2, fields: ['bannerEnabled', 'bannerUrl'] },
       { title: 'What the bot sends', description: 'Placeholders: {user} {username} {server} {memberCount} {inviter} {inviterMention} {invites} {inviteCode} {inviteLabel} {joinType}. Save first, then test.', fields: ['message', 'vanityMessage', 'unknownMessage', 'testWelcome', 'welcomePreview'] },
-      { title: 'Messages per invite label', description: 'Members who joined with a labelled invite (Invite tracking → Labels) get this message instead.', fields: ['labelMessages'] },
+      { title: 'Messages per invite label', description: 'Members who joined with a labelled invite (Invite tracking → Labels) get this message instead. Placeholders: {user} {username} {server} {memberCount} {inviter} {inviterMention} {invites} {inviteCode} {inviteLabel} {joinType}', fields: ['labelMessages'] },
       { title: 'Look', columns: 2, description: 'Used for welcome and goodbye messages.', fields: ['style', 'embedColor', 'embedTitle', 'showAvatar'] },
       { tab: 'Goodbye', title: 'Goodbye messages', size: 'half', fields: ['goodbyeEnabled', 'goodbyeChannel'] },
-      { tab: 'Goodbye', title: 'What the bot sends', description: 'Same placeholders as the welcome message. Save first, then test.', fields: ['goodbyeMessage', 'goodbyeVanityMessage', 'goodbyeUnknownMessage', 'testGoodbye', 'goodbyePreview'] },
-      { tab: 'Goodbye', title: 'Messages per invite label', fields: ['goodbyeLabelMessages'] },
-      { tab: 'Autoroles', title: 'Roles given on join', fields: ['autoRoles', 'autoRoleDelayMinutes', 'autoRoleEnds'] }, // autoRoleEnds
+      { tab: 'Goodbye', title: 'What the bot sends', description: 'Same placeholders as the welcome message: {user} {username} {server} {memberCount} {inviter} {inviterMention} {invites} {inviteCode} {inviteLabel} {joinType}. Save first, then test.', fields: ['goodbyeMessage', 'goodbyeVanityMessage', 'goodbyeUnknownMessage', 'testGoodbye', 'goodbyePreview'] },
+      { tab: 'Goodbye', title: 'Messages per invite label', description: 'Placeholders: {user} {username} {server} {memberCount} {inviter} {inviterMention} {invites} {inviteCode} {inviteLabel} {joinType}', fields: ['goodbyeLabelMessages'] },
+      { tab: 'Autoroles', title: 'Roles given on join', fields: ['autoRoles', 'autoRoleDelayMinutes', 'autoRoleEnds'] }, // autoRoleEnds (Timed roles)
     ],
     defaults: {
       enabled: false, welcomeEnabled: true, channel: null, notifyMember: true, message: 'Welcome {user} to **{server}**! You are member #{memberCount}.',
@@ -317,15 +317,20 @@ const MODULES = {
   roletools: {
     group: 'members',
     label: 'Role tools',
-    description: 'Role commands: members give themselves roles with /role get and /role remove (see them all with /role list), in groups. Bulk roles: give or take a role from many members at once. And for staff with Manage Roles: /role create, /role edit and /role delete make, change and delete the server’s roles (a new role starts without permissions, and deleting always asks first).',
-    tabs: ['Role commands', 'Bulk roles'],
+    description: 'Role commands: members give themselves roles with /role get and /role remove (see them all with /role list), in groups. Bulk roles: give or take a role from many members at once. And for staff with Manage Roles: /role create, /role edit and /role delete make, change and delete the server’s roles (a new role starts without permissions, and deleting always asks first). Also a staff list: one message that shows who has which staff role and keeps itself up to date.',
+    tabs: ['Role commands', 'Bulk roles', 'Staff list'],
     sections: [
       { title: 'Role commands', description: 'Each line makes a role that members can give themselves, e.g. name “eu” → @Europe. Put roles in a group to use the group’s rules.', fields: ['roleCommands'] },
       { title: 'Groups', description: 'Group modes: standard = pick as many as you like · only one = picking one removes the others · add only = can’t be removed again.', fields: ['groups'] },
       { tab: 'Bulk roles', title: 'Bulk role', description: 'Give a role to (or take it from) many members at once. This can take a few minutes on big servers; the bot reports in the notification channel when it is done.', columns: 2, fields: ['bulkRole', 'bulkOperation', 'bulkFilter', 'bulkFilterRole', 'bulkChannel', 'bulkRun', 'bulkStatus'] },
+      // src/stafflist.js
+      { tab: 'Staff list', title: 'Staff list', description: 'One message with who has which staff role. It is edited within a minute when somebody gets or loses a role, and it pings nobody. Role tools has to be switched on.', columns: 2, fields: ['staffChannel', 'staffTitle', 'staffIntro', 'staffPlain'] },
+      { tab: 'Staff list', title: 'Ranks, from high to low', description: 'Everybody stands under their highest rank. Give two teams of the same height a side, like “Discord” and “Custom”: a member whose highest rank has a side is also shown on the other side when they have a rank there. A rank without a side (senior and up) is shown alone. “Always” shows a rank whatever else a member is, like event staff. A rank nobody has is left out.', fields: ['staffRanks'] },
+
+      { tab: 'Staff list', title: 'Added by hand', description: 'For other usernames, a squadron rank or a staff role in another server. Without a heading it stands behind that member’s name, where their roles put them. With a heading, the member is listed under it, also without a staff role: use a heading of the list to add them there, or a new one, which comes below the ranks in this order. Everybody who sees the list can read it, and it pings nobody.', fields: ['staffExtras', 'staffInfo'] },
     ],
     defaults: {
-      enabled: false, roleCommands: [], groups: [],
+      enabled: false, roleCommands: [], groups: [], staffChannel: null, staffTitle: '', staffIntro: '', staffPlain: false, staffRanks: [], staffExtras: [],
       bulkRole: null, bulkOperation: 'add', bulkFilter: 'humans only', bulkFilterRole: null, bulkChannel: null,
     },
     fields: [
@@ -356,6 +361,29 @@ const MODULES = {
       { key: 'bulkChannel', label: 'Tell me when it’s done in (optional)', type: 'channel' },
       { key: 'bulkRun', label: '', type: 'actions', buttons: [{ action: 'bulk', text: '▶️ Start', confirm: 'Start the bulk role now? This changes roles of many members.' }] },
       { key: 'bulkStatus', label: '', type: 'info', empty: 'Nothing running.' },
+      { key: 'staffChannel', label: 'Channel (empty = no list)', type: 'channel' },
+      { key: 'staffTitle', label: 'Title (empty = “Our staff”)', type: 'text', maxLength: 100 },
+      { key: 'staffIntro', label: 'Text above the list (optional)', type: 'textarea', maxLength: 500 },
+      { key: 'staffPlain', label: 'As a normal message, not an embed', type: 'boolean', help: 'Without the coloured box around it. When you change this, the list is posted again as a new message and the old one is deleted.' },
+      {
+        key: 'staffRanks', label: '', type: 'rows', max: 25, extraRows: 3, sortable: true,
+        columns: [
+          { key: 'role', label: 'Role', type: 'role', required: true },
+          { key: 'side', label: 'Side (optional, like Discord)', type: 'text', maxLength: 20 },
+          { key: 'show', label: 'Show it', type: 'select', options: ['highest', 'always'], labels: { highest: 'Highest only', always: 'Always' } },
+          { key: 'label', label: 'Heading (empty = the role)', type: 'text', maxLength: 60 },
+        ],
+      },
+      {
+        key: 'staffExtras', label: '', type: 'rows', max: 60, extraRows: 3, sortable: true,
+        columns: [
+          { key: 'member', label: 'Member', type: 'member', required: true },
+          { key: 'names', label: 'Usernames', type: 'text', maxLength: 150 },
+          { key: 'note', label: 'Note', type: 'text', maxLength: 150, fill: '@#:' },
+          { key: 'heading', label: 'Heading (optional)', type: 'text', maxLength: 60 },
+        ],
+      },
+      { key: 'staffInfo', label: '', type: 'info' },
     ],
   },
   leveling: {
@@ -531,6 +559,8 @@ const MODULES = {
       { tab: 'Casino', title: 'Scratch card', size: 'third', fields: ['scratchOn', 'scratchEdge', 'scratchMaxBet'] },
       { tab: 'Casino', title: 'Blackjack', size: 'third', description: 'The rules (endless deck, dealer stands on 17, blackjack pays 3:2) already give the house about 1%. This takes an extra share of the winnings only. A double adds the bet once more, so a doubled hand can be twice the max bet.', fields: ['blackjackOn', 'blackjackEdge', 'blackjackMaxBet'] },
       { tab: 'Store', title: 'Store items', description: 'Make and change the items members can buy with /item buy.', fields: ['storeLink', 'storeStarter', 'storeInfo'] }, // storeStarter (the starter page)
+      // src/wealthprices.js
+      { tab: 'Store', title: 'Higher prices for rich members', description: 'Somebody who has much more than most members pays more in the store. Nobody ever pays less than the price you set, and bets and /money pay stay as they are. Cash and bank count together. Paying a friend first doesn’t help: what a member had before a payment counts for a week. In an item of the store you can tick “Always the normal price”.', fields: ['wealthPrices', 'wealthMax', 'wealthPerks', 'wealthInfo'] },
     ],
     defaults: {
       enabled: false, currency: '🪙', dailyAmount: 100, startingBalance: 0,
@@ -539,7 +569,7 @@ const MODULES = {
       // page writes them any more, and the list is read from them until it is first saved in the list editor
       // (src/listedit.js legacy()). The built-in lines now live in src/listdata.js, each with an id.
       workMessages: ['You helped fix a tank and earned **{amount}**.', 'You delivered pizzas and earned **{amount}**.', 'You streamed for a while and earned **{amount}**.'],
-      maxBalance: 0, maxBank: 0, maxTransfer: 0, coinsPerMessage: 0, coinsCooldownSeconds: 60, shop: [], auditChannel: null,
+      maxBalance: 0, maxBank: 0, maxTransfer: 0, coinsPerMessage: 0, coinsCooldownSeconds: 60, shop: [], auditChannel: null, wealthPrices: false, wealthMax: 3, wealthPerks: true,
       crimeEnabled: true, crimeChance: 45, crimeMin: 150, crimeMax: 500, crimeFineMin: 50, crimeFineMax: 250, crimeCooldownMinutes: 120,
       crimeWinMessages: ['You smuggled spare tank parts and made **{amount}**.', 'You hacked the scoreboard and got **{amount}**.'],
       crimeLoseMessages: ['The military police caught you. Fine: **{amount}**.', 'You tripped over your own loot and paid **{amount}** in damages.'],
@@ -617,6 +647,10 @@ const MODULES = {
       { key: 'storeLink', label: '', type: 'link', href: 'economy-store', text: '🛒 Open the store editor' },
       { key: 'storeStarter', label: 'An empty store?', type: 'link', href: 'starters/store', text: '✨ Add suggested items' }, // boosters, shields, collectibles and role items, seen and ticked first
       { key: 'storeInfo', label: '', type: 'info' },
+      { key: 'wealthPrices', label: 'Rich members pay more', type: 'boolean' },
+      { key: 'wealthMax', label: 'At most this many times the normal price', type: 'number', min: 1.5, max: 10, decimals: 1 },
+      { key: 'wealthPerks', label: 'Also in the perk shop (/perk)', type: 'boolean' },
+      { key: 'wealthInfo', label: 'In this server now', type: 'info' },
     ],
   },
   giveaways: {
@@ -1310,14 +1344,16 @@ const MODULES = {
   translate: {
     group: 'tools',
     label: 'Translation',
-    description: '/translate, and right-click a message → Apps → Translate. With flag reactions on, reacting with a flag (🇳🇱 🇬🇧 🇩🇪 …) replies with a translation, only in channels where that member may write and never in a honeypot channel. Needs a DeepL API key in the .env file (DEEPL_API_KEY). DeepL limits: 3,000 characters/day per person, 10,000/day per server and 50,000/month across the bot.',
+    description: '/translate, and right-click a message → Apps → Translate. With flag reactions on, reacting with a flag (🇳🇱 🇬🇧 🇩🇪 …) replies with a translation, only in channels where that member may write and never in a honeypot channel. Needs a LibreTranslate server (LIBRETRANSLATE_URL) or a DeepL API key (DEEPL_API_KEY) in the .env file. With both, LibreTranslate goes first and a button asks DeepL for a better translation. DeepL limits: 3,000 characters/day per person, 10,000/day per server and 50,000/month across the bot.',
     sections: [
       { title: 'Translating', size: 'half', fields: ['defaultLanguage', 'flagReactions', 'showOriginal'] },
       { title: 'Who and where', size: 'half', description: 'Nothing picked = everyone, everywhere.', fields: ['allowedChannels', 'allowedRoles'] },
+      { title: 'Languages', fields: ['languagesInfo'] },
     ],
     defaults: { enabled: false, defaultLanguage: 'EN', flagReactions: true, showOriginal: false, allowedChannels: [], allowedRoles: [] },
     fields: [
       { key: 'defaultLanguage', label: 'Default language to translate to', type: 'select', options: ['EN', 'NL', 'DE', 'FR', 'ES', 'IT', 'PL', 'RU', 'UK', 'PT', 'SV', 'DA', 'FI', 'NB', 'CS', 'HU', 'RO', 'TR', 'JA', 'ZH', 'KO'] },
+      { key: 'languagesInfo', label: '', type: 'info' },
       { key: 'flagReactions', label: 'Translate when someone reacts with a flag', type: 'boolean' },
       { key: 'showOriginal', label: 'Show the original text under the translation', type: 'boolean' },
       { key: 'allowedChannels', label: 'Only in these channels (nothing ticked = everywhere)', type: 'channels' },
@@ -1340,7 +1376,7 @@ const MODULES = {
   image: {
     group: 'tools',
     label: 'Image tools',
-    description: '/image: captions (nine fonts, a bar above or under the picture, a Snapchat bar or a whisper), uncaption, memes, motivational posters, speech bubbles, country and pride flags, moving effects (spin, bounce, globe, shine, slide, fade, pat-pat…), GIF speed, trim and frame rate, filters (deep fry, blur, Game Boy, neon, old TV, security camera…), swirl, bulge, glitch, magnify and magik, mirror, rotate, tile, resize, crop and circle, GIF or PNG, emoji maker, jumbo emoji, banners and “together”. Every tool can give its result as a GIF and can use a member’s avatar (global or server) instead of a picture; /info server → Icon → Use in /image uses the server icon. Make it a quote turns any message with text into a quote card: right-click the message → Apps → Make it a quote, or reply to it and mention the bot with “quote this”. Members pick the look of a card (layout, colour, background, font, text thickness, mirror), can save it as their default for every server, and can opt out of being quoted with /preferences. Made to be light on the bot’s server: pictures are shrunk to 1024 pixels, results stay under 8 MB, and only one picture is made at a time.',
+    description: '/image works on pictures and GIFs: captions (nine fonts, a bar above or under the picture, a Snapchat bar or a whisper), uncaption, memes, motivational posters, speech bubbles, country and pride flags, moving effects (spin, bounce, globe, shine, slide, fade, pat-pat…), speed, reverse, boomerang, shuffled frames, loops, trim and frame rate, filters (deep fry, blur, Game Boy, neon, bloom, posterize, old TV, security camera…), swirl, bulge, glitch, magnify, zoom blur, spread and magik, mirror, rotate, tile, resize, crop and circle, convert (GIF or PNG, all frames as a zip, or a picture’s info), QR codes (make and read), emoji maker, jumbo emoji, banners and “together”. Every tool can give its result as a GIF and can use a member’s avatar (global or server) instead of a picture; /info server → Icon → Use in /image uses the server icon. Make it a quote turns any message with text into a quote card: right-click the message → Apps → Make it a quote, or reply to it and mention the bot with “quote this”. Members pick the look of a card (layout, colour, background, font, text thickness, mirror), can save it as their default for every server, and can opt out of being quoted with /preferences. Made to be light on the bot’s server: pictures are shrunk to 1024 pixels, results stay under 8 MB, and only one picture is made at a time.',
     tabs: ['Settings', 'Flags'],
     sections: [
       { title: 'Using it', size: 'half', fields: ['allowGifs', 'blockBadWords'] },
@@ -1384,13 +1420,17 @@ const MODULES = {
   fun: {
     group: 'engagement',
     label: 'Fun',
-    description: '8ball, dice, choose, flip, a random number, member or colour (/random), just-for-fun meters (/how, with your own meters), animal pictures (/animal cat, dog, fox and more), /text styles, /ship, Would you rather (/wyr) and a question of the day. Switch single commands off or give them a cooldown on the Commands page.',
+    description: '8ball, dice, choose, flip, a random number, member or colour, a dad joke, roast or compliment (/random), just-for-fun meters (/how, with your own meters), animal pictures (/animal cat, dog, fox and more), /text styles, /ship, Would you rather (/wyr) and a question of the day. Switch single commands off or give them a cooldown on the Commands page.',
     tabs: ['Settings', 'Animals', 'Would you rather', 'Ship', 'Meters', 'Question of the day', 'Privacy'], // Question of the day
     sections: [
       { title: 'Where fun commands work', size: 'half', description: 'Nothing picked = every channel.', fields: ['allowedChannels'] },
       { title: 'Commands', size: 'half', description: 'Switch single fun commands off, give them a cooldown or change what they say.', fields: ['editor'] },
       // The lists behind /random 8ball, /wyr and /ship are edited in the list editor (src/listedit.js): built-in items switched off one by one, your own added, import and export
       { title: '8-ball answers', description: 'What the magic 8-ball answers. Switch single answers off or add your own in the list editor.', fields: ['ballCount', 'ballEdit'] },
+
+      { title: 'Dad jokes', size: 'third', description: 'What /random joke tells.', fields: ['jokesCount', 'jokesEdit'] },
+      { title: 'Roasts', size: 'third', description: 'What /random roast says. Members who opted out of troll commands can’t be roasted by others.', fields: ['roastsCount', 'roastsEdit'] },
+      { title: 'Compliments', size: 'third', description: 'What /random compliment says.', fields: ['complimentsCount', 'complimentsEdit'] },
       { tab: 'Animals', title: 'Animal pictures', description: 'Pictures come from free picture services, so they cost the bot almost nothing.', fields: ['againButton', 'showFacts', 'disabledAnimals'] },
       // The facts of /animal fact are edited in the list editor (src/listedit.js, the list `facts`)
       { tab: 'Animals', title: 'Animal facts', description: 'The facts of /animal fact, and of the line under a picture when “Show a short fact” is ticked. Switch single built-in facts off or add your own per animal in the list editor. An animal you gave facts of your own no longer asks the free fact service.', fields: ['factsCount', 'factsEdit'] },
@@ -1435,6 +1475,12 @@ const MODULES = {
       // How many items of each list are in use, and the way to its editor
       { key: 'ballCount', label: 'In use now', type: 'info' },
       { key: 'ballEdit', label: 'Switch answers off, add your own, import and export', type: 'link', href: 'lists/8ball', text: '📝 Edit this list' },
+      { key: 'jokesCount', label: 'In use now', type: 'info' },
+      { key: 'jokesEdit', label: 'Switch jokes off, add your own, import and export', type: 'link', href: 'lists/jokes', text: '📝 Edit this list' },
+      { key: 'roastsCount', label: 'In use now', type: 'info' },
+      { key: 'roastsEdit', label: 'Switch lines off, add your own, import and export', type: 'link', href: 'lists/roasts', text: '📝 Edit this list' },
+      { key: 'complimentsCount', label: 'In use now', type: 'info' },
+      { key: 'complimentsEdit', label: 'Switch lines off, add your own, import and export', type: 'link', href: 'lists/compliments', text: '📝 Edit this list' },
       { key: 'wyrCount', label: 'In use now', type: 'info' },
       { key: 'wyrEdit', label: 'Switch questions off, add your own, import and export', type: 'link', href: 'lists/wyr', text: '📝 Edit this list' },
       { key: 'wyrMinutes', label: 'Voting stays open for (minutes)', type: 'number', min: 1, max: 1440 },
@@ -1928,7 +1974,7 @@ const MODULES = {
     label: 'Bot status & privacy',
     description: '/status shows uptime, version, the last backup and a few numbers of the server the bot runs on (memory, load). /privacy lets members see and delete their data. If something goes wrong in this server, the error is posted in the channel below.',
     defaults: {
-      enabled: true, errorChannel: null, errorRole: null, confirmRisky: true,
+      enabled: true, errorChannel: null, errorRole: null, confirmRisky: true, mentionIds: false, // mentionIds
       // Prefix commands (k!roll)
       prefixOn: true, prefix: require('./prefixrules').DEFAULT,
       // Website access rules, HTTP events and the bot's look in this server (edited on the Server settings page)
@@ -1951,6 +1997,7 @@ const MODULES = {
       { key: 'errorRole', label: '…and ping this role (optional)', type: 'role' },
       { key: 'prefixOn', label: 'Prefix commands (like k!roll)', type: 'boolean', help: 'Some simple commands also work when typed after a prefix, like k!roll or k!8ball is it Friday yet. They follow the same rules, cooldowns and switch-offs as the slash command. Also /prefix set.' },
       { key: 'prefix', label: 'Prefix', type: 'text', maxLength: 3, help: '1 to 3 characters, no spaces, not a mention, not only digits, and not the same as the custom commands prefix. Default k!' },
+      { key: 'mentionIds', label: 'Show the ID behind names in the bot’s messages', type: 'boolean', help: 'Off: “@Ana (ana_123)”. On: the ID stands behind it, for members, channels and roles. Logs, cases and staff commands always show it.' },
       { key: 'confirmRisky', label: 'Ask “Are you sure?” before risky commands', type: 'boolean', help: 'Shows a confirm button first for /ban (also with softban), /channel purge (more than 10 messages), /warnings clear, /channel lockdown and the XP and money resets.' },
       { key: 'history', label: 'Who changed what on this dashboard', type: 'link', href: 'history', text: '🕘 Change history' },
       { key: 'backup', label: 'Download or restore all settings', type: 'link', href: 'backup', text: '💾 Export / import settings' },
@@ -2186,6 +2233,8 @@ function coerceValue(f, raw, fallback) {
     case 'forum':
     case 'role':
       return SNOWFLAKE.test(String(raw)) ? String(raw) : null;
+    case 'member': // an ID, or the mention that the website's autofill puts in the box
+      return /^\s*(?:<@!?)?(\d{15,25})>?\s*$/.exec(String(raw ?? ''))?.[1] || null;
     case 'roles':
     case 'channels':
       return asArray(raw).map(String).filter((id) => SNOWFLAKE.test(id)).slice(0, f.max || 50);
@@ -2220,7 +2269,7 @@ function settingsToBody(moduleName, values) {
   return body;
 }
 
-const ID_TYPES = ['channel', 'role', 'category', 'forum'];
+const ID_TYPES = ['channel', 'role', 'category', 'forum', 'member'];
 /** Removes channel and role choices (when copying settings to another server). */
 function stripIds(moduleName, values) {
   const mod = MODULES[moduleName];

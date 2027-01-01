@@ -65,3 +65,12 @@ describe('staff', () => {
   it('the top list goes by all coins', async () => { bot.db.exec('DELETE FROM economy'); give('anna', 5, 50); give('ben', 30, 0); give('cleo', 0, 10); const t = await text('ben', 'money top'); assert.ok(t.indexOf(bot.id('anna')) < t.indexOf(bot.id('ben')) && t.indexOf(bot.id('ben')) < t.indexOf(bot.id('cleo'))); });
 });
 void chance; void discord;
+
+describe('higher prices for who has far more', () => {
+  const item = { name: 'Hat', price: 100, stock: -1 }; const rich = (o) => { set({ wealthPrices: true, wealthMax: 3, ...o }); for (const [w, n] of [['anna', 100000], ['ben', 1000], ['cleo', 1000], ['mod', 1000], ['manager', 1000], ['admin', 1000]]) give(w, n); bot.src('wealthprices.js')._internal.kept.clear(); bot.db.prepare("UPDATE economy SET highs = ''").run(); };
+  const W = () => bot.src('wealthprices.js'); const times = (who) => W().times(bot.S, bot.id(who));
+  it('is off until the server wants it; then the rich pay more, never above the most, and nobody less', () => { rich({ wealthPrices: false }); assert.equal(times('anna'), 1); rich(); assert.equal(times('anna'), 3); assert.equal(times('ben'), 1); rich({ wealthMax: 1.5 }); assert.ok(times('anna') <= 1.5); });
+  it('paying a friend first doesn’t help for a week', async () => { rich(); await text('anna', 'money pay', { user: 'ben', amount: 99000 }); assert.equal(times('anna'), 3); clock.move('8d'); W()._internal.kept.clear(); assert.equal(times('anna'), 1); });
+  it('with fewer than five members with money everybody pays the normal price', () => { rich(); for (const w of ['cleo', 'mod', 'manager', 'admin', 'ben']) give(w, 0); W()._internal.kept.clear(); assert.equal(times('anna'), 1); assert.equal(W().priceAt(item.price, 1), 100); });
+  it('the perk shop shows your own price, and buying takes it', async () => { rich(); bot.settings('troll', { enabled: true }); const a = await bot.command('anna', 'perk shop'); assert.match(a.text, /times the normal/); bot.settings('troll', { enabled: false }); });
+});

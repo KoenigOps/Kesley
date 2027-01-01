@@ -20,6 +20,7 @@ const {
 const { perServer } = require('../servermem'); // so the bot can forget one server
 const { gateCommand, isPrivate } = require('../permissions');
 const T = require('../imagetools');
+const PJ = require('../picturejobs');
 const prefs = require('../prefs');
 const { getSettings } = require('../db');
 const achievements = require('../achievements');
@@ -145,7 +146,8 @@ function partPictures(parts, out = [], depth = 0) {
       const m = item?.media;
       const url = m?.proxy_url || m?.proxyURL || m?.url;
       if (!/^https:[/][/]/i.test(url || '')) continue;
-      if (EXT.test(m.content_type || m.contentType || '') || /\.(png|jpe?g|gif|webp)(\?|$)/i.test(m.url || '')) out.push({ url, name: 'image', still: false });
+      const ct = m.content_type || m.contentType || '';
+      if (EXT.test(ct) || /\.(png|jpe?g|gif|webp)(\?|$)/i.test(m.url || '')) out.push({ url, name: 'image', still: false });
     }
     if (p.components) partPictures(p.components, out, depth + 1);
   }
@@ -208,12 +210,14 @@ function pictureOf(i, name = 'image') {
   if (i._picture) return i._picture;
   const a = i.options.getAttachment(name);
   if (a) {
-    if (!EXT.test(a.contentType || '')) return { error: 'Use a PNG, JPG, GIF or WebP picture.' };
-    if (a.size > T.LIMITS.maxBytes) {
-      achievements.unlock(i, 'chonky');
-      return { error: `That picture is too big (the limit is ${Math.round(T.LIMITS.maxBytes / 1048576)} MB).` };
+    if (EXT.test(a.contentType || '')) {
+      if (a.size > T.LIMITS.maxBytes) {
+        achievements.unlock(i, 'chonky');
+        return { error: `That picture is too big (the limit is ${Math.round(T.LIMITS.maxBytes / 1048576)} MB).` };
+      }
+      return { url: a.url, name: cleanName(a.name) };
     }
-    return { url: a.url, name: cleanName(a.name) };
+    return { error: 'Use a PNG, JPG, GIF or WebP picture.' };
   }
   const link = String(i.options.getString?.('link') || '').trim();
   if (link) {
@@ -229,7 +233,9 @@ function pictureOf(i, name = 'image') {
   const pick = !member && getPick(i);
   if (pick) {
     const p = pick.list[pick.index] || pick.list[0];
-    return { url: p.url, name: p.name, fallbackUrl: p.fallbackUrl, pageUrl: p.pageUrl, more: p.more, why: p.why, still: p.still, fromPick: true, note: '-# Used the picture you picked with **Use this image**.' };
+    return {
+      url: p.url, name: p.name, fallbackUrl: p.fallbackUrl, pageUrl: p.pageUrl, more: p.more, why: p.why, still: p.still, fromPick: true, note: `-# Used the picture you picked with **Use this image**.`,
+    };
   }
   const user = member || i.user;
   const nm = (user.username || 'avatar').replace(/[^\w-]+/g, '_').slice(0, 30) || 'avatar';
@@ -260,13 +266,57 @@ const waitNote = (i) => (ahead) => {
 /** The format option: 'gif' when the member asked for a GIF, else null (keep what the tool makes). */
 const askedFormat = (i) => (i.options.getString?.('format') === 'gif' ? 'gif' : null);
 
+/** Downloads the picture a tool works on, with its second choices. { buf, fellBack, tip } (two lines for under the result, or ''). */
+async function grab({ url, more, fallbackUrl, why, still, post, pageUrl }) {
+  let fellBackStill = ''; let tip = null;
+  const download = async () => {
+    let from = { url, more, fallbackUrl, why, still };
+    if (post) { // a post link: ask which pictures it has
+      from = await require('../postpics').pictureOf(post);
+      tip = from.tip;
+    }
+    if (from.still && from.why) fellBackStill = from.why;
+    try {
+      return await T.fetchAnyImage(from.url);
+    } catch (err) {
+      let tooBig = /too big/.test(err?.message || '');
+      // The same picture in another file (a smaller one, or a GIF as moving WebP)
+      for (const other of from.more || []) { try { return await T.fetchAnyImage(other); } catch (e) { tooBig = tooBig && /too big/.test(e?.message || ''); } }
+      if (pageUrl && pageUrl !== url && !tooBig) {
+        try { return await T.fetchAnyImage(pageUrl); } catch { /* fall through to still fallback */ }
+      }
+      if (from.fallbackUrl && from.fallbackUrl !== from.url) {
+        fellBackStill = tooBig ? '-# The moving GIF is too big (the limit is 8 MB), so I used a still picture of it.' : from.why || '-# I couldn’t get the moving GIF from that website, so I used a still picture of it.';
+        return T.fetchAnyImage(from.fallbackUrl);
+      }
+      throw err;
+    }
+  };
+  const buf = await download();
+  return { buf, fellBack: fellBackStill, tip };
+}
+
+/** A private answer about a picture (its info, the QR code in it). work(buf, job) gives the text. */
+async function tell(i, pic, work) {
+  if (!T.available()) return i.reply(eph(NOT_INSTALLED, 'warning'));
+  if (i._first || (!i.deferred && !i.replied)) await i.deferReply({ flags: MessageFlags.Ephemeral }); // _first (src/ack.js): “thinking…” came first, and this says who may see what replaces it
+  const say = (content) => i.editReply({ content, plain: true, allowedMentions: { parse: [] } });
+  try {
+    const { buf } = await grab(pic);
+    return await say(await T.runJob((job) => work(buf, job), { onWait: (ahead) => say(waitText(ahead)) }));
+  } catch (err) {
+    if (!err?.expose) throw err;
+    return say(`⚠️ ${err.message}`);
+  }
+}
+
 /**
  * Runs one job: download → decode → work → encode → send. Friendly messages for every limit.
  * format 'gif' from the member's format option wins over the tool's own; range = the trim of /image speed (only those
  * frames are decoded); note may be a function of the result (for notes that depend on what happened).
  */
 async function run(i, {
-  url, name, format, note, work, maxFrames, fromPick, range, texts, fallbackUrl, pageUrl, more, why, still, post,
+  url, name, format, note, op, args, maxFrames, fromPick, range, texts, fallbackUrl, pageUrl, more, why, still, post, local,
 }) {
   const s = settingsOf(i.guildId);
   if (!T.available()) return i.reply(eph(NOT_INSTALLED, 'warning'));
@@ -275,43 +325,27 @@ async function run(i, {
   let fellBackStill = '';
   let tip = null; // a post with more pictures
   try {
-    let result = null;
     // Download first, then wait for a turn (a slow link no longer holds the queue for everyone)
     T.queueRoom();
-    const download = async () => {
-      let from = { url, more, fallbackUrl, why, still };
-      if (post) { // a post link: ask which pictures it has
-        from = await require('../postpics').pictureOf(post);
-        tip = from.tip;
-      }
-      if (from.still && from.why) fellBackStill = from.why;
-      try {
-        return await T.fetchAnyImage(from.url);
-      } catch (err) {
-        let tooBig = /too big/.test(err?.message || '');
-        // The same picture in another file (a smaller one, or a GIF as moving WebP)
-        for (const other of from.more || []) { try { return await T.fetchAnyImage(other); } catch (e) { tooBig = tooBig && /too big/.test(e?.message || ''); } }
-        if (pageUrl && pageUrl !== url && !tooBig) {
-          try { return await T.fetchAnyImage(pageUrl); } catch { /* fall through to still fallback */ }
-        }
-        if (from.fallbackUrl && from.fallbackUrl !== from.url) {
-          fellBackStill = tooBig ? '-# The moving GIF is too big (the limit is 8 MB), so I used a still picture of it.' : from.why || '-# I couldn’t get the moving GIF from that website, so I used a still picture of it.';
-          return T.fetchAnyImage(from.fallbackUrl);
-        }
-        throw err;
-      }
-    };
-    let buf = await download();
+    const got = await grab({ url, more, fallbackUrl, why, still, post, pageUrl });
+    tip = got.tip; fellBackStill = got.fellBack;
+    let buf = got.buf;
     if (texts) await require('../textdraw').load(texts); // custom emoji in the text, before the job's turn
-    const out = await T.runJob(async (job) => {
-      const img = await T.decode(buf, { maxFrames: s.allowGifs === false ? 1 : (maxFrames || T.LIMITS.maxFrames), range: s.allowGifs === false ? null : range });
+    const spec = {
+      op,
+      args: args || {},
+      decode: {
+        maxFrames: s.allowGifs === false ? 1 : (maxFrames || T.LIMITS.maxFrames),
+        range: s.allowGifs === false ? null : (range || null),
+      },
+      format: fmt || null,
+    };
+    const out = await T.runJob((job) => {
+      const imgs = [buf];
       buf = null; // decoded: the download is not needed any more
-      const res = await work(img, job);
-      if (res?.buf) { result = res; return res; } // already a file (emoji)
-      result = { ...res, frames: null }; // only the notes are read from it; the frames go to the encoder alone
-      return T.encode(res, { format: fmt, job, release: true });
+      return local ? local(imgs[0], job) : PJ.perform(spec, { images: imgs }, job); // local: no picture comes out (the zip of frames)
     }, { onWait: waitNote(i) });
-    const baseNote = typeof note === 'function' ? note(result) : note;
+    const baseNote = typeof note === 'function' ? note(out.facts) : note;
     const finalNote = [baseNote, fellBackStill, tip].filter(Boolean).join('\n') || undefined;
     const sent = await send(i, out, name, finalNote);
     if (fromPick) picked.delete(pickKey(i)); // the next /image command uses your avatar again
@@ -373,16 +407,17 @@ const withFormat = (sc) => sc.addStringOption((o) => o.setName('format').setDesc
 const withAvatar = (sc) => sc.addStringOption((o) => o.setName('avatar').setDescription('Global (default) or server').addChoices(...AVATARS));
 const source = (sc, what = 'The picture. Empty = an avatar', { format = true } = {}) => withAvatar((format ? withFormat(sc) : sc)
   .addAttachmentOption((o) => o.setName('image').setDescription(what))
-  .addStringOption((o) => o.setName('link').setDescription('Or a picture link').setMaxLength(500))
-  .addUserOption((o) => o.setName('member').setDescription('Or a member’s avatar')));
+  .addStringOption((o) => o.setName('link').setDescription('Or a link').setMaxLength(500))
+  .addUserOption((o) => o.setName('member').setDescription('Or an avatar')));
 
 /** The names shown for effects (autocomplete + picker). */
 const EFFECT_NAMES = {
+  random: 'Surprise me (random)', ghost: 'Ghost trail (GIFs)',
   globe: 'Globe (turning ball)', fade: 'Fade in', patpat: 'Pat-pat',
   bonk: 'Bonk', thonk: 'Thonk', thinking: 'Thinking', thinking_nobrows: 'Thinking, no brows',
-  triggered: 'Triggered', jail: 'Jail', yeet: 'Yeet',
+  triggered: 'Triggered', jail: 'Jail', yeet: 'Yeet', hop: 'Hop', hop_short: 'Hop (short)',
 };
-const effectList = () => choices(T.EFFECTS, EFFECT_NAMES);
+const effectList = () => choices(['random', ...T.EFFECTS], EFFECT_NAMES); // random is picked here, not by the picture engine
 function effectChoices(typed) {
   const q = String(typed || '').toLowerCase().trim();
   const list = effectList();
@@ -407,7 +442,7 @@ const FILTER_NAMES = {
   gameboy: 'Game Boy', dither: 'Dither (retro dots)', halfinvert: 'Half invert', crt: 'Old TV', cctv: 'Security camera',
   gradmap: 'Gradient map', // with the theme option
 };
-const DISTORT_NAMES = { bulge: 'Bulge (fisheye)', stretch: 'Stretch (to a square)', squish: 'Squish (moving)' };
+const DISTORT_NAMES = { bulge: 'Bulge (fisheye)', stretch: 'Stretch (to a square)', squish: 'Squish (moving)', zoomblur: 'Zoom blur', radialblur: 'Radial blur' };
 
 const data = new SlashCommandBuilder().setName('image').setDescription('Picture tools: captions, memes, flags, filters, GIFs, emoji and more')
   .setDMPermission(false)
@@ -436,11 +471,12 @@ const data = new SlashCommandBuilder().setName('image').setDescription('Picture 
     .addIntegerOption((o) => o.setName('speed').setDescription('1 = slow, 5 = fast (default 2)').setMinValue(1).setMaxValue(5))))
   .addSubcommand((sc) => source(sc.setName('speed').setDescription('Change a GIF: speed, reverse, boomerang, play once, trim or frame rate')
     .addStringOption((o) => o.setName('mode').setDescription('What to do').setRequired(true)
-      .addChoices(...choices(['faster', 'slower', 'reverse', 'boomerang', 'once', 'keep'], { once: 'Play once (no loop)', keep: 'Same speed (only trim or frame rate)' })))
+      .addChoices(...choices(['faster', 'slower', 'reverse', 'boomerang', 'shuffle', 'once', 'keep'], { once: 'Play once (no loop)', shuffle: 'Shuffled frames (GIF)', keep: 'Same speed (only trim, loops or fps)' })))
     .addNumberOption((o) => o.setName('amount').setDescription('How much faster or slower (default 2 = twice)').setMinValue(1.25).setMaxValue(8))
     .addNumberOption((o) => o.setName('start').setDescription('Trim: start at this second (like 1.5)').setMinValue(0).setMaxValue(600))
     .addNumberOption((o) => o.setName('end').setDescription('Trim: stop at this second (like 4)').setMinValue(0.05).setMaxValue(600))
-    .addIntegerOption((o) => o.setName('fps').setDescription(`Frames per second, 1–${T.MAX_FPS} (fewer = smaller file)`).setMinValue(1).setMaxValue(T.MAX_FPS)), 'The GIF. Empty = an animated avatar'))
+    .addIntegerOption((o) => o.setName('fps').setDescription(`Frames per second, 1–${T.MAX_FPS} (fewer = smaller file)`).setMinValue(1).setMaxValue(T.MAX_FPS))
+    .addIntegerOption((o) => o.setName('loops').setDescription('GIF: play this many times').setMinValue(1).setMaxValue(100)), 'The GIF. Empty = an animated avatar'))
   .addSubcommand((sc) => source(sc.setName('filter').setDescription('Deep fry, blur, pixelate, Game Boy, neon, old TV, security camera…')
     .addStringOption((o) => o.setName('filter').setDescription('Which filter').setRequired(true)
       .addChoices(...choices(FILTER_ORDER, FILTER_NAMES)))
@@ -470,8 +506,8 @@ const data = new SlashCommandBuilder().setName('image').setDescription('Picture 
     .addIntegerOption((o) => o.setName('height').setDescription('Free box: height in % (default: to the bottom)').setMinValue(1).setMaxValue(100))))
   .addSubcommand((sc) => source(sc.setName('tile').setDescription('Repeat a picture in a grid')
     .addIntegerOption((o) => o.setName('grid').setDescription('2 = 2×2 up to 5 = 5×5 (default 3)').setMinValue(2).setMaxValue(5))))
-  .addSubcommand((sc) => source(sc.setName('convert').setDescription('Make a GIF file, or a PNG (of a GIF: its first frame)')
-    .addStringOption((o) => o.setName('format').setDescription('Make it a GIF or a PNG').setRequired(true).addChoices({ name: 'GIF', value: 'gif' }, { name: 'PNG', value: 'png' })), undefined, { format: false }))
+  .addSubcommand((sc) => source(sc.setName('convert').setDescription('Make a GIF, a PNG or a zip of all frames, or see its info')
+    .addStringOption((o) => o.setName('format').setDescription('Into what').setRequired(true).addChoices({ name: 'GIF', value: 'gif' }, { name: 'PNG', value: 'png' }, { name: 'All frames (zip)', value: 'frames' }, { name: 'Only show its info', value: 'info' })), undefined, { format: false }))
   // The old name. Still works, says it moved (merged.IMAGE_GIF_MOVED)
   .addSubcommand((sc) => source(sc.setName('gif').setDescription(`Moved to ${IMAGE_GIF_MOVED.to}. This name goes away soon.`), undefined, { format: false }))
   .addSubcommand((sc) => source(sc.setName('uncaption').setDescription('Cut a white meme caption bar off the top of a picture or GIF')))
@@ -483,6 +519,11 @@ const data = new SlashCommandBuilder().setName('image').setDescription('Picture 
     .addStringOption((o) => o.setName('size').setDescription('Banner shape (default: server banner)').addChoices(...Object.entries(T.BANNERS).map(([value, b]) => ({ name: b.label, value }))))
     .addStringOption((o) => o.setName('text').setDescription('Text on the banner').setMaxLength(80))
     .addStringOption((o) => o.setName('focus').setDescription('Which part to keep (default: middle)').addChoices({ name: 'Top', value: 'top' }, { name: 'Middle', value: 'center' }, { name: 'Bottom', value: 'bottom' }))))
+  // src/qr.js
+  .addSubcommand((sc) => sc.setName('qr').setDescription('Make a QR code from text, or read one in a picture')
+    .addStringOption((o) => o.setName('text').setDescription('Make one of this text or link').setMaxLength(500))
+    .addAttachmentOption((o) => o.setName('image').setDescription('Read the one in this picture'))
+    .addStringOption((o) => o.setName('link').setDescription('Or a link').setMaxLength(500)))
   .addSubcommand((sc) => sc.setName('together').setDescription('Two members side by side')
     .addUserOption((o) => o.setName('first').setDescription('The first member').setRequired(true))
     .addUserOption((o) => o.setName('second').setDescription('The second member (default: you)'))
@@ -500,32 +541,36 @@ const sub = {
     const font = i.options.getString('font') || T.DEFAULT_CAPTION_FONT;
     const style = i.options.getString('style') || 'bar';
     return run(i, {
-      ...pic, name: `${pic.name}_caption`, texts: [t.text], work: (img, job) => T.caption(img, t.text, {
-        dark, bottom, font, style,
-      }, job),
+      ...pic, name: `${pic.name}_caption`, texts: [t.text], op: 'caption', args: {
+        text: t.text, dark, bottom, font, style,
+      },
     });
   },
   /** Cut a white caption bar off the top. When there is none, it says so and changes nothing. */
   async uncaption(i) {
     const pic = pictureOf(i); if (pic.error) return i.reply(eph(pic.error, 'warning'));
-    return run(i, { ...pic, name: `${pic.name}_uncaptioned`, work: (img, job) => T.uncaption(img, job) });
+    return run(i, { ...pic, name: `${pic.name}_uncaptioned`, op: 'uncaption', args: {} });
   },
   async meme(i) {
     const pic = pictureOf(i); if (pic.error) return i.reply(eph(pic.error, 'warning'));
     const t = cleanTexts(i, 'top', 'bottom'); if (t.error) return i.reply(eph(t.error, 'warning'));
     if (!t.texts.top && !t.texts.bottom) return i.reply(eph('Give me some text: top, bottom or both.', 'warning'));
-    return run(i, { ...pic, name: `${pic.name}_meme`, texts: Object.values(t.texts), work: (img, job) => T.meme(img, t.texts, job) });
+    return run(i, {
+      ...pic, name: `${pic.name}_meme`, texts: Object.values(t.texts), op: 'meme', args: { top: t.texts.top, bottom: t.texts.bottom },
+    });
   },
   async motivate(i) {
     const pic = pictureOf(i); if (pic.error) return i.reply(eph(pic.error, 'warning'));
     const t = cleanTexts(i, 'title', 'subtitle'); if (t.error) return i.reply(eph(t.error, 'warning'));
-    return run(i, { ...pic, name: `${pic.name}_poster`, texts: Object.values(t.texts), work: (img, job) => T.motivate(img, t.texts, job) });
+    return run(i, {
+      ...pic, name: `${pic.name}_poster`, texts: Object.values(t.texts), op: 'motivate', args: { title: t.texts.title, subtitle: t.texts.subtitle },
+    });
   },
   async bubble(i) {
     const pic = pictureOf(i); if (pic.error) return i.reply(eph(pic.error, 'warning'));
     const style = i.options.getString('style') || 'cutout'; // see-through by default (the assyst2 style)
     const tail = i.options.getString('tail') || null; // empty = the one big tail of the assyst2 bubble
-    return run(i, { ...pic, name: `${pic.name}_bubble`, work: (img, job) => T.bubble(img, { style, tail }, job) });
+    return run(i, { ...pic, name: `${pic.name}_bubble`, op: 'bubble', args: { style, tail } });
   },
   async flag(i) {
     const f = findFlag(i.guildId, i.options.getString('flag', true));
@@ -533,7 +578,9 @@ const sub = {
     const pic = pictureOf(i); if (pic.error) return i.reply(eph(pic.error, 'warning'));
     const style = i.options.getString('style') || 'overlay';
     const opacity = i.options.getInteger('strength') || 5;
-    return run(i, { ...pic, name: `${pic.name}_${f.id.split(':')[1]}`, work: (img, job) => T.flag(img, f.id, { style, opacity }, job) });
+    return run(i, {
+      ...pic, name: `${pic.name}_${f.id.split(':')[1]}`, op: 'flag', args: { flag: f.id, style, opacity },
+    });
   },
   async effect(i) {
     const effect = findEffect(i.options.getString('effect', true));
@@ -541,12 +588,13 @@ const sub = {
       return i.reply(eph(`I don’t know that effect. Pick one from the list: ${effectList().map((e) => e.name).join(', ')}.`, 'warning'));
     }
     const pic = pictureOf(i); if (pic.error) return i.reply(eph(pic.error, 'warning'));
+    if (effect === 'random') return surprise(i, pic);
     const asked = i.options.getInteger('speed'); // pat-pat without a speed keeps the hand GIF's own timing
     const wantGif = askedFormat(i) === 'gif';
     const isStillDefault = T.FX.STILL_EFFECTS.has(effect);
     return run(i, {
       ...pic, name: `${pic.name}_${effect}`, format: isStillDefault ? undefined : 'gif',
-      work: (img, job) => T.motion(img, effect, { speed: asked || 2, own: asked === null, animate: wantGif }, job),
+      op: 'effect', args: { effect, speed: asked || 2, own: asked === null, animate: wantGif },
     });
   },
   async speed(i) {
@@ -557,9 +605,11 @@ const sub = {
     const start = i.options.getNumber('start');
     const end = i.options.getNumber('end');
     const fps = i.options.getInteger('fps');
+    const loops = i.options.getInteger('loops');
+    if (mode === 'once' && loops !== null) return i.reply(eph('**Play once** and **loops** don’t go together: pick another mode, like **Same speed**.', 'warning'));
     if (start !== null && end !== null && end <= start) return i.reply(eph('**end** has to be later than **start** (both in seconds).', 'warning'));
-    if (mode === 'keep' && start === null && end === null && fps === null) return i.reply(eph('**Same speed** leaves the speed alone, so give **start**, **end** or **fps** too.', 'warning'));
-    const range = start !== null || end !== null ? { startMs: Math.round((start || 0) * 1000), endMs: end === null ? Infinity : Math.round(end * 1000) } : null;
+    if (mode === 'keep' && start === null && end === null && fps === null && loops === null) return i.reply(eph('**Same speed** leaves the speed alone, so give **start**, **end**, **fps** or **loops** too.', 'warning'));
+    const range = start !== null || end !== null ? { startMs: Math.round((start || 0) * 1000), endMs: end === null ? null : Math.round(end * 1000) } : null;
     const notes = (res) => {
       const out = [];
       const tr = res?.trimmed;
@@ -568,14 +618,8 @@ const sub = {
       return out.join('\n') || undefined;
     };
     return run(i, {
-      ...pic, name: `${pic.name}_${mode === 'keep' ? 'trimmed' : mode}`, format: 'gif', range, note: notes, work: async (img) => {
-        if (!img.animated && img.trimmed) throw Object.assign(new Error('Only one frame is left between **start** and **end**. Pick a longer stretch.'), { expose: true });
-        if (!img.animated) T.retime(img, mode, amount); // throws the "needs a GIF" message
-        let res = img;
-        if (fps !== null) res = { ...T.frameRate(res, fps), trimmed: img.trimmed };
-        const done = T.retime(res, mode, amount);
-        return { ...done, trimmed: img.trimmed, fps: res.fps };
-      },
+      ...pic, name: `${pic.name}_${mode === 'keep' ? 'trimmed' : mode}`, format: 'gif', range, note: notes,
+      op: 'speed', args: { mode, amount, fps, ...(loops !== null ? { loops } : {}), ...(mode === 'shuffle' ? { seed: Date.now() % 4294967295 } : {}) },
     });
   },
   async filter(i) {
@@ -584,9 +628,11 @@ const sub = {
     const strength = i.options.getInteger('strength') || 5;
     if (name === 'deepfry' && strength >= 10) achievements.unlock(i, 'extra_crispy');
     // The security camera's clock shows the time of the command, in the server's time zone (UTC without one)
+    const now = Date.now();
     const timeZone = getSettings(i.guildId).timezones?.defaultTimezone || 'UTC';
     // The gradient map: the typed theme (only one from the registry), else the member's personal theme, else Celadon
     let theme = null;
+    let lut = null;
     if (name === 'gradmap') {
       const themes = require('../themes');
       const typed = String(i.options.getString?.('theme') || '').trim();
@@ -597,9 +643,17 @@ const sub = {
       const found = typed ? all.find((t) => t.slug === typed.toLowerCase() || t.name.toLowerCase() === typed.toLowerCase()) : null;
       if (typed && !found) return i.reply(eph(`“${typed.slice(0, 40)}” isn’t a theme. Start typing and pick one from the list${require('../profileapp').isPlace(i.guildId) ? '' : `, or make your own: ${MAKE_HINT}`}.`, 'warning'));
       theme = found ? found.slug : require('../siteprefs').cardTheme(i.user.id) || themes.DEFAULT;
+      const lutBuf = themes.gradientMap(theme || themes.DEFAULT);
+      lut = lutBuf ? lutBuf.toString('base64') : null;
     }
     // The theme picker of /image filter gets a hint line to the theme maker (an option can't hold a button)
-    return run(i, { ...pic, name: `${pic.name}_${name}${theme ? `_${theme}` : ''}`, note: name === 'gradmap' && !require('../profileapp').isPlace(i.guildId) ? [pic.note, `-# Make your own theme for the gradient map: ${MAKE_HINT}.`].filter(Boolean).join('\n') : pic.note, work: (img, job) => T.filter(img, name, { strength, now: Date.now(), timeZone, theme, animate: askedFormat(i) === 'gif' }, job) });
+    return run(i, {
+      ...pic,
+      name: `${pic.name}_${name}${theme ? `_${theme}` : ''}`,
+      note: name === 'gradmap' ? [pic.note, `-# Make your own theme for the gradient map: ${MAKE_HINT}.`].filter(Boolean).join('\n') : pic.note,
+      op: 'filter',
+      args: { name, strength, now, timeZone, theme, lut, animate: askedFormat(i) === 'gif' },
+    });
   },
   async distort(i) {
     const pic = pictureOf(i); if (pic.error) return i.reply(eph(pic.error, 'warning'));
@@ -609,19 +663,19 @@ const sub = {
     // gif-magik); stretch on a picture that is square already says that nothing changed
     return run(i, {
       ...pic, name: `${pic.name}_${type}`, format: type === 'squish' ? 'gif' : undefined,
-      note: (res) => (res?.same ? '-# That picture is already square, so **Stretch** changed nothing. Try **Wide**.' : undefined),
-      work: (img, job) => T.distort(img, type, { strength, melt: type === 'magik' && askedFormat(i) === 'gif', animate: askedFormat(i) === 'gif' }, job),
+      note: (res) => [pic.note, res?.same ? '-# That picture is already square, so **Stretch** changed nothing. Try **Wide**.' : ''].filter(Boolean).join('\n') || undefined,
+      op: 'distort', args: { type, strength, melt: type === 'magik' && askedFormat(i) === 'gif', animate: askedFormat(i) === 'gif' },
     });
   },
   async mirror(i) {
     const pic = pictureOf(i); if (pic.error) return i.reply(eph(pic.error, 'warning'));
     const mode = i.options.getString('mode', true);
-    return run(i, { ...pic, name: `${pic.name}_${mode}`, work: (img, job) => T.mirror(img, mode, job) });
+    return run(i, { ...pic, name: `${pic.name}_${mode}`, op: 'mirror', args: { mode } });
   },
   async rotate(i) {
     const pic = pictureOf(i); if (pic.error) return i.reply(eph(pic.error, 'warning'));
     const degrees = i.options.getInteger('degrees', true);
-    return run(i, { ...pic, name: `${pic.name}_rotated`, work: (img, job) => T.rotate(img, degrees, job) });
+    return run(i, { ...pic, name: `${pic.name}_rotated`, op: 'rotate', args: { degrees } });
   },
   async resize(i) {
     const pic = pictureOf(i); if (pic.error) return i.reply(eph(pic.error, 'warning'));
@@ -638,26 +692,36 @@ const sub = {
     const label = crop ? `crop_${crop.replace(':', 'x')}` : size || shape;
     return run(i, {
       ...pic, name: `${pic.name}_${label}`, note: (res) => (res?.fitted ? '-# Made a bit smaller: a GIF with this many frames can’t be that big.' : undefined),
-      work: (img, job) => T.reshape(img, { size, shape, cut: crop ? { kind: crop, box } : null }, job),
+      op: 'resize', args: { size, shape, cut: crop ? { kind: crop, box } : null },
     });
   },
   async tile(i) {
     const pic = pictureOf(i); if (pic.error) return i.reply(eph(pic.error, 'warning'));
     const grid = i.options.getInteger('grid') || 3;
-    return run(i, { ...pic, name: `${pic.name}_tiled`, work: (img, job) => T.tile(img, grid, job) });
+    return run(i, { ...pic, name: `${pic.name}_tiled`, op: 'tile', args: { grid } });
   },
   /** GIF or PNG (a GIF becomes a PNG of its first frame; only that frame is read). Was /image gif. */
   async convert(i) {
     const pic = pictureOf(i); if (pic.error) return i.reply(eph(pic.error, 'warning'));
-    const format = i.options.getString('format') === 'png' ? 'png' : 'gif';
+    const raw = i.options.getString('format');
+    if (raw === 'frames' || raw === 'info') { // src/pictureextras.js
+      const X = require('../pictureextras');
+      if (raw === 'info') return tell(i, pic, (buf) => X.info(buf));
+      if (settingsOf(i.guildId).allowGifs === false) return i.reply(eph('This server has “Work on GIFs too” switched off.', 'warning'));
+      return run(i, {
+        ...pic, name: `${pic.name}_frames`, op: 'convert', local: (buf, job) => X.framesZip(buf, job),
+        note: (f) => `${f.count} frames as PNG${f.of > f.count ? ` (the first ${f.count} of ${f.of})` : ''}.`,
+      });
+    }
+    const format = raw === 'png' ? 'png' : 'gif';
     return run(i, {
-      ...pic, name: pic.name, format, maxFrames: format === 'png' ? 1 : undefined, work: async (img) => img,
+      ...pic, name: pic.name, format, maxFrames: format === 'png' ? 1 : undefined, op: 'convert', args: {},
     });
   },
   /** The old name: works as /image convert format:GIF and says it moved (at most once an hour per member). */
   async gif(i) {
     const pic = pictureOf(i); if (pic.error) return i.reply(eph(pic.error, 'warning'));
-    const out = await run(i, { ...pic, name: pic.name, format: 'gif', work: async (img) => img });
+    const out = await run(i, { ...pic, name: pic.name, format: 'gif', op: 'convert', args: {} });
     await gifNote(i);
     return out;
   },
@@ -666,7 +730,8 @@ const sub = {
     const fit = i.options.getString('fit') || 'contain';
     const format = askedFormat(i);
     return run(i, {
-      ...pic, name: `${pic.name}_emoji`, maxFrames: 40, note: 'Ready to upload: **Server Settings → Emoji → Upload Emoji**.', work: (img, job) => T.emojiFile(img, { fit, format }, job),
+      ...pic, name: `${pic.name}_emoji`, maxFrames: 40, note: 'Ready to upload: **Server Settings → Emoji → Upload Emoji**.',
+      op: 'emoji', args: { fit, format },
     });
   },
   async jumbo(i) {
@@ -674,15 +739,36 @@ const sub = {
     if (!m) return i.reply(eph('Give me a custom emoji (the kind from a server, like <:name:123…>). Normal emoji are already shown big by Discord.', 'warning'));
     const [, animated, name, id] = m;
     return run(i, {
-      url: `https://cdn.discordapp.com/emojis/${id}.${animated ? 'gif' : 'png'}?size=256`, name, format: animated ? 'gif' : 'png', work: async (img) => img,
+      url: `https://cdn.discordapp.com/emojis/${id}.${animated ? 'gif' : 'png'}?size=256`, name, format: animated ? 'gif' : 'png', op: 'convert', args: {},
     });
+  },
+  /** Text → a QR code; a picture → what the QR code in it says (only the member sees that). */
+  async qr(i) {
+    const QR = require('../qr');
+    const t = cleanText(i); if (t.error) return i.reply(eph(t.error, 'warning'));
+    if (t.text.trim()) {
+      if (!T.available()) return i.reply(eph(NOT_INSTALLED, 'warning'));
+      const { textProblem, textRefusal } = require('./automod');
+      const problem = textProblem(i.guildId, i.channel, t.text); // also with “Refuse text…” off: nobody can read a code before scanning it
+      if (problem) return i.reply(eph(textRefusal('text', problem), 'warning'));
+      await i.deferReply();
+      try {
+        const out = await T.runJob((job) => QR.make(t.text.trim(), job), { onWait: waitNote(i) });
+        return await send(i, out, 'qr', `-# A QR code of: ${QR.shown(t.text.trim())}`);
+      } catch (err) { if (!err?.expose) throw err; await i.deleteReply().catch(() => {}); return i.followUp(eph(err.message, 'warning')); }
+    }
+    if (!i._picture && !i.options.getAttachment('image') && !i.options.getString('link') && !getPick(i)) return i.reply(eph('Give me **text** to make a QR code of, or an **image** with one in it to read.', 'warning'));
+    const pic = pictureOf(i); if (pic.error) return i.reply(eph(pic.error, 'warning'));
+    return tell(i, pic, async (buf, job) => QR.words(await QR.read(buf, job), i));
   },
   async banner(i) {
     const pic = pictureOf(i); if (pic.error) return i.reply(eph(pic.error, 'warning'));
     const t = cleanText(i); if (t.error) return i.reply(eph(t.error, 'warning'));
     const preset = i.options.getString('size') || 'server';
     const focus = i.options.getString('focus') || 'center';
-    return run(i, { ...pic, name: `${pic.name}_banner`, texts: [t.text], work: (img, job) => T.banner(img, { preset, text: t.text, focus }, job) });
+    return run(i, {
+      ...pic, name: `${pic.name}_banner`, texts: [t.text], op: 'banner', args: { preset, text: t.text, focus },
+    });
   },
   async together(i) {
     const a = i.options.getUser('first', true);
@@ -707,12 +793,13 @@ const sub = {
         T.fetchImage(avatarFor(i, b, memberOf('second', b), { animated: allowAnim })),
       ]);
       await require('../textdraw').load(t.text); // custom emoji in the line of text
-      const out = await T.runJob(async (job) => {
-        const opts = { maxFrames: allowAnim ? T.LIMITS.maxFrames : 1 };
-        const [ia, ib] = [await T.decode(x, opts), await T.decode(y, opts)];
-        const res = await T.together(ia, ib, { style, text: t.text }, job);
-        return T.encode(res, { format: askedFormat(i) || (res.animated ? 'gif' : 'png'), job, release: true });
-      }, { onWait: waitNote(i) });
+      const spec = {
+        op: 'together',
+        args: { style, text: t.text },
+        decode: { maxFrames: allowAnim ? T.LIMITS.maxFrames : 1 },
+        format: askedFormat(i),
+      };
+      const out = await T.runJob((job) => PJ.perform(spec, { images: [x, y] }, job), { onWait: waitNote(i) });
       return await send(i, out, 'together');
     } catch (err) {
       if (!err?.expose) throw err;
@@ -722,6 +809,21 @@ const sub = {
   },
 };
 
+
+/** “Surprise me”: one of the effects, filters or distortions that work on this picture; the answer says which. */
+const surprisePicks = () => [
+  ...T.EFFECTS.filter((v) => v !== 'ghost' && v !== 'hop_short').map((v) => ['effect', 'effect', v]), // ghost needs a GIF
+  ...FILTER_ORDER.filter((v) => v !== 'gradmap').map((v) => ['filter', 'filter', v]), ...T.DISTORTS.filter((v) => v !== 'stretch').map((v) => ['distort', 'type', v]),
+];
+function surprise(i, pic) {
+  const list = surprisePicks(); const [tool, option, value] = list[Math.floor(Math.random() * list.length)];
+  const names = { effect: EFFECT_NAMES, filter: FILTER_NAMES, distort: DISTORT_NAMES }[tool]; const old = i.options;
+  const line = `-# 🎲 This is **${names[value] || cap(value)}** (\`/image ${tool}\`).`;
+  i._picture = { ...pic, note: [pic.note, line].filter(Boolean).join('\n') };
+  const get = (kind) => (n, ...r) => (n === option ? value : n === 'strength' ? 3 + Math.floor(Math.random() * 6) : n === 'theme' ? null : old[kind]?.(n, ...r) ?? null);
+  i.options = { getString: get('getString'), getInteger: get('getInteger'), getNumber: get('getNumber'), getBoolean: get('getBoolean'), getAttachment: () => null, getUser: () => null, getMember: () => null, getSubcommand: () => tool };
+  return sub[tool](i);
+}
 
 /** the "moved" note under /image gif, at most once an hour per member (like /time stamp). */
 const GIF_NOTE_EVERY = 3600e3;
@@ -760,7 +862,7 @@ const PICKER_FIELDS = { resize: ['size'] };
 /** "Same speed" only trims or sets the frame rate, which the picker doesn't ask for, so it isn't offered there. */
 const PICKER_HIDE = new Set(['speed:keep']);
 /** The gradient map's theme isn't asked in the picker; effect is chosen via the picker's select menu. */
-const PICKER_NO_FIELD = new Set(['filter:theme', 'effect:effect']);
+const PICKER_NO_FIELD = new Set(['filter:theme', 'effect:effect', 'qr:text']);
 const fieldsOf = (t) => t.options.filter((o) => !PICKER_NO_FIELD.has(`${t.name}:${o.name}`) && ((o.type === STRING && !o.choices?.length) || ((o.type === INTEGER || o.type === NUMBER) && (o.required || (PICKER_FIELDS[t.name] || []).includes(o.name))))).slice(0, 5);
 
 function pickerMessage(i, { tool = null } = {}) {
@@ -958,6 +1060,6 @@ module.exports = {
   }],
   _internal: {
     badWord, cleanText, pictureOf, flagChoices, findFlag, allowedFlags, effectList, effectChoices, findEffect, avatarFor, serverAvatarUrl, waitText, AVATARS,
-    picturesIn, picturesWithPosts, partPictures, setPick, getPick, picked, pickerTools, choiceOf, fieldsOf, pickerMessage, runTool, toolModal, PICK_MS,
+    picturesIn, picturesWithPosts, partPictures, setPick, getPick, picked, surprisePicks, pickerTools, choiceOf, fieldsOf, pickerMessage, runTool, toolModal, PICK_MS,
   },
 };

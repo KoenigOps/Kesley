@@ -52,7 +52,7 @@
     <h2 class="panel-title" id="li-step1">1. What to import</h2>
     <div class="field field-wide">
       <label for="li-board">Arcane’s leaderboard, copied and pasted</label>
-      <textarea id="li-board" name="board" rows="8" maxlength="<%= limits.kb * 1024 %>" aria-describedby="li-board-help" spellcheck="false"></textarea>
+      <textarea id="li-board" name="board" data-fill="off" rows="8" maxlength="<%= limits.kb * 1024 %>" aria-describedby="li-board-help" spellcheck="false"></textarea>
       <p class="muted small" id="li-board-help">Open your server’s board on Arcane’s site (for example arcane.bot/lb/yourserver), scroll to the bottom so every row has loaded, select the whole table, copy it and paste it here. A copy from a phone works too. At most <%= limits.rows %> rows and <%= limits.kb %> KB at a time.</p>
     </div>
     <fieldset class="li-csv">
@@ -65,7 +65,7 @@
         </div>
         <div class="field field-wide">
           <label for="li-csv">or paste the CSV text</label>
-          <textarea id="li-csv" name="csv" rows="5" aria-describedby="li-csv-help" spellcheck="false" placeholder="id,username,level&#10;123456789012345678,ana,12"></textarea>
+          <textarea id="li-csv" name="csv" data-fill="off" rows="5" aria-describedby="li-csv-help" spellcheck="false" placeholder="id,username,level&#10;123456789012345678,ana,12"></textarea>
         </div>
       </div>
     </fieldset>

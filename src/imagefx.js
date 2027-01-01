@@ -21,10 +21,10 @@
 const fmt = require('./fmt'); // shared, kept formatters
 const path = require('node:path');
 
-const FILTERS = ['gameboy', 'neon', 'dither', 'halfinvert', 'matrix', 'sharpen', 'vignette', 'crt', 'cctv'];
-const DISTORTS = ['glitch', 'stretch', 'wide', 'squish', 'magnify', 'magik'];
-const EFFECTS = ['shine', 'slide', 'fade', 'patpat', 'bonk', 'thonk', 'thinking', 'thinking_nobrows', 'triggered', 'jail', 'yeet'];
-/** A still picture unless the member asks for a GIF (or gives one). Bonk too, it shows the hit. */
+const FILTERS = ['gameboy', 'neon', 'dither', 'halfinvert', 'matrix', 'sharpen', 'vignette', 'crt', 'cctv', 'bloom', 'posterize'];
+const DISTORTS = ['glitch', 'stretch', 'wide', 'squish', 'magnify', 'magik', 'zoomblur', 'radialblur', 'spread'];
+const EFFECTS = ['shine', 'slide', 'fade', 'patpat', 'bonk', 'thonk', 'thinking', 'thinking_nobrows', 'triggered', 'jail', 'yeet', 'hop', 'hop_short', 'ghost'];
+/** A still picture unless the member asks for a GIF (or gives one). bonk too, it shows the hit. */
 const STILL_EFFECTS = new Set(['thonk', 'thinking', 'thinking_nobrows', 'bonk']);
 const FACE_EFFECTS = new Set(['thonk', 'thinking', 'thinking_nobrows']);
 const PAT_FILE = path.join(__dirname, '..', 'assets', 'pat-paw.webp');
@@ -347,6 +347,82 @@ module.exports = function build(core) {
     return edge;
   }
 
+  // ---------- bloom, posterize, zoom blur, radial blur, spread, ghost trail; our own code ----------
+  /** Bloom: what is bright glows over its edges. */
+  async function bloom(fr, w, h, k) {
+    const light = Buffer.alloc(fr.length);
+    const from = 190 - k * 9; // the brightness from where it glows
+    for (let q = 0; q < fr.length; q += 4) {
+      const a = fr[q + 3] / 255; const m = Math.max(0, Math.min(1, (lum(fr, q) - from) / 60)) * a;
+      light[q] = fr[q] * m; light[q + 1] = fr[q + 1] * m; light[q + 2] = fr[q + 2] * m; light[q + 3] = 255;
+    }
+    const { data } = await rawOf(light, w, h).blur(Math.min(60, Math.max(1, (Math.max(w, h) / 90) * (0.6 + k / 8)))).raw().toBuffer({ resolveWithObject: true });
+    const much = 0.5 + k * 0.11;
+    const out = Buffer.from(fr);
+    for (let q = 0; q < out.length; q += 4) for (let c = 0; c < 3; c++) { const g = Math.min(255, data[q + c] * much); out[q + c] = 255 - ((255 - out[q + c]) * (255 - g)) / 255; }
+    return out;
+  }
+  /** Posterize: only a few steps of each colour (strength 1 = 8 steps, 10 = 2). */
+  function posterize(fr, k) {
+    const steps = Math.max(2, Math.round(8.6 - k * 0.66)); const lut = new Uint8Array(256);
+    for (let v = 0; v < 256; v++) lut[v] = Math.round((Math.min(steps - 1, Math.floor((v / 256) * steps)) * 255) / (steps - 1));
+    const out = Buffer.from(fr);
+    for (let q = 0; q < out.length; q += 4) { out[q] = lut[out[q]]; out[q + 1] = lut[out[q + 1]]; out[q + 2] = lut[out[q + 2]]; }
+    return out;
+  }
+  /** Zoom blur and radial blur: the average of the picture drawn a little bigger (or turned a little further) each time. */
+  async function smear(img, kind, k, job) {
+    const base = await fit(img, 768, job); const { w, h } = base;
+    const n = 20; const src = stage(w, h); const out = stage(w, h); const frames = [];
+    for (let i = 0; i < base.frames.length; i++) {
+      if (job) await job.check();
+      src.load(take(base, i)); const o = out.clear();
+      if (kind === 'radialblur') o.drawImage(src.c, 0, 0); // under it, so the corners don't go dark
+      for (let s = 0; s < n; s++) {
+        o.globalAlpha = 1 / (s + 1); o.save(); o.translate(w / 2, h / 2);
+        if (kind === 'zoomblur') { const z = 1 + (s / (n - 1)) * 0.06 * k; o.scale(z, z); } else o.rotate((s / (n - 1) - 0.5) * 0.06 * k);
+        o.drawImage(src.c, -w / 2, -h / 2); o.restore();
+      }
+      o.globalAlpha = 1; frames.push(out.frame());
+    }
+    return { ...base, frames };
+  }
+  /** Spread: every pixel comes from somewhere near it. The same places in every frame, so a GIF doesn't flicker. */
+  async function spread(img, k, job) {
+    const base = await fit(img, 768, job); const { w, h } = base;
+    const far = Math.max(1, (Math.max(w, h) / 220) * k); const rnd = rng(seedOf(base)); const from = new Uint32Array(w * h);
+    for (let y = 0, p = 0; y < h; y++) {
+      for (let x = 0; x < w; x++, p++) {
+        const sx = Math.min(w - 1, Math.max(0, Math.round(x + (rnd() - 0.5) * 2 * far))); const sy = Math.min(h - 1, Math.max(0, Math.round(y + (rnd() - 0.5) * 2 * far)));
+        from[p] = sy * w + sx;
+      }
+    }
+    const frames = [];
+    for (let i = 0; i < base.frames.length; i++) {
+      if (job) await job.check();
+      const fr = take(base, i); const out = Buffer.allocUnsafe(fr.length);
+      for (let p = 0, q = 0; p < from.length; p++, q += 4) { const s = from[p] * 4; out[q] = fr[s]; out[q + 1] = fr[s + 1]; out[q + 2] = fr[s + 2]; out[q + 3] = fr[s + 3]; }
+      frames.push(out);
+    }
+    return { ...base, frames };
+  }
+  /** Ghost trail: the frames before it stay a while, fainter each time. speed 1 = long, 5 = short. */
+  async function ghost(img, s, job) {
+    if (!img.animated) throw fail('**Ghost trail** needs a GIF (a moving picture): it shows the frames that came before.');
+    const base = await fit(img, 512, job); const { w, h } = base; const n = base.frames.length; const stay = [0.86, 0.78, 0.68, 0.56, 0.42][s - 1];
+    const acc = new Float32Array(w * h * 4); const add = (fr, m) => { for (let q = 0; q < acc.length; q++) acc[q] += (fr[q] - acc[q]) * m; };
+    add(base.frames[0], 1);
+    for (let i = Math.max(0, n - 12); i < n; i++) { if (job) await job.check(); add(base.frames[i], 1 - stay); } // the end of the GIF is the trail of its start
+    const frames = [];
+    for (let i = 0; i < n; i++) {
+      if (job) await job.check();
+      add(base.frames[i], 1 - stay); base.frames[i] = null;
+      const out = Buffer.allocUnsafe(acc.length); for (let q = 0; q < acc.length; q++) out[q] = acc[q] + 0.5;
+      frames.push(out);
+    }
+    return { w, h, frames, delays: base.delays.map((d) => Math.max(20, Math.round(d))), animated: n > 1 };
+  }
+
   /**
    * The filters. Every one works on a GIF, frame by frame. strength 1–10. now and timeZone are for the security
    * camera's clock (the server's time zone; UTC without one).
@@ -406,6 +482,8 @@ module.exports = function build(core) {
       else if (name === 'vignette') frames.push(overlay(fr, st, dark));
       else if (name === 'crt') frames.push(crt(fr, w, h, k, i, seed));
       else if (name === 'neon') frames.push(await neon(fr, w, h, k));
+      else if (name === 'bloom') frames.push(await bloom(fr, w, h, k));
+      else if (name === 'posterize') frames.push(posterize(fr, k));
       else if (name === 'sharpen') {
         const { data } = await rawOf(fr, w, h).sharpen({ sigma: 0.6 + k * 0.25, m1: 1 + k * 0.3, m2: 2 + k * 0.6 }).raw().toBuffer({ resolveWithObject: true });
         frames.push(Buffer.from(data));
@@ -619,6 +697,8 @@ module.exports = function build(core) {
     if (kind === 'glitch') return glitch(img, k, job, { animate });
     if (kind === 'magnify') return magnify(img, k, job);
     if (kind === 'squish') return squish(img, job);
+    if (kind === 'zoomblur' || kind === 'radialblur') return smear(img, kind, k, job);
+    if (kind === 'spread') return spread(img, k, job);
     if (kind === 'stretch') {
       if (img.w === img.h) return { ...img, same: true };
       const side = Math.max(16, Math.min(Math.max(img.w, img.h), Math.floor(Math.sqrt(LIMITS.pixelBudget / n))));
@@ -1142,6 +1222,70 @@ module.exports = function build(core) {
   }
 
   /**
+   * The picture hops, tilting right and left by turns; the last hop is a flip, once all the way round.
+   * hop: nine hops and the flip; hop_short: three. One hop takes 0.36 s, never less than 0.34 s: a quicker one would light up and
+   * empty the same place more than 3 times a second. The canvas is as big as the whole jump, and a GIF keeps moving meanwhile.
+   */
+  const HOP_MS = [540, 360, 350, 345, 340]; // speed 1 to 5
+  const HOP_TILT = (10 * Math.PI) / 180;
+  async function hop(img, short, { speed = 2 } = {}, job) {
+    const hops = short ? 4 : 10;
+    const own = img.animated ? img.delays.map((d) => Math.max(20, Math.round(d))) : null;
+    const gif = own ? own.reduce((a, b) => a + b, 0) : 0;
+    let length = hops * HOP_MS[Math.min(5, Math.max(1, Math.round(Number(speed)) || 2)) - 1];
+    let cycles = 1; let rounds = 1; // the hops and the picture's own loop both have to close at the end
+    if (gif > length * 1.5) { cycles = Math.floor(gif / length); length = gif; } else if (gif) rounds = Math.max(1, Math.round(length / gif));
+    const step = Math.max(20, Math.ceil(length / LIMITS.maxFrames / 10) * 10);
+    const n = Math.max(2, Math.min(LIMITS.maxFrames, Math.round(length / step)));
+    const pose = (t) => {
+      const at = (t * cycles * hops) % hops;
+      const nth = Math.floor(at); const p = at - nth;
+      return { up: Math.sin(Math.PI * p), turn: nth === hops - 1 ? 2 * Math.PI * p : HOP_TILT * Math.sin(Math.PI * p) * (nth % 2 ? -1 : 1) };
+    };
+    // How much room the jump of a picture of w × h takes, seen from where its middle rests
+    const room = (w, h) => {
+      const high = 0.98 * Math.max(w, h) * (h > w ? 0.75 : 1);
+      let side = w / 2; let top = h / 2; let under = h / 2;
+      for (let k = 0; k <= 720; k++) {
+        const { up, turn } = pose(k / 720 / cycles);
+        const c = Math.abs(Math.cos(turn)); const s = Math.abs(Math.sin(turn));
+        side = Math.max(side, (w * c + h * s) / 2);
+        const half = (w * s + h * c) / 2;
+        top = Math.max(top, up * high + half); under = Math.max(under, half - up * high);
+      }
+      return { high, W: Math.max(2, Math.ceil(side) * 2), H: Math.max(2, Math.ceil(top) + Math.ceil(under)), top: Math.ceil(top) };
+    };
+    const full = room(img.w, img.h);
+    const scale = Math.min(1, 512 / Math.max(full.W, full.H), Math.sqrt((LIMITS.pixelBudget * 0.97) / (full.W * full.H * n)));
+    const base = await fit(img, Math.max(1, Math.floor(Math.max(img.w, img.h) * scale)), job);
+    const { w, h } = base;
+    const r = room(w, h);
+    const src = stage(w, h); const out = stage(r.W, r.H);
+    const ends = []; let sum = 0;
+    if (own) for (const d of own) { sum += d; ends.push(sum); }
+    const mark = (i) => Math.round((i * length) / n / 10) * 10; // a GIF counts in steps of 10 ms
+    const frames = []; const delays = [];
+    let shown = -1;
+    for (let i = 0; i < n; i++) {
+      if (job) await job.check();
+      const t = i / n;
+      let k = 0;
+      if (own) { const ms = ((t * rounds) % 1) * gif; while (k < ends.length - 1 && ms >= ends[k]) k += 1; }
+      if (k !== shown) { src.load(base.frames[k]); shown = k; }
+      const { up, turn } = pose(t);
+      const o = out.clear();
+      o.save();
+      o.translate(r.W / 2, r.top - up * r.high);
+      o.rotate(turn);
+      o.drawImage(src.c, -w / 2, -h / 2);
+      o.restore();
+      frames.push(out.frame());
+      delays.push(Math.max(20, mark(i + 1) - mark(i)));
+    }
+    return { w: r.W, h: r.H, frames, delays, animated: true };
+  }
+
+  /**
    * The moving effects. A still picture becomes a GIF; a GIF gets the effect over its own frames. speed 1–5.
    *  - shine: a band of light sweeps over the picture from left to right, then a short rest;
    *  - slide (esmBot's slide.cc): the picture moves sideways and comes back in from the other side, in a loop;
@@ -1152,6 +1296,8 @@ module.exports = function build(core) {
     if (!EFFECTS.includes(effect)) throw fail('Unknown effect.');
     const s = Math.min(5, Math.max(1, Number(speed) || 2));
     if (effect === 'patpat') return patpat(img, { pace: own ? null : PAT_SPEEDS[s - 1] }, job);
+    if (effect === 'ghost') return ghost(img, s, job);
+    if (effect === 'hop' || effect === 'hop_short') return hop(img, effect === 'hop_short', { speed: s }, job);
     if (['bonk', 'thonk', 'thinking', 'thinking_nobrows', 'triggered', 'jail', 'yeet'].includes(effect)) {
       return memeEffect(img, effect, { speed: s, animate }, job);
     }

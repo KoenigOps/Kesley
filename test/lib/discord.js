@@ -408,6 +408,8 @@ function editAnswer(token, id, call) {
 // members, bans
 on('GET', '/guilds/:g/members/:u', ({ g, u }) => rawMember(guildOf(g), memberOf(guildOf(g), u)));
 on('GET', '/guilds/:g/members', ({ g }, { query }) => [...guildOf(g).members.values()].slice(0, Number(query.get('limit') || 1)).map((m) => rawMember(guildOf(g), m)));
+/** Discord's own marks on members (src/signals.js). A test fills `guild.signals`: { unusual_account_activity: [id …] }, or a number for a refusal. */
+on('POST', '/guilds/:g/members-search', ({ g }, { body }) => { const gu = guildOf(g); need(gu, 'ManageGuild'); if (typeof gu.signals === 'number') no(gu.signals, 50001, 'Missing Access'); const kind = Object.keys(body.and_query.safety_signals)[0]; return { members: (gu.signals?.[kind] || []).map((id) => ({ member: rawMember(gu, memberOf(gu, id)) })) }; });
 on('GET', '/guilds/:g/members/search', ({ g }, { query }) => [...guildOf(g).members.values()].map((m) => rawMember(guildOf(g), m)).filter((m) => [m.nick, m.user.username, m.user.global_name].some((n) => String(n || '').toLowerCase().startsWith(String(query.get('query')).toLowerCase()))).slice(0, Number(query.get('limit') || 1)));
 on('PATCH', '/guilds/:g/members/@me', ({ g }, { body }) => { const gu = guildOf(g); const m = memberOf(gu, BOT); if (body.nick !== undefined) { need(gu, 'ChangeNickname'); m.nick = body.nick || null; } if (body.avatar !== undefined) m.guildAvatar = Boolean(body.avatar); if (body.bio !== undefined) m.bio = body.bio; memberChanged(gu, m); return rawMember(gu, m); });
 on('PATCH', '/guilds/:g/members/:u', ({ g, u }, { body, reason }) => {

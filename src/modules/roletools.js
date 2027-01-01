@@ -10,6 +10,7 @@ const { getSettings } = require('../db');
 const { COLORS, embed, canManageRole, getTextChannel, isPowerfulRole, handOutProblem, powerfulText } = require('../util');
 const { reportError } = require('../errors');
 const roles = require('../rolecommands');
+const stafflist = require('../stafflist');
 
 const eph = (content) => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
 const settingsOf = (guildId) => getSettings(guildId).roletools;
@@ -216,7 +217,7 @@ module.exports = {
   dashboard: {
     info(guild) {
       const p = running.get(guild.id);
-      return { bulkStatus: p ? [`Running: ${p.done + p.failed}/${p.total} done${p.failed ? ` (${p.failed} failed)` : ''}. Reload to update.`] : [] };
+      return { bulkStatus: p ? [`Running: ${p.done + p.failed}/${p.total} done${p.failed ? ` (${p.failed} failed)` : ''}. Reload to update.`] : [], staffInfo: stafflist.info(guild) };
     },
     actions: {
       async bulk(guild, user, body, who) {
@@ -227,5 +228,11 @@ module.exports = {
       },
     },
   },
+  // The staff list (src/stafflist.js)
+  init: (client) => stafflist.init(client),
+  onSave(guild) {
+    stafflist.schedule(guild, 1500);
+  },
+  events: stafflist.events,
   _internal: { check, bulk, running, FILTERS },
 };

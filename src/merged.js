@@ -38,8 +38,8 @@ const GROUPS = {
     subs: [['lock', 'lock'], ['unlock', 'unlock'], ['slowmode', 'slowmode'], ['purge', 'purge'], ['lockdown', 'lockdown', 'start'], ['lockdown-end', 'lockdown', 'end']],
   },
   random: {
-    module: 'fun', description: 'Flip a coin, roll dice, a random number, member or colour, let the bot choose, or ask the 8-ball',
-    subs: [['flip', 'flip'], ['roll', 'roll'], ['choose', 'choose'], ['8ball', '8ball'], ['number', 'randnumber'], ['user', 'randuser'], ['color', 'randcolor']], // number, user, color
+    module: 'fun', description: 'Flip a coin, roll dice, a random number, member or colour, let the bot choose, ask the 8-ball, or hear a joke',
+    subs: [['flip', 'flip'], ['roll', 'roll'], ['choose', 'choose'], ['8ball', '8ball'], ['number', 'randnumber'], ['user', 'randuser'], ['color', 'randcolor'], ['joke', 'randjoke'], ['roast', 'randroast'], ['compliment', 'randcompliment']], // number, user, color · joke, roast, compliment
   },
   lookup: {
     module: 'lookups', description: 'Look things up: the weather, or what a word means',
@@ -121,7 +121,7 @@ const RETIRED_B = [
  * Names that only ever were a sub-command (/random number, /time ago…). Like every sub-command of a group, their code
  * and their rules hang on a name of their own; that name never was a command, so it gets no "moved" row or note.
  */
-const SUB_ONLY = ['randnumber', 'randuser', 'randcolor', 'timeago', 'timedays', 'timeday', 'timewhen', 'timedate', 'timemonth', 'timeyear'];
+const SUB_ONLY = ['randnumber', 'randuser', 'randcolor', 'randjoke', 'randroast', 'randcompliment', 'timeago', 'timedays', 'timeday', 'timewhen', 'timedate', 'timemonth', 'timeyear'];
 /**
  * Batch C, the last two old names. Gone from Discord like batch B (78 → 76 commands); their code and rule names stay,
  * because /item shop, buy, use, inventory and /fake ban run them (and keep their rules, replies, store items and

@@ -60,6 +60,7 @@ Server admins can switch commands off or limit them, so some may not work on eve
               <%# the anchor sits inside the folded part: a browser that opens folded text for an address like /commands#gamble does so without scripts %>
               <div class="cmd-fold-body" id="<%= c.anchor %>">
                 <p class="muted small cmd-fold-list"><%= c.subs.map(function (s) { return s.name.split(' ').slice(1).join(' '); }).join(', ') %></p>
+                <% c.notes.forEach(function (x) { %><p class="small cmd-note"><%= x %></p><% }) %>
           <% } %>
           <% entries.forEach(function (e) {
                var sub = e.name.split(' ').slice(1).join(' ');
@@ -71,6 +72,7 @@ Server admins can switch commands off or limit them, so some may not work on eve
                 <%- c.needsPermission ? ' ' + icon('key') : '' %>
               </div>
               <div class="muted small"><%= e.description %></div>
+              <% if (!isFold) c.notes.forEach(function (x) { %><div class="small cmd-note"><%= x %></div><% }) %>
               <% if (e.from) { %>
                 <div class="cmd-from small">Was <code><%= e.from.old %></code><%= e.from.works ? ', which still works for now' : '' %>.</div>
               <% } %>

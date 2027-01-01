@@ -51,7 +51,7 @@ All of them are optional, and most are free. Put the key in `.env` and [restart]
 | Setting | What it gives |
 |---|---|
 | `DEEPL_API_KEY` | Translation, with a key from [DeepL](https://www.deepl.com/pro-api) |
-| `LIBRETRANSLATE_URL`, `LIBRETRANSLATE_KEY` | Translation with a LibreTranslate server instead |
+| `LIBRETRANSLATE_URL`, `LIBRETRANSLATE_KEY` | Translation with a LibreTranslate server of your own. With a DeepL key too, this one is asked first; DeepL does what it can't, and the button **Better translation** |
 | `SAPLING_API_KEY` | a second opinion for `/aicheck`, from [Sapling](https://sapling.ai) |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET` | a check against robots on the verification page, from [Cloudflare](https://dash.cloudflare.com) |
 | `CAT_API_KEY`, `NASA_API_KEY` | more cat and space pictures a day. Both work without a key |

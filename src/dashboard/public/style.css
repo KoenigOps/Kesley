@@ -183,6 +183,10 @@ code { background: var(--bg); padding: 1px 6px; border-radius: 4px; }
 .row-box.row-new { border-style: dashed; background: transparent; }
 .row-title { font-weight: 600; margin-bottom: 8px; overflow-wrap: anywhere; } /* a 32-letter command name wraps on a phone */
 .row-new .row-title { color: var(--muted); }
+.row-move { float: right; display: flex; gap: 6px; }
+.rows[data-sortable] .row-title { min-height: 44px; }
+.rows[data-sortable] .row-grid { clear: both; }
+.row-move .btn { min-width: 44px; min-height: 44px; justify-content: center; }
 .row-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
 .row-cell { display: flex; flex-direction: column; gap: 4px; }
 .row-cell.row-textarea { grid-column: 1 / -1; }

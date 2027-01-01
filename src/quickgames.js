@@ -220,10 +220,6 @@ const rewardLine = (guildId, kind, level = null) => {
   const r = level ? LV.pay(conf(guildId).reward[kind], level) : conf(guildId).reward[kind];
   return r > 0 && economyOn(guildId) ? ` The winner gets ${eco().money(guildId, r)}.` : '';
 };
-const winText = (guild, userId, kind) => {
-  const pay = payReward(guild, userId, kind);
-  return `🏆 <@${userId}> wins!${pay.text}`;
-};
 const secondsText = (ms) => `${(Math.max(0, ms) / 1000).toFixed(2)} seconds`;
 
 // ===== trivia =====

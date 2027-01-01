@@ -55,7 +55,7 @@
           <input type="hidden" name="tz" value="" data-ev-tz>
           <input type="hidden" name="template" value="<%= fields.template || '' %>"><input type="hidden" name="templateId" value="<%= fields.templateId || '' %>">
           <div class="field"><label for="ec-title">Title</label><input id="ec-title" type="text" name="title" maxlength="100" required value="<%= fields.title %>" placeholder="Squad battles"></div>
-          <div class="field"><label for="ec-desc">Description</label><textarea id="ec-desc" name="description" rows="3" maxlength="1000" placeholder="What is it about?"><%= fields.description %></textarea></div>
+          <div class="field"><label for="ec-desc">Description</label><textarea id="ec-desc" name="description" data-fill="@#:" rows="3" maxlength="1000" placeholder="What is it about?"><%= fields.description %></textarea></div>
           <div class="fields fields-2">
             <div class="field"><label for="ec-start">Start</label><input id="ec-start" type="datetime-local" name="startsAt" required value="<%= fields.startsAt %>" data-ms="startsAtMs"><input type="hidden" name="startsAtMs"></div>
             <div class="field"><label for="ec-length">Length or end time</label><input id="ec-length" type="text" name="length" maxlength="20" value="<%= fields.length %>" placeholder="2h, 90m or 22:00"></div>

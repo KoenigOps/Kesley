@@ -72,6 +72,7 @@ const NOT_MESSAGES = {
   starboard: { emoji: 'an emoji' },
   customcommands: { prefix: 'a prefix' },
   verify: { buttonEmoji: 'an emoji' },
+  roletools: { staffTitle: 'the staff list’s title, shown as typed', staffIntro: 'the text above the staff list, shown as typed' },
   events: { timezone: 'a time zone' },
   swearjar: { reactionEmoji: 'an emoji' },
   timezones: { defaultTimezone: 'a time zone' },

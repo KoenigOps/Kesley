@@ -32,7 +32,7 @@ db.exec(`CREATE TABLE IF NOT EXISTS setup_guide (
  * posted introduction is from this version or a later one. UPDATE THIS when the homelist changes: a test fails when
  * src/introtext.js changes and this line does not (it holds a fingerprint of the homelist).
  */
-const INTRO_CHANGED_IN = '1.0.0';
+const INTRO_CHANGED_IN = '1.1.0';
 
 /** The permissions step 1 checks, with the names Discord shows in Server Settings → Roles. */
 const NEEDED = [
@@ -426,7 +426,7 @@ function niceToKnow(guild) {
         f('Custom commands', 'customcommands', 'Your own commands with a fixed reply, and an autoresponder that answers or reacts to keywords.', [{ href: m('customcommands'), label: 'Custom Commands settings' }]),
         f('Prefix commands', 'system', 'Simple commands also work typed, like k!roll. You choose the prefix.', [{ href: `${m('system')}#set-prefixOn`, label: 'Bot status & privacy → Prefix' }, { href: '/commands?view=prefix', label: 'List of typed commands' }],
           { state: s.system.prefixOn === false ? 'off' : 'on', note: s.system.prefixOn === false ? '' : `The prefix is ${s.system.prefix || require('./prefixrules').DEFAULT}.` }),
-        f('Translation', 'translate', '/translate, a right-click on a message and, if you switch them on, flag reactions (DeepL limits: 3,000 chars/day per person, 10,000/day per server, 50,000/month across the bot). It needs a DeepL key in the bot’s .env file, which the bot owner sets.', [{ href: m('translate'), label: 'Translation settings' }]),
+        f('Translation', 'translate', '/translate, a right-click on a message and, if you switch them on, flag reactions (DeepL limits: 3,000 chars/day per person, 10,000/day per server, 50,000/month across the bot). It needs a DeepL key or a LibreTranslate server in the bot’s .env file, which the bot owner sets.', [{ href: m('translate'), label: 'Translation settings' }]),
         f('Bot personalizer', 'system', 'Give the bot its own name, avatar, banner and bio in this server only.', [{ href: `${base}/server-settings?tab=personalizer`, label: 'Bot personalizer' }]),
       ],
     },

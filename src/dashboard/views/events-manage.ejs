@@ -164,7 +164,7 @@
         <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= ev.id %>">
         <h3 class="gw-sub">Edit</h3>
         <div class="field"><label for="ev-title">Title</label><input id="ev-title" type="text" name="title" maxlength="100" required value="<%= ev.title %>"></div>
-        <div class="field"><label for="ev-desc">Description</label><textarea id="ev-desc" name="description" rows="3" maxlength="1000"><%= ev.description || '' %></textarea></div>
+        <div class="field"><label for="ev-desc">Description</label><textarea id="ev-desc" name="description" data-fill="@#:" rows="3" maxlength="1000"><%= ev.description || '' %></textarea></div>
         <div class="fields fields-3">
           <div class="field"><label for="ev-start">Start</label><input id="ev-start" type="datetime-local" name="startsAt" required value="<%= ev.startValue %>" data-ms="startsAtMs" data-init="<%= ev.starts_at %>"><input type="hidden" name="startsAtMs"></div>
           <div class="field"><label for="ev-end">End (empty = none)</label><input id="ev-end" type="datetime-local" name="endsAt" value="<%= ev.endValue %>" data-ms="endsAtMs" data-init="<%= ev.duration ? ev.starts_at + ev.duration : '' %>"><input type="hidden" name="endsAtMs"></div>

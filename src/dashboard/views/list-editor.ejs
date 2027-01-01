@@ -171,7 +171,7 @@
             <select id="le-pick-<%= c.key %>" name="pick_<%= c.key %>"><% optionsOf(c).forEach(function (o) { %><option value="<%= o %>"><%= nameOf(c, o) %></option><% }) %></select></div>
           <% }) %>
           <div class="field"><label for="le-lines"><%= L.lineHint %></label>
-            <textarea id="le-lines" name="lines" rows="4" maxlength="60000" spellcheck="true"></textarea></div>
+            <textarea id="le-lines" name="lines" data-fill="{" rows="4" maxlength="60000" spellcheck="true"></textarea></div>
           <p class="muted small">Room for <%= room %> more. Every line is checked like a message in your server would be (your blocked words and the words the bot never repeats); a line that doesn’t pass is left out and named by its number.</p>
           <div class="le-actions"><button class="btn" type="submit"><%- icon('plus') %> Add</button></div>
         <% } else { var K = le.copy || {}; %>
@@ -245,7 +245,7 @@
           <div class="field"><label for="le-ipick-<%= c.key %>"><%= c.label %> (for rows that don’t say)</label>
             <select id="le-ipick-<%= c.key %>" name="pick_<%= c.key %>"><% optionsOf(c).forEach(function (o) { %><option value="<%= o %>"><%= nameOf(c, o) %></option><% }) %></select></div>
           <% }) %>
-          <div class="field field-wide"><label for="le-paste">…or paste its text</label><textarea id="le-paste" name="text" rows="3" maxlength="1048576"></textarea></div>
+          <div class="field field-wide"><label for="le-paste">…or paste its text</label><textarea id="le-paste" name="text" data-fill="off" rows="3" maxlength="1048576"></textarea></div>
         </div>
         <input type="hidden" name="switches" value="off">
         <label class="le-opt"><input type="checkbox" name="switches" value="on" checked><span>Also switch built-in <%= nouns[1] %> on and off<%= T.length ? ' and set their ' + T.map(function (t) { return (t.word + ' ' + (t.unit || '')).trim(); }).join(' and ') : '' %> as the file says</span></label>

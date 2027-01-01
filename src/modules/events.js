@@ -146,7 +146,6 @@ async function fillSpots(client, ev, { dm = true } = {}) {
 /** Every open spot, from every option's waiting list. */
 const promoteWaitlist = (client, ev) => fillSpots(client, ev);
 /** Promotes until the event is full again (a higher max on the website frees several spots). */
-const fillFromWaitlist = (client, ev) => fillSpots(client, ev);
 
 const getEvent = (id) => rowmem.read('events', id, () => db.prepare('SELECT * FROM events WHERE id = ?').get(id));
 /** The end of an event (its length, or 2 hours when none was given, as before). */

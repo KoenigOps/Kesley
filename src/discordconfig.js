@@ -11,7 +11,7 @@
  */
 const {
   ContainerBuilder, TextDisplayBuilder, SeparatorBuilder, SeparatorSpacingSize, ActionRowBuilder, ButtonBuilder, ButtonStyle,
-  StringSelectMenuBuilder, ChannelSelectMenuBuilder, RoleSelectMenuBuilder, ChannelType, MessageFlags, PermissionFlagsBits,
+  StringSelectMenuBuilder, ChannelSelectMenuBuilder, RoleSelectMenuBuilder, UserSelectMenuBuilder, ChannelType, MessageFlags, PermissionFlagsBits,
   ModalBuilder, TextInputBuilder, TextInputStyle, LabelBuilder,
 } = require('discord.js');
 const config = require('./config');
@@ -55,7 +55,6 @@ const isTable = (f) => f.type === 'rows' || f.type === 'levelroles';
 
 const visibleModules = () => Object.keys(MODULES).filter((m) => !HIDDEN.includes(m));
 const labelOf = (f) => clip(clean(f.label) || f.key, 80);
-const editableFields = (name) => MODULES[name].fields.filter((f) => EDITABLE.has(f.type));
 
 // ---------- who may use it ----------
 const { accessFor, managerOnlyChange } = require('./dashboard/access');
@@ -71,6 +70,7 @@ const fieldOf = (name, key) => MODULES[name]?.fields.find((f) => f.key === key);
 
 // ---------- showing values ----------
 const nameOfRole = (g, id) => g?.roles?.cache?.get(id)?.name || id;
+const nameOfMember = (g, id) => (g && require('./plainnames').userInfo(g, id).display) || id;
 const nameOfChannel = (g, id) => { const c = g?.channels?.cache?.get(id); return c ? `#${c.name}` : id; };
 
 /** A value as Markdown (mentions, bold). */
@@ -79,6 +79,7 @@ function show(f, v, guild) {
     case 'boolean': return v ? '**on**' : '**off**';
     case 'channel': case 'category': case 'forum': return v ? `<#${v}>` : '_not set_';
     case 'role': return v ? `<@&${v}>` : '_not set_';
+    case 'member': return v ? `<@${v}>` : '_not set_';
     case 'channels': return v?.length ? clip(v.map((i) => `<#${i}>`).join(' '), 220) : '_none_';
     case 'roles': return v?.length ? clip(v.map((i) => `<@&${i}>`).join(' '), 220) : '_none_';
     case 'list': return v?.length ? clip(v.join(', '), 160) : '_empty_';
@@ -97,6 +98,7 @@ function plain(f, v, guild) {
     case 'boolean': return v ? 'on' : 'off';
     case 'channel': case 'category': case 'forum': return v ? nameOfChannel(guild, v) : 'not set';
     case 'role': return v ? `@${nameOfRole(guild, v)}` : 'not set';
+    case 'member': return v ? `@${nameOfMember(guild, v)}` : 'not set';
     case 'channels': return v?.length ? v.map((i) => nameOfChannel(guild, i)).join(', ') : 'none';
     case 'roles': return v?.length ? v.map((i) => `@${nameOfRole(guild, i)}`).join(', ') : 'none';
     case 'list': return v?.length ? v.join(', ') : 'empty';
@@ -330,6 +332,10 @@ function editorView(guild, t, note = '') {
     const cur = (many ? v : v ? [v] : []) || [];
     if (cur.length) sel.setDefaultChannels(cur.slice(0, 25));
     selects.push(actions(sel));
+  } else if (f.type === 'member') {
+    const sel = new UserSelectMenuBuilder().setCustomId(`${P}:set:${id}`).setPlaceholder('Pick a member…').setMinValues(1).setMaxValues(1);
+    if (v) sel.setDefaultUsers([v]);
+    selects.push(actions(sel));
   } else if (f.type === 'role' || f.type === 'roles') {
     const sel = new RoleSelectMenuBuilder().setCustomId(`${P}:set:${id}`).setPlaceholder(many ? 'Pick roles…' : 'Pick a role…').setMinValues(0).setMaxValues(many ? 25 : 1);
     const cur = (many ? v : v ? [v] : []) || [];
@@ -438,6 +444,7 @@ function pickNewView(guild, t) {
   const base = `${t.module}:${t.sec}:${t.key}`;
   const sel = c.type === 'role'
     ? new RoleSelectMenuBuilder().setPlaceholder('Pick a role…')
+    : c.type === 'member' ? new UserSelectMenuBuilder().setPlaceholder('Pick a member…')
     : new ChannelSelectMenuBuilder().setPlaceholder('Pick a channel…').setChannelTypes(CHANNEL_TYPES.channel);
   sel.setCustomId(`${P}:rowpick:${base}`).setMinValues(1).setMaxValues(1);
   return panel([text(`## Add to ${labelOf(f)}\nPick the ${labelOf(c).toLowerCase()} first. You can change the other values after that.`), 'sep', actions(sel), actions(button(`rows:${base}:0`, 'Cancel'))]);
@@ -467,7 +474,7 @@ function addRow(guild, user, t, firstValue) {
   rows.push(row);
   sortRows(f, rows);
   const after = commit(guild, user, t.module, { [t.key]: rows });
-  const at = after[t.key].findIndex((r) => r[c.key] === row[c.key]);
+  const at = c.type === 'member' ? after[t.key].length - 1 : after[t.key].findIndex((r) => r[c.key] === row[c.key]); // a member may have more rows: the new one is the last
   return Math.max(0, at);
 }
 

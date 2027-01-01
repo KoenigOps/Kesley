@@ -636,6 +636,7 @@ function createApp(client, opts = {}) {
       name, mod: MODULES[name], layout: moduleLayout(name), s: shown, info,
       customMessages: settings.commands?.messages || {}, messageDefs: messages.list({ module: name }),
       tab: String(req.query.tab || ''),
+      memberName: (id) => require('./pickers').memberName(g, id), // the titles of rows about a member
       // A module that is off offers Simple setup (or says why it needs full setup)
       simple: { scope: simpleSetup.scopeOf(name), full: simpleSetup.FULL_SETUP[name] || null },
       // The row under the description: the checker opened at this module, Copy from another server, Reset

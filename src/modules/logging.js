@@ -238,6 +238,7 @@ module.exports = {
   /** At the start of the bot (src/index.js). `ready` and `userUpdate` name no server, so the shared listener never passes them on. */
   init(client) {
     logstore.start();
+    require('../signals').init(client);
     const { reportError } = require('../errors');
     const catchUp = (only) => rel.catchUpAll(client, only).catch((err) => reportError('logging › catch-up', err));
     catchUp();

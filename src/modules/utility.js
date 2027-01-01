@@ -544,7 +544,7 @@ function helpView(i, group) {
     for (const c of inGroup) byModule.set(c.module, [...(byModule.get(c.module) || []), ...usage(c)]);
     let total = 0;
     outer: for (const [mod, lines] of byModule) {
-      // a long list (like /image) continues in a second field instead of being cut off
+      // A long list (like /image) continues in a second field instead of being cut off; 5,750 characters (5,400 before; an embed holds 6,000 with its title and footer)
       let value = ''; let part = 0;
       const flush = () => {
         const name = part ? `${MODULES[mod].label} (continued)` : MODULES[mod].label;
@@ -553,7 +553,7 @@ function helpView(i, group) {
       };
       for (const l of lines) {
         if (value && value.length + l.length + 1 > 1000) flush();
-        if (e.data.fields?.length >= 24 || total + value.length + l.length > 5400) { if (value) flush(); e.addFields({ name: '…', value: 'More commands are on the website.' }); break outer; }
+        if (e.data.fields?.length >= 24 || total + value.length + l.length > 5750) { if (value) flush(); e.addFields({ name: '…', value: 'More commands are on the website.' }); break outer; }
         value += `${value ? '\n' : ''}${l}`;
       }
       if (value) flush();
@@ -570,10 +570,12 @@ function finishHelp(e, c) {
 
 /** /help command:<name>: what it does and what each option means. */
 function commandHelp(c) {
-  const e = embed(COLORS.primary).setTitle(c.context ? c.name : `/${c.name}`).setDescription(c.description);
+  const e = embed(COLORS.primary).setTitle(c.context ? c.name : `/${c.name}`);
+  const notes = require('../commandnotes').notes(c.name); // which languages
+  e.setDescription([c.description, ...notes.map((x) => `-# ${x}`)].join('\n'));
   const describe = (opts, prefix = '') => opts.map((o) => `\`${prefix}${o.name}\`${o.required ? ' (required)' : ''} · ${o.description}${OPTION_TYPES[o.type] ? ` *(${OPTION_TYPES[o.type]})*` : ''}`).join('\n');
   const subs = c.options.filter((o) => o.type === 1 || o.type === 2);
-  let used = 0; // Discord allows 6000 characters in an embed
+  let used = notes.join('\n').length; // Discord allows 6000 characters in an embed
   const add = (name, value) => {
     if (used + name.length + value.length > 5400 || (e.data.fields?.length || 0) >= 24) return false;
     e.addFields({ name, value }); used += name.length + value.length; return true;

@@ -235,6 +235,29 @@ const ANSWERS = listdata.BALL.map((x) => x[1]); // the twelve answers live in sr
 /** An 8-ball answer from this server's list (built-in answers that are on, and its own). */
 const ballAnswer = (guildId, channel) => listedit.pick(guildId, '8ball', { channel })?.text || pick(ANSWERS);
 
+/**
+ * /random roast and compliment: one line from the server's list, said to a member (default:
+ * yourself). Nobody is notified. Roasting somebody else follows the troll choice in /preferences, both ways and for staff too.
+ */
+async function lineFor(i, list, emoji) {
+  const user = i.options.getUser('member') || i.user;
+  if (user.id !== i.user.id) {
+    if (!i.options.getMember('member')) return i.reply(eph('That person isn’t in this server.', 'warning'));
+    if (list === 'roasts') {
+      if (!prefs.isIn(i.guildId, i.user.id, 'troll')) return i.reply(eph('You opted out of troll commands, so you can’t roast others either. Use `/preferences` to opt in.', 'warning'));
+      if (!user.bot && !prefs.isIn(i.guildId, user.id, 'troll')) return i.reply({ ...eph(`<@${user.id}> opted out of troll commands.`, 'warning'), allowedMentions: { parse: [] } });
+    }
+  }
+  const line = listedit.pick(i.guildId, list, { channel: i.channel });
+  if (!line) return i.reply(eph('There is no line I can use here right now.', 'warning'));
+  return i.reply({ content: `${emoji} <@${user.id}> ${line.text}`, allowedMentions: { parse: [] } });
+}
+const lineCommand = (name, description, who, list, emoji) => ({
+  data: new SlashCommandBuilder().setName(name).setDescription(description)
+    .addUserOption((o) => o.setName('member').setDescription(who)),
+  execute: (i) => lineFor(i, list, emoji),
+});
+
 module.exports = {
   name: 'fun',
   // the "In use now" lines of the lists on this module's page (src/listedit.js)
@@ -321,6 +344,17 @@ module.exports = {
         return i.reply({ embeds: [e], files: [new AttachmentBuilder(png, { name: 'color.png', description: `A swatch of the colour ${hex}` })] });
       },
     },
+    // Only as /random joke, /random roast and /random compliment
+    {
+      data: new SlashCommandBuilder().setName('randjoke').setDescription('Hear a dad joke'),
+      async execute(i) {
+        const j = listedit.pick(i.guildId, 'jokes', { channel: i.channel });
+        if (!j) return i.reply(eph('There is no joke I can tell here right now.', 'warning'));
+        return i.reply({ content: `🥁 ${j.text}${j.answer ? `\n**${j.answer}**` : ''}`, allowedMentions: { parse: [] } });
+      },
+    },
+    lineCommand('randroast', 'Get roasted, or roast a member (just for fun)', 'Who (default: you)', 'roasts', '🔥'),
+    lineCommand('randcompliment', 'Get a compliment, or give one to a member', 'Who (default: you)', 'compliments', '💐'),
     {
       // One command with the meter picked from a list (a website-made meter can't be a fixed sub-command)
       data: new SlashCommandBuilder().setName('how').setDescription('A just-for-fun meter: IQ, how cool, how lucky and more. The same all day, new tomorrow')

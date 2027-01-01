@@ -293,6 +293,10 @@ html[data-a11y-size] .own-row .tp-actions { grid-column: 1 / -1; justify-content
         <p class="muted small">Using LibreTranslate. No character limits apply.</p>
       <% } else { %>
         <dl class="tk-facts vm-facts">
+          <% if (translation.home && translation.home.on) { var hm = translation.home; %>
+          <dt>LibreTranslate (asked first)</dt>
+          <dd><% if (hm.away) { %><span class="pill pill-warn">Away</span> DeepL does the work<% } else if (!hm.okAt) { %>Not asked yet<% } else { %><b><%= fmt.num(hm.today, 'en') %></b> today<% if (hm.avgMs != null) { %>, <%= (hm.avgMs / 1000).toFixed(1) %> s on average<% } %> · <%= hm.languages %> languages<% } %></dd>
+          <% } %>
           <dt>Total allowance</dt>
           <dd><% if (translation.totalLimit != null) { %><b><%= fmt.num(translation.totalUsed, 'en') %></b> / <%= fmt.num(translation.totalLimit, 'en') %> characters (<%= translation.totalPct %>%)<% } else { %>Not checked with DeepL yet<% } %></dd>
           <dt>Used this month</dt>

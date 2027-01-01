@@ -1,6 +1,6 @@
 {
   "name": "kesley-discord-bot",
-  "version": "1.0.3",
+  "version": "1.1.0",
   "description": "Kesley, a free all-in-one Discord bot with its own website: moderation, tickets, events, levels, games and more",
   "main": "src/index.js",
   "license": "MIT",
@@ -36,6 +36,8 @@
     "express": "^4.21.2",
     "express-session": "^1.18.1",
     "flag-icons": "^7.6.0",
+    "jsqr": "^1.4.0",
+    "qrcode-generator": "^2.0.4",
     "sharp": "^0.35.5",
     "undici": "^6.29.2",
     "word-list": "^4.1.0"

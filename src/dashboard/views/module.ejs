@@ -4,7 +4,7 @@
   var activeTab = layout.tabs.indexOf(tab) !== -1 ? tab : layout.tabs[0];
   var fieldCtx = function (f) {
     return { f: f, value: s[f.key], channels: channels, categories: categories, forums: forums, voiceChannels: typeof voiceChannels !== 'undefined' ? voiceChannels : [], roles: roles, guildId: guild.id,
-      info: info, customMessages: customMessages, messageDefs: messageDefs, moduleName: name, csrf: csrf,
+      info: info, customMessages: customMessages, messageDefs: messageDefs, moduleName: name, csrf: csrf, memberName: typeof memberName === 'function' ? memberName : null,
       help: typeof helpFor === 'function' ? helpFor : null, triggersMap: s.triggers || null }; // the "?" help; trigger action counts
   };
 %>

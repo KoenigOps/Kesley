@@ -694,6 +694,43 @@ const LISTS = {
     notes: () => ['A question that a member suggested and a moderator approved is one of your own here. To ask only your own questions, tick that on the Fun page.'],
     min: 1, maxOwn: 300,
   },
+  // /random joke, roast and compliment
+  jokes: {
+    module: 'fun', title: 'Dad jokes', command: '/random joke', noun: ['joke', 'jokes'], emoji: '🥁',
+    intro: 'What /random joke tells. The answer stands under the first line, in bold.',
+    columns: [{ key: 'text', label: 'First line', max: 200 }, { key: 'answer', label: 'Answer', max: 200, optional: true, hint: 'empty: a joke of one line' }],
+    lineHint: 'One joke per line, as: first line | answer',
+    builtin: lazy(() => data.JOKES.map(([id, text, answer]) => ({ id, text, answer }))),
+    fix(raw) { const text = tidy(raw.text, 200); return text ? { item: { text, answer: tidy(raw.answer, 200) } } : { problem: 'it is empty' }; },
+    same: (it) => `${fold(it.text)}|${fold(it.answer)}`,
+    show: (it) => (it.answer ? `${it.text} | ${it.answer}` : it.text),
+    line(text) { const n = text.indexOf('|'); return n < 0 ? { text, answer: '' } : { text: text.slice(0, n), answer: text.slice(n + 1) }; },
+    min: 1, maxOwn: 200,
+  },
+  roasts: {
+    module: 'fun', title: 'Roasts', command: '/random roast', noun: ['line', 'lines'], emoji: '🔥',
+    intro: 'What /random roast says to a member. Members who opted out of troll commands can’t be roasted by others.',
+    columns: [{ key: 'text', label: 'Line', max: 200 }],
+    lineHint: 'One line per line, said to the member: “You …”',
+    builtin: lazy(() => data.ROASTS.map(([id, text]) => ({ id, text }))),
+    fix(raw) { const text = tidy(raw.text, 200); return text ? { item: { text } } : { problem: 'it is empty' }; },
+    same: (it) => fold(it.text),
+    show: (it) => it.text,
+    line: (text) => ({ text }),
+    min: 1, maxOwn: 200,
+  },
+  compliments: {
+    module: 'fun', title: 'Compliments', command: '/random compliment', noun: ['line', 'lines'], emoji: '💐',
+    intro: 'What /random compliment says to a member.',
+    columns: [{ key: 'text', label: 'Line', max: 200 }],
+    lineHint: 'One line per line, said to the member: “You …”',
+    builtin: lazy(() => data.COMPLIMENTS.map(([id, text]) => ({ id, text }))),
+    fix(raw) { const text = tidy(raw.text, 200); return text ? { item: { text } } : { problem: 'it is empty' }; },
+    same: (it) => fold(it.text),
+    show: (it) => it.text,
+    line: (text) => ({ text }),
+    min: 1, maxOwn: 200,
+  },
 };
 for (const [id, l] of Object.entries(LISTS)) { l.id = id; l.key = `list_${id}`; }
 

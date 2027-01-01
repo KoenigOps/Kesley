@@ -36,6 +36,12 @@ const PRIVATE = new Set([
   'Use this image', 'Remind me about this', 'Report message to staff',
 ]);
 
+/** Commands whose answer is private for some of their choices: a function of the interaction. */
+const PRIVATE_WHEN = {
+  'image qr': (i) => !opt(i, 'text'), // what a code says is for who asked
+  'image convert': (i) => opt(i, 'format') === 'info',
+};
+
 /** Commands whose first answer is (or can be) a pop-up: true, or a function of the interaction. */
 const SELF = {
   embed: true, // /post embed: the form
@@ -87,7 +93,7 @@ function command(entry, i, ruleName) {
     const s = k ? SELF[k] : null;
     if (s && (s === true || s(i))) return 'self';
   }
-  if (i.privateReplies) return 'private';
+  if (i.privateReplies || PRIVATE_WHEN[key]?.(i)) return 'private';
   return [key, base, ruleName].some((k) => k && PRIVATE.has(k)) ? 'private' : 'public';
 }
 

@@ -50,6 +50,8 @@ db.exec(`CREATE TABLE IF NOT EXISTS shop_bought (
   PRIMARY KEY (guild_id, user_id, item)
 )`);
 
+const wealth = require('../wealthprices'); // who has far more than most pays more (after the table above has its columns)
+
 const T = defineMessages('economy', {
   'daily.reply': { command: 'daily', label: 'After claiming the daily reward', default: '🎁 You claimed **{amount}**!{streakText}', vars: ['amount', 'currency', 'streak', 'streakText', 'bonus'] },
   'daily.wait': { command: 'daily', label: 'When the daily reward was already claimed', default: 'You already claimed today. Come back {when}.', vars: ['when'] },
@@ -163,6 +165,7 @@ const transfer = db.transaction((guildId, from, to, amount) => {
   if (a.balance < amount) return 'poor';
   const max = settingsOf(guildId).maxBalance || 0;
   if (max > 0 && account(guildId, to).balance + amount > max) return 'full';
+  wealth.beforePaying(guildId, from);
   change(guildId, from, { cash: -amount });
   change(guildId, to, { cash: amount });
   return 'ok';
@@ -214,6 +217,8 @@ function cleanItem(it = {}, old = {}) {
     effectHours: num(o('effectHours', 24), 1, 720, 24),
     // Spawns may drop this item (only items kept in the inventory)
     droppable: it.droppable !== undefined ? bool(it.droppable) : Boolean(old.droppable),
+    // Never dearer for members with much money (src/wealthprices.js)
+    fixedPrice: it.fixedPrice !== undefined ? bool(it.fixedPrice) : Boolean(old.fixedPrice),
   };
 }
 
@@ -222,6 +227,11 @@ const findItem = (guildId, name) => itemsOf(guildId).find((it) => it.id === name
 const bought = (guildId, userId, item) => db.prepare('SELECT qty FROM shop_bought WHERE guild_id = ? AND user_id = ? AND item = ?').get(guildId, userId, item.name)?.qty || 0;
 const owned = (guildId, userId, item) => db.prepare('SELECT qty FROM economy_items WHERE guild_id = ? AND user_id = ? AND item = ?').get(guildId, userId, item.name)?.qty || 0;
 const itemLine = (guildId, it) => `${it.emoji ? `${it.emoji} ` : ''}**${it.name}** — ${money(guildId, it.price)}${it.stock >= 0 ? ` · ${it.stock} left` : ''}${it.effect === 'save' ? ' · a save for counting and the word chain' : it.effect ? ` · ${boosts.describe(it.effect, it.effectPercent, it.effectHours)}` : ''}${it.role && it.roleLasts ? ` · role for ${it.roleLasts}` : ''}`; // a rental
+/** What this member pays for one: { times, price } (src/wealthprices.js). */
+function priceFor(guildId, userId, item) {
+  const times = item.fixedPrice ? 1 : wealth.times(guildId, userId);
+  return { times, price: wealth.priceAt(item.price, times) };
+}
 /** The store as the helper's parts: a folded item per category (one category: no fold). */
 function storeParts(guildId, byCat) {
   const cats = [...byCat];
@@ -234,6 +244,7 @@ function storeParts(guildId, byCat) {
     sections = own.map(([k, list]) => ({ label: String(k).slice(0, 100), description: `${list.length} item${list.length === 1 ? '' : 's'}`, lines: [block(list)] }));
     if (cats.length > 10) sections.push({ label: `More categories (${cats.length - 9})`, lines: cats.slice(9).map(([k, list]) => `**${k}**\n${block(list)}`) });
   } else if (cats.length) lines.push(`**${cats[0][0]}**\n${block(cats[0][1])}`);
+  if (wealth.on(guildId)) lines.push('-# These are the normal prices. Members with much more money than most pay more: you see your own price while you pick an item with /item buy.');
   return { title: '🛒 Store', accent: COLORS.success, lines, sections, footer: 'Buy with /item buy' };
 }
 require('../fold').define('store', {
@@ -270,12 +281,15 @@ async function buy(i, item, qty = 1) {
     const renting = item.roleLasts && require('../timedroles').rowOf(g, i.user.id, role.id);
     if (member.roles.cache.has(role.id) && !item.inventory && !renting) throw expose(`You already have <@&${role.id}>.`);
   }
-  const price = item.price * qty;
+  const own = priceFor(g, i.user.id, item);
+  const price = own.price * qty;
+  const whyPrice = wealth.why(own.times, money(g, item.price * qty));
   // Checked before anything is paid
   const saves = item.effect === 'save' ? require('../twists').saveRoom(g, i.user.id, qty) : null;
   if (saves?.refused) throw expose(saves.refused);
-  if (a.balance < price) throw expose(`That costs **${money(g, price)}**, you have **${money(g, a.balance)}** in cash. Use /money withdraw to take money from the bank.`);
+  if (a.balance < price) throw expose(`That costs **${money(g, price)}**, you have **${money(g, a.balance)}** in cash. Use /money withdraw to take money from the bank.${whyPrice ? `\n${whyPrice}` : ''}`);
   change(g, i.user.id, { cash: -price });
+  wealth.spent(g, i.user.id, price);
   if (saves) require('../twists').addSaves(g, i.user.id, qty);
   if (item.stock > 0) {
     const s = settingsOf(g);
@@ -293,7 +307,7 @@ async function buy(i, item, qty = 1) {
   if (instant) await giveItemRoles(member, item, role, removeRole);
   await audit(i.guild, i.user.id, { cash: -price }, `bought ${qty} × ${item.name}`);
   const vars = { item: item.name, price: money(g, price), currency: settingsOf(g).currency, balance: money(g, a.balance - price), user: `${i.user}` };
-  const text = item.reply ? fill(item.reply, vars) : T(g, 'shop.bought', vars);
+  const text = `${item.reply ? fill(item.reply, vars) : T(g, 'shop.bought', vars)}${whyPrice ? `\n${whyPrice}` : ''}`;
   return saves ? `${text}\n🛟 You have ${saves.after} of 3 saves now. One is used by itself on your own mistake in the counting${require('../twists').conf(g, 'wordchain').saves ? ' or word chain' : ''} channel.` : text;
 }
 async function giveItemRoles(member, item, role, removeRole) {
@@ -326,7 +340,7 @@ const amountProblem = (text) => {
 module.exports = {
   name: 'economy',
   // the "In use now" line of the work and crime lines on this module's page (src/listedit.js)
-  dashboard: { info: (guild) => require('../listedit').infoFor(guild.id, 'economy') },
+  dashboard: { info: (guild) => ({ ...require('../listedit').infoFor(guild.id, 'economy'), wealthInfo: wealth.info(guild.id) }) }, // wealthInfo
   commands: [
     {
       data: new SlashCommandBuilder().setName('balance').setDescription('Check a balance (cash and bank)')
@@ -562,14 +576,16 @@ module.exports = {
         } else {
           // Buyable first; sold out and locked items at the end, with the reason
           const cash = account(i.guildId, i.user.id).balance;
+          const own = wealth.times(i.guildId, i.user.id); // your price
+          const priceOf = (it) => wealth.priceAt(it.price, it.fixedPrice ? 1 : own);
           const note = (it) => {
             if (it.stock === 0) return ' · sold out';
             if (it.requiredRole && !i.member.roles.cache.has(it.requiredRole)) return ` · needs @${i.guild.roles.cache.get(it.requiredRole)?.name || 'a role'}`;
-            if (it.price > cash) return ' · not enough cash';
+            if (priceOf(it) > cash) return ' · not enough cash';
             return it.stock > 0 ? ` · ${it.stock} left` : '';
           };
-          items = items.sort((a, b) => (note(a) && !note(a).includes('left')) - (note(b) && !note(b).includes('left')) || a.price - b.price);
-          rows = items.map((it) => ({ name: `${plainEmoji(it.emoji)}${it.name} · ${money(i.guildId, it.price)}${note(it)}`, value: it.name }));
+          items = items.sort((a, b) => (note(a) && !note(a).includes('left')) - (note(b) && !note(b).includes('left')) || priceOf(a) - priceOf(b));
+          rows = items.map((it) => ({ name: `${plainEmoji(it.emoji)}${it.name} · ${money(i.guildId, priceOf(it))}${note(it)}`, value: it.name }));
           if (!rows.length) rows = [{ name: q ? 'Nothing in the store matches. See /item shop' : 'The store is empty', value: q || '-' }];
         }
         await i.respond(rows.slice(0, 25).map((r) => ({ name: r.name.length > 100 ? `${r.name.slice(0, 99)}…` : r.name, value: String(r.value).slice(0, 100) })));
@@ -660,6 +676,7 @@ module.exports = {
         const where = i.options.getString(sub === 'add' ? 'to' : 'from') || 'cash';
         const amount = i.options.getInteger('amount') * (sub === 'add' ? 1 : -1);
         const done = change(i.guildId, user.id, { [where]: amount });
+        if (sub === 'remove') wealth.spent(i.guildId, user.id, -(done.cash + done.bank)); // taken away is gone, also for the store's prices
         await audit(i.guild, user.id, done, sub === 'add' ? 'given by an admin' : 'taken by an admin', i.user.id);
         const a = account(i.guildId, user.id);
         return i.reply(eph(`${user.tag} now has ${money(i.guildId, a.balance)} cash and ${money(i.guildId, a.bank)} in the bank.`));
@@ -680,6 +697,6 @@ module.exports = {
     },
   },
   _internal: {
-    dailyReply, account, addBalance, change, transfer, money, earnLine, parseAmount, amountProblem, landInFull, cashRoom, cashFullText, itemsOf, buy, audit, cleanItem, withCoinBoost, waitMinutes, rng,
+    dailyReply, account, addBalance, change, transfer, money, earnLine, parseAmount, amountProblem, landInFull, cashRoom, cashFullText, itemsOf, buy, priceFor, audit, cleanItem, withCoinBoost, waitMinutes, rng,
   },
 };

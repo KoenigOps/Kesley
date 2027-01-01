@@ -34,3 +34,14 @@ describe('the search on the website', () => {
     set({ retentionDays: 7 }); await logged(async () => bot.remove(await bot.say('ben', 'the purple bicycle'))); bot.src('logstore.js').flushNow(); const v = await bot.site.login('manager'); const find = async (q) => { const p = await v.get(`/servers/${S}/log-search?${q}`); return Number(/Showing (\d+) of/.exec(p.text)?.[1] ?? 0); }; assert.equal(await find('q=bicycle'), 1); assert.equal(await find('q=%22purple+bicycle%22'), 1); assert.equal(await find('q=tricycle'), 0); assert.equal(await find('q=bicycle&member=ben'), 1); assert.equal(await find('q=bicycle&member=anna'), 0); assert.ok((await v.get(`/servers/${S}/log-search?q=%22%27)(*&page=99999`)).status < 500); clock.move('8d'); await bot.src('logstore.js').cleanup(); assert.equal(await find('q=bicycle'), 0); assert.equal(bot.rows('SELECT * FROM log_entries').filter((r) => /bicycle/.test(`${r.headline}${r.body}`)).length, 0, 'and it is gone from the database too');
   });
 });
+
+describe('Discord’s own signals on a member', () => {
+  const round = async () => { await bot.timer('signals'); await bot.soon('10s'); await bot.settle(50); }; const acc = (...who) => { bot.server.signals = { unusual_account_activity: who.map((w) => bot.id(w)) }; }; const on = (v) => set({ events: { safetySignal: v } });
+  it('off by default; what is there at the first look is no news; a new one is told once, and nobody is punished', async () => {
+    assert.ok(!bot.src('actionlog.js').eventsOf({ enabled: true }).safetySignal); on('main'); acc('ben'); assert.deepEqual(await logged(round), []); acc('ben', 'anna'); only(await logged(round), /Unusual account activity[\s\S]*not proof/); assert.deepEqual(await logged(round), []); assert.ok(!bot.member('anna').communication_disabled_until);
+  });
+  it('a refusal is no error, rests an hour and is said on the server’s page; a paused server isn’t asked', async () => {
+    bot.server.signals = 403; await round(); assert.equal(bot.src('signals.js').problem(S), 'refused'); assert.match((await (await bot.site.login('owner')).get(`/servers/${S}`)).text, /Discord doesn’t show them to the bot/); clock.move('61m'); acc('ben'); await round(); assert.equal(bot.src('signals.js').problem(S), null);
+    bot.src('guard.js').setPaused(S, true); acc('ben', 'cleo'); assert.deepEqual(await logged(round), []); bot.src('guard.js').setPaused(S, false); set();
+  });
+});
